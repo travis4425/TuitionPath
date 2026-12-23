@@ -287,7 +287,7 @@ export function ScholarshipHubPanel({
                 >
                   {options.map((opt, idx) => (
                     <option key={opt.id} value={idx}>
-                      Card #{idx + 1}: {opt.name.slice(0, 26)}
+                      Card #{idx + 1}: {opt.name}
                     </option>
                   ))}
                 </select>

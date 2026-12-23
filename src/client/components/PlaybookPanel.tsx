@@ -1,7 +1,9 @@
-import type { PlaybookAction } from "../../core/types";
+import type { DisplayCurrency, PlaybookAction } from "../../core/types";
+import { formatMoney } from "../format";
 
 interface PlaybookPanelProps {
   actions: PlaybookAction[];
+  currency: DisplayCurrency;
 }
 
 const CATEGORY_LABEL: Record<PlaybookAction["category"], string> = {
@@ -11,8 +13,16 @@ const CATEGORY_LABEL: Record<PlaybookAction["category"], string> = {
   scholarship: "Aid Renewal",
 };
 
-export function PlaybookPanel({ actions }: PlaybookPanelProps) {
+export function PlaybookPanel({ actions, currency }: PlaybookPanelProps) {
   if (actions.length === 0) return null;
+
+  const formatImpact = (action: PlaybookAction) => {
+    const val = formatMoney(action.impactUsd, currency);
+    if (action.category === "arbitrage") return `Save ${val} debt`;
+    if (action.category === "pacing") return `+${val} net value`;
+    if (action.category === "retake") return `Risk ${val}`;
+    return `${val} at stake`;
+  };
 
   return (
     <section className="panel playbook-panel" aria-labelledby="playbook-heading">
@@ -35,7 +45,7 @@ export function PlaybookPanel({ actions }: PlaybookPanelProps) {
           >
             <div className="playbook-card-top">
               <span className="playbook-cat">{CATEGORY_LABEL[action.category]}</span>
-              <span className="playbook-impact mono">{action.impactLabel}</span>
+              <span className="playbook-impact mono">{formatImpact(action)}</span>
             </div>
             <h3 className="playbook-title">{action.title}</h3>
             <p className="playbook-detail">{action.detail}</p>

@@ -121,6 +121,10 @@ export function App() {
   const [scholarships, setScholarships] = useState<InstitutionScholarship[]>([]);
   const [huntingPlaybook, setHuntingPlaybook] = useState<HuntingRoadmapStage[]>([]);
   const [presetRegionFilter, setPresetRegionFilter] = useState<"ALL" | "VN" | "GLOBAL">("ALL");
+  const [explorerMode, setExplorerMode] = useState<"combos" | "directory">("combos");
+  const [inlineRegion, setInlineRegion] = useState<"ALL" | RegionCode>("ALL");
+  const [inlineVnCity, setInlineVnCity] = useState<(typeof VN_CITIES)[number]>("ALL");
+  const [inlineQuery, setInlineQuery] = useState("");
 
   const [activePresetId, setActivePresetId] = useState<string>("");
   const [profile, setProfile] = useState<StudentProfile | null>(null);
@@ -171,6 +175,22 @@ export function App() {
     if (presetRegionFilter === "VN") return presets.filter((p) => p.region === "VN");
     return presets.filter((p) => p.region !== "VN");
   }, [presets, presetRegionFilter]);
+
+  const filteredInlineInstitutions = useMemo(() => {
+    const q = inlineQuery.trim().toLowerCase();
+    return institutions.filter((inst) => {
+      if (inlineRegion !== "ALL" && inst.region !== inlineRegion) return false;
+      if (inlineRegion === "VN" && inlineVnCity !== "ALL" && inst.cityOrProvince !== inlineVnCity) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        inst.name.toLowerCase().includes(q) ||
+        inst.cityOrProvince.toLowerCase().includes(q) ||
+        REGION_LABELS[inst.region].toLowerCase().includes(q)
+      );
+    });
+  }, [institutions, inlineRegion, inlineVnCity, inlineQuery]);
 
   const filteredSwapInstitutions = useMemo(() => {
     const q = swapQuery.trim().toLowerCase();
@@ -803,45 +823,185 @@ export function App() {
         <section className="preset-section" aria-labelledby="presets-heading">
           <div className="preset-bar-header">
             <h2 id="presets-heading" className="section-heading">
-              Start from a verified pathway preset
+              {explorerMode === "combos"
+                ? `Pre-built 3-school combos (${presets.length} mẫu)`
+                : `Browse all ${institutions.length} verified universities`}
             </h2>
-            <div className="region-pills" role="group" aria-label="Filter presets by scope">
-              {(["ALL", "VN", "GLOBAL"] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={presetRegionFilter === r}
-                  className={`region-pill ${presetRegionFilter === r ? "active" : ""}`}
-                  onClick={() => setPresetRegionFilter(r)}
-                >
-                  {r === "ALL" ? "All (5)" : r === "VN" ? "Việt Nam" : "Global Study"}
-                </button>
-              ))}
+            <div className="explorer-mode-tabs" role="tablist" aria-label="Choose explorer view">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={explorerMode === "combos"}
+                className={`hub-tab ${explorerMode === "combos" ? "active" : ""}`}
+                onClick={() => setExplorerMode("combos")}
+              >
+                {presets.length} Bộ mẫu
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={explorerMode === "directory"}
+                className={`hub-tab ${explorerMode === "directory" ? "active" : ""}`}
+                onClick={() => setExplorerMode("directory")}
+              >
+                All {institutions.length} Schools (5 VN cities &amp; 7 countries)
+              </button>
             </div>
           </div>
 
-          <div className="preset-grid">
-            {filteredPresets.map((preset) => {
-              const isActive = preset.id === activePresetId;
-              return (
+          {explorerMode === "combos" ? (
+            <>
+              <div className="region-pills explorer-subfilter" role="group" aria-label="Filter combos by scope">
+                {(["ALL", "VN", "GLOBAL"] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={presetRegionFilter === r}
+                    className={`region-pill ${presetRegionFilter === r ? "active" : ""}`}
+                    onClick={() => setPresetRegionFilter(r)}
+                  >
+                    {r === "ALL"
+                      ? `All ${presets.length} combos`
+                      : r === "VN"
+                        ? `Việt Nam (${presets.filter((p) => p.region === "VN").length})`
+                        : `Global (${presets.filter((p) => p.region !== "VN").length})`}
+                  </button>
+                ))}
                 <button
-                  key={preset.id}
                   type="button"
-                  aria-pressed={isActive}
-                  className={`preset-card ${isActive ? "active" : ""}`}
-                  onClick={() => applyPreset(preset)}
+                  className="region-pill region-pill-cta"
+                  onClick={() => setExplorerMode("directory")}
                 >
-                  <div className="preset-card-top">
-                    <span className="preset-card-title">{preset.label}</span>
-                    <span className={`preset-region-tag region-${preset.region === "VN" ? "vn" : "us"}`}>
-                      {preset.region}
-                    </span>
-                  </div>
-                  <span className="preset-card-desc">{preset.tagline}</span>
+                  + Xem đủ {institutions.length} trường
                 </button>
-              );
-            })}
-          </div>
+              </div>
+
+              <div className="preset-grid">
+                {filteredPresets.map((preset) => {
+                  const isActive = preset.id === activePresetId;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      className={`preset-card ${isActive ? "active" : ""}`}
+                      onClick={() => applyPreset(preset)}
+                    >
+                      <div className="preset-card-top">
+                        <span className="preset-card-title">{preset.label}</span>
+                        <span className={`preset-region-tag region-${preset.region === "VN" ? "vn" : "us"}`}>
+                          {preset.region}
+                        </span>
+                      </div>
+                      <span className="preset-card-desc">{preset.tagline}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="panel directory-inline-panel">
+              <div className="modal-search-row">
+                <input
+                  type="search"
+                  className="modal-search-input"
+                  placeholder="Tìm trường hoặc tỉnh/thành (Hà Nội, TP.HCM, Đà Nẵng, Huế, Cần Thơ, Tokyo, Munich...)"
+                  value={inlineQuery}
+                  onChange={(e) => setInlineQuery(e.target.value)}
+                />
+              </div>
+
+              <div className="region-pills modal-pills">
+                {ALL_REGIONS.map((r) => {
+                  const count =
+                    r === "ALL"
+                      ? institutions.length
+                      : institutions.filter((i) => i.region === r).length;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      aria-pressed={inlineRegion === r}
+                      className={`region-pill ${inlineRegion === r ? "active" : ""}`}
+                      onClick={() => {
+                        setInlineRegion(r);
+                        setInlineVnCity("ALL");
+                      }}
+                    >
+                      {r === "ALL" ? `All (${count})` : `${REGION_LABELS[r]} (${count})`}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {inlineRegion === "VN" && (
+                <div className="region-pills modal-sub-pills" aria-label="Filter Vietnam provinces/cities">
+                  {VN_CITIES.map((city) => {
+                    const count =
+                      city === "ALL"
+                        ? institutions.filter((i) => i.region === "VN").length
+                        : institutions.filter((i) => i.region === "VN" && i.cityOrProvince === city).length;
+                    return (
+                      <button
+                        key={city}
+                        type="button"
+                        aria-pressed={inlineVnCity === city}
+                        className={`region-pill ${inlineVnCity === city ? "active" : ""}`}
+                        onClick={() => setInlineVnCity(city)}
+                      >
+                        {city === "ALL" ? `Tất cả VN (${count})` : `${city} (${count})`}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="catalog-grid">
+                {filteredInlineInstitutions.map((inst) => {
+                  const scholCount = getScholarshipsForInstitution(inst.id, inst.region).length;
+                  return (
+                    <div key={inst.id} className="catalog-item catalog-item-static">
+                      <div className="catalog-item-top">
+                        <span className="catalog-name">{inst.name}</span>
+                        <span className={`preset-region-tag region-${inst.region === "VN" ? "vn" : "us"}`}>
+                          {inst.cityOrProvince}
+                        </span>
+                      </div>
+                      <div className="catalog-numbers mono">
+                        Tuition: {money(inst.annualTuitionYears1To2)}/yr · Living: {money(inst.annualLivingCost)}/yr
+                      </div>
+                      <div className="catalog-meta-row">
+                        <span>{inst.totalDegreeCredits === 90 ? "3-Yr Degree" : "4-Yr Degree"}</span>
+                        <span>🎓 {scholCount} học bổng</span>
+                      </div>
+                      <div className="inline-slot-actions">
+                        {options.map((opt, idx) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className="btn-swap-slot"
+                            onClick={() => {
+                              setOptions((prev) =>
+                                prev.map((o, oIdx) =>
+                                  oIdx === idx ? institutionToSwapPatch(inst, o.id) : o,
+                                ),
+                              );
+                              showNotice(`Đã đưa ${inst.shortName} vào Card #${idx + 1}.`);
+                            }}
+                          >
+                            → Card #{idx + 1}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+                {filteredInlineInstitutions.length === 0 && (
+                  <p className="empty-state">Không tìm thấy trường phù hợp.</p>
+                )}
+              </div>
+            </div>
+          )}
         </section>
 
         {loadingInit ? (
@@ -1215,7 +1375,7 @@ export function App() {
                 onSwapAndApply={handleSwapAndApply}
               />
 
-              <PlaybookPanel actions={summary.playbook} />
+              <PlaybookPanel actions={summary.playbook} currency={currency} />
 
               <div className="analysis-split">
                 <WhatIfPanel
@@ -1226,7 +1386,7 @@ export function App() {
                   onChange={setWhatIf}
                   onReset={() => setWhatIf({ loseMeritAfterYear1: false })}
                 />
-                <ComparisonChart results={summary.results} />
+                <ComparisonChart results={summary.results} currency={currency} />
               </div>
 
               <KnapsackPanel
@@ -1237,6 +1397,7 @@ export function App() {
                 maxWeeklyHours={maxWeeklyHours}
                 optimization={optimization}
                 loading={optimizing}
+                currency={currency}
                 errorMsg={optError}
                 onDismissError={() => setOptError(null)}
                 onTargetOptionChange={setTargetOptionId}

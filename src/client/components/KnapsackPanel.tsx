@@ -1,4 +1,5 @@
-import type { AidItem, OptimizationResult, SimulationResult } from "../../core/types";
+import type { AidItem, DisplayCurrency, OptimizationResult, SimulationResult } from "../../core/types";
+import { formatMoney } from "../format";
 
 interface KnapsackPanelProps {
   items: AidItem[];
@@ -8,6 +9,7 @@ interface KnapsackPanelProps {
   maxWeeklyHours: number;
   optimization: OptimizationResult | null;
   loading: boolean;
+  currency: DisplayCurrency;
   errorMsg?: string | null;
   onDismissError?: () => void;
   onTargetOptionChange: (optionId: string) => void;
@@ -28,14 +30,6 @@ const CATEGORY_BADGE_CLASS: Record<AidItem["category"], string> = {
   assistantship: "badge-amber",
 };
 
-function formatUsd(amount: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 export function KnapsackPanel({
   items,
   results,
@@ -44,11 +38,13 @@ export function KnapsackPanel({
   maxWeeklyHours,
   optimization,
   loading,
+  currency,
   errorMsg,
   onDismissError,
   onTargetOptionChange,
   onMaxHoursChange,
 }: KnapsackPanelProps) {
+  const formatUsd = (amount: number) => formatMoney(amount, currency);
   const selectedIds = new Set(optimization?.selectedItems.map((item) => item.id) ?? []);
   const coveredPct = Math.min(100, Math.max(0, optimization?.gapCoveredPercent ?? 0));
 

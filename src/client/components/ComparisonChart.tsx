@@ -1,26 +1,11 @@
-import type { SimulationResult } from "../../core/types";
+import type { DisplayCurrency, SimulationResult } from "../../core/types";
+import { formatMoney, formatMoneyCompact } from "../format";
 
 const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#be123c"];
 
 interface ComparisonChartProps {
   results: SimulationResult[];
-}
-
-function formatCompactUsd(value: number): string {
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) {
-    const k = value / 1_000;
-    return `$${k >= 100 ? Math.round(k) : Number(k.toFixed(1))}k`;
-  }
-  return `$${Math.round(value)}`;
-}
-
-function formatUsd(value: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(value);
+  currency: DisplayCurrency;
 }
 
 function computeNiceScale(maxValue: number): { max: number; ticks: number[] } {
@@ -41,7 +26,9 @@ function computeNiceScale(maxValue: number): { max: number; ticks: number[] } {
   return { max, ticks };
 }
 
-export function ComparisonChart({ results }: ComparisonChartProps) {
+export function ComparisonChart({ results, currency }: ComparisonChartProps) {
+  const formatCompactUsd = (value: number) => formatMoneyCompact(value, currency);
+  const formatUsd = (value: number) => formatMoney(value, currency);
   const yearNumbers = Array.from(
     new Set(results.flatMap((r) => r.years.map((y) => y.year))),
   ).sort((a, b) => a - b);

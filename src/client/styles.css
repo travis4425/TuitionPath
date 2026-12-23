@@ -441,18 +441,19 @@ a:focus-visible {
 }
 
 .region-pills {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  background: var(--surface-tinted);
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
+  max-width: 100%;
+  background: transparent;
+  padding: 0;
+  border: none;
 }
 
 .region-pill {
-  border: none;
-  background: transparent;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   padding: 5px 12px;
   border-radius: 999px;
   font-family: inherit;
@@ -460,10 +461,63 @@ a:focus-visible {
   font-weight: 600;
   color: var(--ink-secondary);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .region-pill.active {
   background: var(--bg-hero-deep);
+  border-color: var(--bg-hero-deep);
+  color: #ffffff;
+}
+
+.region-pill-cta {
+  border-style: dashed;
+  border-color: var(--cobalt);
+  color: var(--cobalt);
+  background: var(--cobalt-soft);
+}
+
+.explorer-mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.explorer-subfilter {
+  margin-bottom: 12px;
+}
+
+.directory-inline-panel {
+  padding: 16px;
+}
+
+.catalog-item-static {
+  cursor: default;
+}
+
+.inline-slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.btn-swap-slot {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-swap-slot:hover {
+  background: var(--bg-hero-deep);
+  border-color: var(--bg-hero-deep);
   color: #ffffff;
 }
 
@@ -1809,26 +1863,37 @@ a:focus-visible {
 }
 
 /* Scholarship Hub */
+.panel,
+.scenario-card,
+.schol-card,
+.finder-wrap,
+.finder-filters {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .hub-tabs {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   background: var(--surface-tinted);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 12px;
   padding: 4px;
   gap: 4px;
-  flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .hub-tab {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
-  padding: 6px 13px;
-  border-radius: 999px;
+  padding: 6px 12px;
+  border-radius: 8px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-secondary);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .hub-tab.active {
@@ -2003,12 +2068,14 @@ a:focus-visible {
 }
 
 .slot-select {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-secondary);
+  max-width: 100%;
+  flex-wrap: wrap;
 }
 
 .slot-select select {
@@ -2018,6 +2085,8 @@ a:focus-visible {
   background: var(--surface);
   font-family: inherit;
   font-size: 12px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .finder-grid {
