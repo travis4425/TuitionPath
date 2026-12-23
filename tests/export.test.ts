@@ -173,6 +173,32 @@ describe("exportComparisonMarkdown", () => {
     assert.equal(tableLines.length, 3); // header + separator + 1 data row
     assert.ok(tableLines[2].includes("Evil \\| College \\| Fake \\| Row \\|"));
     assert.equal(md.includes("\n| Fake | Row |"), false);
+
+    // Major and alert message must also escape pipes and strip CR/LF
+    assert.ok(md.includes("**Major:** Math \\| Data"));
+    assert.equal(md.includes("\nData"), false);
+    assert.ok(md.includes(": Alert \\| with pipe and newline"));
+    assert.equal(md.includes("\nand newline"), false);
+  });
+
+  it("escapes backslashes before pipes so School\\|Name cannot leave an unescaped delimiter", () => {
+    const trickyOption = makeResult({
+      optionId: "tricky",
+      optionName: "School\\|Name",
+    });
+    const summary = makeSummary([trickyOption], {
+      lowestDebtOptionId: "tricky",
+      fastestRoiOptionId: "tricky",
+      maxDebtSavingsUsd: 0,
+    });
+
+    const md = exportComparisonMarkdown(SAMPLE_PROFILE, summary);
+    const tableLines = md.split("\n").filter((line) => line.startsWith("|"));
+
+    assert.equal(tableLines.length, 3);
+    assert.ok(tableLines[2].includes("| School\\\\\\|Name |"));
+    assert.ok(md.includes("- **Lowest Debt:** School\\\\\\|Name"));
+    assert.equal(md.includes("School\\\\|Name"), false);
   });
 });
 

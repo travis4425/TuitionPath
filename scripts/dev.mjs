@@ -20,8 +20,15 @@ function shutdown(exitCode = 0) {
   for (const child of children) {
     if (!child.killed && child.exitCode === null) {
       if (process.platform === "win32" && child.pid) {
-        spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+        const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
           stdio: "ignore",
+        });
+        killer.on("error", () => {
+          try {
+            child.kill("SIGTERM");
+          } catch {
+            // Child process may have already exited.
+          }
         });
       } else {
         child.kill("SIGTERM");

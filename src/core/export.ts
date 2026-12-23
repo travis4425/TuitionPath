@@ -25,7 +25,7 @@ const CSV_HEADERS = [
  * cannot break table alignment or inject new Markdown blocks.
  */
 function escapeMarkdownText(value: string): string {
-  return value.replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|").trim();
+  return value.replace(/[\r\n]+/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").trim();
 }
 
 function formatUsd(value: number): string {

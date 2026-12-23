@@ -493,6 +493,7 @@ export function App() {
     setOptimization(null);
     setMarkdownExport("");
     setCsvExport("");
+    setSimulating(false);
     setOptimizing(false);
     setSimError(null);
     setOptError(null);
