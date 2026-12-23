@@ -8,6 +8,8 @@ interface KnapsackPanelProps {
   maxWeeklyHours: number;
   optimization: OptimizationResult | null;
   loading: boolean;
+  errorMsg?: string | null;
+  onDismissError?: () => void;
   onTargetOptionChange: (optionId: string) => void;
   onMaxHoursChange: (hours: number) => void;
 }
@@ -42,6 +44,8 @@ export function KnapsackPanel({
   maxWeeklyHours,
   optimization,
   loading,
+  errorMsg,
+  onDismissError,
   onTargetOptionChange,
   onMaxHoursChange,
 }: KnapsackPanelProps) {
@@ -89,6 +93,22 @@ export function KnapsackPanel({
           )}
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="banner banner-error" role="alert" style={{ marginBottom: 14 }}>
+          <span>{errorMsg}</span>
+          {onDismissError && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={onDismissError}
+              aria-label="Dismiss optimizer error"
+            >
+              Dismiss
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="knapsack-top-grid">
         <div className="knapsack-control-box">

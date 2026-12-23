@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type {
   AidItem,
   CashflowAlert,
@@ -22,6 +22,9 @@ interface SimulateResponse {
 }
 
 const DEFAULT_MAX_HOURS = 16;
+const MAX_ANNUAL_DOLLAR_INPUT = 1_000_000;
+const MIN_INFLATION_INPUT = 0;
+const MAX_INFLATION_INPUT = 20;
 
 const ALERT_LABELS: Record<CashflowAlert["code"], string> = {
   ANNUAL_LOAN_SPIKE: "Annual Loan Spike",
@@ -55,10 +58,25 @@ function formatDate(iso: string): string {
   });
 }
 
-function clampNumber(raw: string, min: number, max: number): number {
+function clampNumber(
+  raw: string,
+  min: number,
+  max: number,
+): { value: number; clamped: boolean } {
+  if (raw.trim() === "") {
+    return { value: min, clamped: false };
+  }
   const parsed = Number(raw);
-  if (!Number.isFinite(parsed)) return min;
-  return Math.min(max, Math.max(min, parsed));
+  if (!Number.isFinite(parsed)) {
+    return { value: min, clamped: true };
+  }
+  if (parsed < min) {
+    return { value: min, clamped: true };
+  }
+  if (parsed > max) {
+    return { value: max, clamped: true };
+  }
+  return { value: parsed, clamped: false };
 }
 
 function triggerDownload(filename: string, content: string, mimeType: string): void {
@@ -103,6 +121,7 @@ export function App() {
 
   const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([]);
   const [expandedEditors, setExpandedEditors] = useState<Record<string, boolean>>({});
+  const [editorNotices, setEditorNotices] = useState<Record<string, string>>({});
 
   const [saveBarOpen, setSaveBarOpen] = useState<boolean>(false);
   const [saveTitle, setSaveTitle] = useState<string>("");
@@ -113,11 +132,14 @@ export function App() {
   const [bootLoading, setBootLoading] = useState<boolean>(true);
   const [simulating, setSimulating] = useState<boolean>(false);
   const [optimizing, setOptimizing] = useState<boolean>(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [simError, setSimError] = useState<string | null>(null);
+  const [optError, setOptError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const simSeqRef = useRef(0);
   const optSeqRef = useRef(0);
+  const noticeTimerRef = useRef<number | null>(null);
   const saveInputRef = useRef<HTMLInputElement>(null);
   const presetsRef = useRef<StudentPreset[]>([]);
 
@@ -132,10 +154,23 @@ export function App() {
   }, [saveBarOpen]);
 
   const showNotice = useCallback((msg: string) => {
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
     setStatusMsg(msg);
-    window.setTimeout(() => {
+    noticeTimerRef.current = window.setTimeout(() => {
       setStatusMsg((current) => (current === msg ? null : current));
+      noticeTimerRef.current = null;
     }, 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+        noticeTimerRef.current = null;
+      }
+    };
   }, []);
 
   const runSimulation = useCallback(
@@ -164,11 +199,11 @@ export function App() {
         setSummary(data.summary);
         setMarkdownExport(data.markdown);
         setCsvExport(data.csv);
-        setErrorMsg(null);
+        setSimError(null);
         return data.summary;
       } catch (err) {
         if (seq === simSeqRef.current) {
-          setErrorMsg(err instanceof Error ? err.message : "Failed to run simulation.");
+          setSimError(err instanceof Error ? err.message : "Failed to run simulation.");
         }
         return null;
       } finally {
@@ -183,7 +218,10 @@ export function App() {
   const runOptimize = useCallback(
     async (items: AidItem[], maxHours: number, targetGapUsd: number) => {
       if (items.length === 0) {
+        optSeqRef.current += 1;
         setOptimization(null);
+        setOptError(null);
+        setOptimizing(false);
         return;
       }
       const seq = ++optSeqRef.current;
@@ -204,9 +242,10 @@ export function App() {
         const data = (await res.json()) as OptimizationResult;
         if (seq !== optSeqRef.current) return;
         setOptimization(data);
+        setOptError(null);
       } catch (err) {
         if (seq === optSeqRef.current) {
-          setErrorMsg(err instanceof Error ? err.message : "Failed to optimize aid package.");
+          setOptError(err instanceof Error ? err.message : "Failed to optimize aid package.");
         }
       } finally {
         if (seq === optSeqRef.current) {
@@ -227,9 +266,23 @@ export function App() {
   }, []);
 
   const applyPreset = useCallback((preset: StudentPreset) => {
+    simSeqRef.current += 1;
+    optSeqRef.current += 1;
+
     const clonedProfile: StudentProfile = { ...preset.profile };
     const clonedOptions: CollegeOption[] = preset.options.map((o) => ({ ...o }));
     const clonedCatalog: AidItem[] = preset.aidCatalog.map((i) => ({ ...i }));
+
+    setSummary(null);
+    setOptimization(null);
+    setMarkdownExport("");
+    setCsvExport("");
+    setSimulating(false);
+    setOptimizing(false);
+    setSimError(null);
+    setOptError(null);
+    setEditorNotices({});
+
     setActivePresetId(preset.id);
     setProfile(clonedProfile);
     setOptions(clonedOptions);
@@ -238,7 +291,6 @@ export function App() {
     setOptimizerOptionId("");
     setExpandedEditors({});
     setMaxWeeklyHours(DEFAULT_MAX_HOURS);
-    setErrorMsg(null);
   }, []);
 
   // Initial load: fetch presets and saved plans.
@@ -268,7 +320,7 @@ export function App() {
         }
       } catch (err) {
         if (active) {
-          setErrorMsg(
+          setSimError(
             err instanceof Error ? err.message : "Could not connect to TuitionPath API server.",
           );
         }
@@ -303,16 +355,17 @@ export function App() {
     );
   }, [summary, optimizerOptionId]);
 
+  const hasSummary = Boolean(summary && summary.results.length > 0);
   const targetGapUsd = targetResult ? Math.round(targetResult.totalDebtAtGraduation / 4) : 0;
 
   // Debounced optimization when catalog, max hours, or target annual gap changes.
   useEffect(() => {
-    if (aidCatalog.length === 0 || !targetResult) return;
+    if (aidCatalog.length === 0 || !hasSummary) return;
     const timer = window.setTimeout(() => {
       void runOptimize(aidCatalog, maxWeeklyHours, targetGapUsd);
     }, 90);
     return () => window.clearTimeout(timer);
-  }, [aidCatalog, maxWeeklyHours, targetGapUsd, targetResult, runOptimize]);
+  }, [aidCatalog, maxWeeklyHours, targetGapUsd, hasSummary, runOptimize]);
 
   const baselineInflation = useMemo(() => {
     if (options.length === 0) return 4;
@@ -345,6 +398,37 @@ export function App() {
     );
   };
 
+  const updateNumericField = (
+    optionId: string,
+    field:
+      | "annualTuitionYears1To2"
+      | "annualTuitionYears3To4"
+      | "annualLivingCost"
+      | "annualMeritScholarship"
+      | "annualNeedGrant"
+      | "tuitionInflationPercent",
+    raw: string,
+    min: number,
+    max: number,
+    label: string,
+    unitFormatter: (v: number) => string,
+  ) => {
+    const { value, clamped } = clampNumber(raw, min, max);
+    updateOptionField(optionId, field, value);
+    setEditorNotices((prev) => {
+      if (clamped) {
+        return {
+          ...prev,
+          [optionId]: `${label} clamped to valid range (${unitFormatter(min)}–${unitFormatter(max)}).`,
+        };
+      }
+      if (!(optionId in prev)) return prev;
+      const next = { ...prev };
+      delete next[optionId];
+      return next;
+    });
+  };
+
   const toggleEditor = (optionId: string) => {
     setExpandedEditors((prev) => ({ ...prev, [optionId]: !prev[optionId] }));
   };
@@ -359,7 +443,7 @@ export function App() {
     setSaveBarOpen((prev) => !prev);
   };
 
-  const handleSavePlan = async (e: React.FormEvent) => {
+  const handleSavePlan = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!profile || options.length === 0) return;
 
@@ -389,19 +473,30 @@ export function App() {
       setSavedPlans((prev) => [data.plan, ...prev]);
       setSaveTitle("");
       setSaveBarOpen(false);
+      setActionError(null);
       showNotice(`Saved "${data.plan.title}".`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to save plan.");
+      setActionError(err instanceof Error ? err.message : "Failed to save plan.");
     } finally {
       setSavingPlan(false);
     }
   };
 
   const handleLoadPlan = (plan: SavedPlan) => {
+    simSeqRef.current += 1;
+    optSeqRef.current += 1;
+
     setProfile({ ...plan.profile });
     setOptions(plan.options.map((o) => ({ ...o })));
     setWhatIf({ ...plan.whatIf });
     setSummary(plan.summary);
+    setOptimization(null);
+    setMarkdownExport("");
+    setCsvExport("");
+    setOptimizing(false);
+    setSimError(null);
+    setOptError(null);
+    setEditorNotices({});
     setOptimizerOptionId("");
     setExpandedEditors({});
 
@@ -415,7 +510,6 @@ export function App() {
     } else {
       setActivePresetId("");
     }
-    setErrorMsg(null);
     showNotice(`Loaded "${plan.title}".`);
   };
 
@@ -429,9 +523,10 @@ export function App() {
         throw new Error(await readErrorMessage(res));
       }
       setSavedPlans((prev) => prev.filter((item) => item.id !== plan.id));
+      setActionError(null);
       showNotice(`Deleted "${plan.title}".`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to delete plan.");
+      setActionError(err instanceof Error ? err.message : "Failed to delete plan.");
       void fetchPlans().catch(() => {
         // Keep current error banner visible.
       });
@@ -559,14 +654,28 @@ export function App() {
       </header>
 
       <main className="main-container">
-        {errorMsg && (
+        {simError && (
           <div className="banner banner-error" role="alert">
-            <span>{errorMsg}</span>
+            <span>{simError}</span>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={() => setErrorMsg(null)}
-              aria-label="Dismiss error"
+              onClick={() => setSimError(null)}
+              aria-label="Dismiss simulation error"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {actionError && (
+          <div className="banner banner-error" role="alert">
+            <span>{actionError}</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setActionError(null)}
+              aria-label="Dismiss plan error"
             >
               Dismiss
             </button>
@@ -787,14 +896,18 @@ export function App() {
                             id={`${option.id}-t12`}
                             type="number"
                             min={0}
-                            max={1000000}
+                            max={MAX_ANNUAL_DOLLAR_INPUT}
                             step={500}
                             value={option.annualTuitionYears1To2}
                             onChange={(e) =>
-                              updateOptionField(
+                              updateNumericField(
                                 option.id,
                                 "annualTuitionYears1To2",
-                                clampNumber(e.target.value, 0, 10_000_000),
+                                e.target.value,
+                                0,
+                                MAX_ANNUAL_DOLLAR_INPUT,
+                                "Tuition Y1–Y2",
+                                formatUsd,
                               )
                             }
                           />
@@ -805,14 +918,18 @@ export function App() {
                             id={`${option.id}-t34`}
                             type="number"
                             min={0}
-                            max={1000000}
+                            max={MAX_ANNUAL_DOLLAR_INPUT}
                             step={500}
                             value={option.annualTuitionYears3To4}
                             onChange={(e) =>
-                              updateOptionField(
+                              updateNumericField(
                                 option.id,
                                 "annualTuitionYears3To4",
-                                clampNumber(e.target.value, 0, 10_000_000),
+                                e.target.value,
+                                0,
+                                MAX_ANNUAL_DOLLAR_INPUT,
+                                "Tuition Y3–Y4",
+                                formatUsd,
                               )
                             }
                           />
@@ -823,14 +940,18 @@ export function App() {
                             id={`${option.id}-living`}
                             type="number"
                             min={0}
-                            max={1000000}
+                            max={MAX_ANNUAL_DOLLAR_INPUT}
                             step={250}
                             value={option.annualLivingCost}
                             onChange={(e) =>
-                              updateOptionField(
+                              updateNumericField(
                                 option.id,
                                 "annualLivingCost",
-                                clampNumber(e.target.value, 0, 10_000_000),
+                                e.target.value,
+                                0,
+                                MAX_ANNUAL_DOLLAR_INPUT,
+                                "Living Cost",
+                                formatUsd,
                               )
                             }
                           />
@@ -841,14 +962,18 @@ export function App() {
                             id={`${option.id}-merit`}
                             type="number"
                             min={0}
-                            max={1000000}
+                            max={MAX_ANNUAL_DOLLAR_INPUT}
                             step={500}
                             value={option.annualMeritScholarship}
                             onChange={(e) =>
-                              updateOptionField(
+                              updateNumericField(
                                 option.id,
                                 "annualMeritScholarship",
-                                clampNumber(e.target.value, 0, 10_000_000),
+                                e.target.value,
+                                0,
+                                MAX_ANNUAL_DOLLAR_INPUT,
+                                "Merit Scholarship",
+                                formatUsd,
                               )
                             }
                           />
@@ -859,14 +984,18 @@ export function App() {
                             id={`${option.id}-need`}
                             type="number"
                             min={0}
-                            max={1000000}
+                            max={MAX_ANNUAL_DOLLAR_INPUT}
                             step={250}
                             value={option.annualNeedGrant}
                             onChange={(e) =>
-                              updateOptionField(
+                              updateNumericField(
                                 option.id,
                                 "annualNeedGrant",
-                                clampNumber(e.target.value, 0, 10_000_000),
+                                e.target.value,
+                                0,
+                                MAX_ANNUAL_DOLLAR_INPUT,
+                                "Need Grant",
+                                formatUsd,
                               )
                             }
                           />
@@ -876,19 +1005,28 @@ export function App() {
                           <input
                             id={`${option.id}-infl`}
                             type="number"
-                            min={0}
-                            max={20}
+                            min={MIN_INFLATION_INPUT}
+                            max={MAX_INFLATION_INPUT}
                             step={0.5}
                             value={option.tuitionInflationPercent}
                             onChange={(e) =>
-                              updateOptionField(
+                              updateNumericField(
                                 option.id,
                                 "tuitionInflationPercent",
-                                clampNumber(e.target.value, -20, 50),
+                                e.target.value,
+                                MIN_INFLATION_INPUT,
+                                MAX_INFLATION_INPUT,
+                                "Inflation %",
+                                (v) => `${v}%`,
                               )
                             }
                           />
                         </div>
+                        {editorNotices[option.id] && (
+                          <p className="field-hint save-bar-error" role="status">
+                            {editorNotices[option.id]}
+                          </p>
+                        )}
                         {whatIf.tuitionInflationPercentOverride !== undefined && (
                           <p className="field-hint">
                             Note: What-If Inflation override ({whatIf.tuitionInflationPercentOverride}
@@ -928,6 +1066,8 @@ export function App() {
             maxWeeklyHours={maxWeeklyHours}
             optimization={optimization}
             loading={optimizing}
+            errorMsg={optError}
+            onDismissError={() => setOptError(null)}
             onTargetOptionChange={setOptimizerOptionId}
             onMaxHoursChange={setMaxWeeklyHours}
           />
@@ -978,6 +1118,7 @@ export function App() {
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
+                        aria-label={`Load plan: ${plan.title}`}
                         onClick={() => handleLoadPlan(plan)}
                       >
                         Load
@@ -985,6 +1126,7 @@ export function App() {
                       <button
                         type="button"
                         className="btn btn-danger-ghost btn-sm"
+                        aria-label={`Delete plan: ${plan.title}`}
                         disabled={deletingPlanId === plan.id}
                         onClick={() => void handleDeletePlan(plan)}
                       >
