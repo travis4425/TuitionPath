@@ -18,8 +18,34 @@ export class PlanStore {
       return [];
     }
     const raw = fs.readFileSync(this.filePath, "utf8");
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as SavedPlan[]) : [];
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      if (err instanceof SyntaxError) {
+        this.quarantineCorruptFile("invalid JSON");
+        return [];
+      }
+      throw err;
+    }
+
+    if (!Array.isArray(parsed)) {
+      this.quarantineCorruptFile("expected a JSON array");
+      return [];
+    }
+
+    return parsed as SavedPlan[];
+  }
+
+  private quarantineCorruptFile(reason: string): void {
+    const backupName = `plans.corrupt.${Date.now()}.${randomBytes(2).toString("hex")}.json`;
+    const backupPath = path.join(this.dataDir, backupName);
+    try {
+      fs.renameSync(this.filePath, backupPath);
+      console.warn(`PlanStore: backed up corrupt plans.json (${reason}) to ${backupName}`);
+    } catch {
+      console.warn(`PlanStore: corrupt plans.json (${reason}); returning empty list`);
+    }
   }
 
   add(plan: SavedPlan): SavedPlan[] {

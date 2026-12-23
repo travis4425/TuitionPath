@@ -26,7 +26,7 @@ interface BodyParserError extends Error {
 
 export function createApp(options: AppOptions = {}): express.Express {
   const dataDir = options.dataDir ?? path.join(process.cwd(), "data");
-  const staticDir = options.staticDir ?? path.join(process.cwd(), "dist");
+  const staticDir = path.resolve(options.staticDir ?? path.join(process.cwd(), "dist"));
   const store = createPlanStore(dataDir);
 
   const app = express();
@@ -141,7 +141,7 @@ export function createApp(options: AppOptions = {}): express.Express {
     app.use(express.static(staticDir));
     const indexHtml = path.join(staticDir, "index.html");
     app.use((req: Request, res: Response, next: NextFunction) => {
-      if (req.method !== "GET" || req.path.startsWith("/api")) {
+      if (req.method !== "GET" || req.path === "/api" || req.path.startsWith("/api/")) {
         next();
         return;
       }

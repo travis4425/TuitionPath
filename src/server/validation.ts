@@ -31,6 +31,9 @@ const MAX_TITLE_LENGTH = 120;
 const MAX_NAME_LENGTH = 120;
 const MAX_ID_LENGTH = 64;
 const MAX_NOTES_LENGTH = 300;
+const MAX_MONEY_USD = 10_000_000;
+const MAX_HOURLY_WAGE = 500;
+const MAX_WEEKLY_HOURS = 40;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -57,10 +60,13 @@ function validateNonEmptyString(
 function validateFiniteNumber(
   raw: unknown,
   field: string,
-  bounds: { min: number; max?: number; exclusiveMin?: boolean },
+  bounds: { min: number; max?: number; exclusiveMin?: boolean; integer?: boolean },
 ): ValidationResult<number> {
   if (typeof raw !== "number" || !Number.isFinite(raw)) {
     return { ok: false, error: `${field} must be a finite number` };
+  }
+  if (bounds.integer && !Number.isInteger(raw)) {
+    return { ok: false, error: `${field} must be an integer` };
   }
   if (bounds.exclusiveMin ? raw <= bounds.min : raw < bounds.min) {
     const comparator = bounds.exclusiveMin ? "greater than" : "at least";
@@ -97,25 +103,28 @@ function validateProfile(raw: unknown): ValidationResult<StudentProfile> {
   const expectedStartingSalary = validateFiniteNumber(
     raw.expectedStartingSalary,
     "profile.expectedStartingSalary",
-    { min: 0, exclusiveMin: true },
+    { min: 0, exclusiveMin: true, max: MAX_MONEY_USD },
   );
   if (!expectedStartingSalary.ok) return expectedStartingSalary;
 
   const annualFamilyContribution = validateFiniteNumber(
     raw.annualFamilyContribution,
     "profile.annualFamilyContribution",
-    { min: 0 },
+    { min: 0, max: MAX_MONEY_USD },
   );
   if (!annualFamilyContribution.ok) return annualFamilyContribution;
 
   const workHoursPerWeek = validateFiniteNumber(
     raw.workHoursPerWeek,
     "profile.workHoursPerWeek",
-    { min: 0, max: 40 },
+    { min: 0, max: MAX_WEEKLY_HOURS },
   );
   if (!workHoursPerWeek.ok) return workHoursPerWeek;
 
-  const hourlyWage = validateFiniteNumber(raw.hourlyWage, "profile.hourlyWage", { min: 0 });
+  const hourlyWage = validateFiniteNumber(raw.hourlyWage, "profile.hourlyWage", {
+    min: 0,
+    max: MAX_HOURLY_WAGE,
+  });
   if (!hourlyWage.ok) return hourlyWage;
 
   const weeksPerYear = validateFiniteNumber(raw.weeksPerYear, "profile.weeksPerYear", {
@@ -134,6 +143,7 @@ function validateProfile(raw: unknown): ValidationResult<StudentProfile> {
   const loanTermYears = validateFiniteNumber(raw.loanTermYears, "profile.loanTermYears", {
     min: 1,
     max: 30,
+    integer: true,
   });
   if (!loanTermYears.ok) return loanTermYears;
 
@@ -173,35 +183,35 @@ function validateCollegeOption(raw: unknown, index: number): ValidationResult<Co
   const annualTuitionYears1To2 = validateFiniteNumber(
     raw.annualTuitionYears1To2,
     `${prefix}.annualTuitionYears1To2`,
-    { min: 0 },
+    { min: 0, max: MAX_MONEY_USD },
   );
   if (!annualTuitionYears1To2.ok) return annualTuitionYears1To2;
 
   const annualTuitionYears3To4 = validateFiniteNumber(
     raw.annualTuitionYears3To4,
     `${prefix}.annualTuitionYears3To4`,
-    { min: 0 },
+    { min: 0, max: MAX_MONEY_USD },
   );
   if (!annualTuitionYears3To4.ok) return annualTuitionYears3To4;
 
   const annualLivingCost = validateFiniteNumber(
     raw.annualLivingCost,
     `${prefix}.annualLivingCost`,
-    { min: 0 },
+    { min: 0, max: MAX_MONEY_USD },
   );
   if (!annualLivingCost.ok) return annualLivingCost;
 
   const annualMeritScholarship = validateFiniteNumber(
     raw.annualMeritScholarship,
     `${prefix}.annualMeritScholarship`,
-    { min: 0 },
+    { min: 0, max: MAX_MONEY_USD },
   );
   if (!annualMeritScholarship.ok) return annualMeritScholarship;
 
   const annualNeedGrant = validateFiniteNumber(
     raw.annualNeedGrant,
     `${prefix}.annualNeedGrant`,
-    { min: 0 },
+    { min: 0, max: MAX_MONEY_USD },
   );
   if (!annualNeedGrant.ok) return annualNeedGrant;
 
@@ -307,11 +317,13 @@ function validateAidItem(raw: unknown, index: number): ValidationResult<AidItem>
 
   const annualValueUsd = validateFiniteNumber(raw.annualValueUsd, `${prefix}.annualValueUsd`, {
     min: 0,
+    max: MAX_MONEY_USD,
   });
   if (!annualValueUsd.ok) return annualValueUsd;
 
   const weeklyHours = validateFiniteNumber(raw.weeklyHours, `${prefix}.weeklyHours`, {
     min: 0,
+    max: MAX_WEEKLY_HOURS,
   });
   if (!weeklyHours.ok) return weeklyHours;
 
@@ -400,11 +412,14 @@ export function validateOptimizeRequest(
 
   const maxWeeklyHours = validateFiniteNumber(body.maxWeeklyHours, "maxWeeklyHours", {
     min: 0,
-    max: 40,
+    max: MAX_WEEKLY_HOURS,
   });
   if (!maxWeeklyHours.ok) return maxWeeklyHours;
 
-  const targetGapUsd = validateFiniteNumber(body.targetGapUsd, "targetGapUsd", { min: 0 });
+  const targetGapUsd = validateFiniteNumber(body.targetGapUsd, "targetGapUsd", {
+    min: 0,
+    max: MAX_MONEY_USD,
+  });
   if (!targetGapUsd.ok) return targetGapUsd;
 
   return {

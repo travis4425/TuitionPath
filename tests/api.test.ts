@@ -304,4 +304,166 @@ describe("TuitionPath API", () => {
     const body = (await res.json()) as { error: string };
     assert.equal(body.error, "API route not found");
   });
+
+  it("recovers from corrupted and non-array plans.json by backing it up and returning []", async () => {
+    const corruptDir = fs.mkdtempSync(path.join(os.tmpdir(), "tuition-path-corrupt-"));
+    const corruptApp = createApp({ dataDir: corruptDir });
+    let corruptServer: http.Server | undefined;
+    try {
+      const corruptUrl = await new Promise<string>((resolve) => {
+        corruptServer = corruptApp.listen(0, "127.0.0.1", () => {
+          const addr = corruptServer!.address() as AddressInfo;
+          resolve(`http://127.0.0.1:${addr.port}`);
+        });
+      });
+
+      const plansPath = path.join(corruptDir, "plans.json");
+      fs.writeFileSync(plansPath, "{not valid json", "utf8");
+
+      const resCorrupt = await fetch(`${corruptUrl}/api/plans`);
+      assert.equal(resCorrupt.status, 200);
+      assert.deepEqual(await resCorrupt.json(), { plans: [] });
+
+      const afterCorrupt = fs.readdirSync(corruptDir);
+      assert.equal(
+        afterCorrupt.some((f) => f.startsWith("plans.corrupt.") && f.endsWith(".json")),
+        true,
+      );
+
+      // Non-array JSON structure also recovers gracefully
+      fs.writeFileSync(plansPath, JSON.stringify({ not: "an array" }), "utf8");
+      const resObj = await fetch(`${corruptUrl}/api/plans`);
+      assert.equal(resObj.status, 200);
+      assert.deepEqual(await resObj.json(), { plans: [] });
+
+      // Subsequent writes still succeed cleanly
+      const preset = clonePreset(0);
+      const resCreate = await fetch(`${corruptUrl}/api/plans`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: "Recovered Plan",
+          profile: preset.profile,
+          options: preset.options,
+        }),
+      });
+      assert.equal(resCreate.status, 201);
+    } finally {
+      if (corruptServer) {
+        await new Promise<void>((resolve, reject) => {
+          corruptServer!.close((err) => (err ? reject(err) : resolve()));
+        });
+      }
+      fs.rmSync(corruptDir, { recursive: true, force: true });
+    }
+  });
+
+  it("enforces upper bounds on weeklyHours, money fields, hourlyWage, and integer loanTermYears", async () => {
+    const preset = clonePreset(0);
+
+    // AidItem weeklyHours > 40
+    const badItems = structuredClone(preset.aidCatalog);
+    badItems[0].weeklyHours = 41;
+    const resItemHours = await fetch(`${baseUrl}/api/optimize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: badItems, maxWeeklyHours: 20, targetGapUsd: 10_000 }),
+    });
+    assert.equal(resItemHours.status, 400);
+
+    // Extreme monetary values > 10_000_000
+    const resBigSalary = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: { ...preset.profile, expectedStartingSalary: 10_000_001 },
+        options: preset.options,
+      }),
+    });
+    assert.equal(resBigSalary.status, 400);
+
+    const bigTuitionOpts = structuredClone(preset.options);
+    bigTuitionOpts[0].annualTuitionYears1To2 = 10_000_001;
+    const resBigTuition = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile: preset.profile, options: bigTuitionOpts }),
+    });
+    assert.equal(resBigTuition.status, 400);
+
+    const resBigGap = await fetch(`${baseUrl}/api/optimize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: preset.aidCatalog,
+        maxWeeklyHours: 15,
+        targetGapUsd: 10_000_001,
+      }),
+    });
+    assert.equal(resBigGap.status, 400);
+
+    // hourlyWage > 500
+    const resBigWage = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: { ...preset.profile, hourlyWage: 501 },
+        options: preset.options,
+      }),
+    });
+    assert.equal(resBigWage.status, 400);
+
+    // Non-integer loanTermYears
+    const resFracTerm = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: { ...preset.profile, loanTermYears: 10.5 },
+        options: preset.options,
+      }),
+    });
+    assert.equal(resFracTerm.status, 400);
+  });
+
+  it("serves SPA fallback cleanly with relative staticDir and respects /api segment boundary", async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "tuition-path-spa-data-"));
+    const staticAbs = fs.mkdtempSync(path.join(os.tmpdir(), "tuition-path-spa-dist-"));
+    const staticRel = path.relative(process.cwd(), staticAbs);
+    let spaServer: http.Server | undefined;
+
+    try {
+      const html = "<!doctype html><html><body>TuitionPath SPA</body></html>";
+      fs.writeFileSync(path.join(staticAbs, "index.html"), html, "utf8");
+
+      const spaApp = createApp({ dataDir, staticDir: staticRel });
+      const spaUrl = await new Promise<string>((resolve) => {
+        spaServer = spaApp.listen(0, "127.0.0.1", () => {
+          const addr = spaServer!.address() as AddressInfo;
+          resolve(`http://127.0.0.1:${addr.port}`);
+        });
+      });
+
+      const resSpa = await fetch(`${spaUrl}/planner/overview`);
+      assert.equal(resSpa.status, 200);
+      assert.equal(await resSpa.text(), html);
+
+      // Segment boundary: /api-guide is not /api or /api/*
+      const resApiPrefix = await fetch(`${spaUrl}/api-guide`);
+      assert.equal(resApiPrefix.status, 200);
+      assert.equal(await resApiPrefix.text(), html);
+
+      // Exact /api and /api/* still return 404 JSON
+      const resApiExact = await fetch(`${spaUrl}/api`);
+      assert.equal(resApiExact.status, 404);
+      assert.deepEqual(await resApiExact.json(), { error: "API route not found" });
+    } finally {
+      if (spaServer) {
+        await new Promise<void>((resolve, reject) => {
+          spaServer!.close((err) => (err ? reject(err) : resolve()));
+        });
+      }
+      fs.rmSync(dataDir, { recursive: true, force: true });
+      fs.rmSync(staticAbs, { recursive: true, force: true });
+    }
+  });
 });
