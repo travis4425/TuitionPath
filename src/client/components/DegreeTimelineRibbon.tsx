@@ -1,27 +1,18 @@
-import type { SimulationResult } from "../../core/types";
+import type { DisplayCurrency, SimulationResult } from "../../core/types";
+import { formatMoneyCompact } from "../format";
 
 interface DegreeTimelineRibbonProps {
   results: SimulationResult[];
   expectedStartingSalary: number;
+  currency: DisplayCurrency;
 }
 
-function formatShortUsd(value: number): string {
-  const abs = Math.abs(value);
-  if (abs >= 1000) {
-    return `${value < 0 ? "-" : ""}$${(abs / 1000).toFixed(abs >= 100_000 ? 0 : 1)}k`;
-  }
-  return `${value < 0 ? "-" : ""}$${Math.round(abs)}`;
-}
-
-/**
- * Architectural semester-by-semester blueprint ribbon comparing exact
- * graduation timelines, scholarship cliffs, co-op work cycles, summer
- * acceleration, and early/delayed career salary impact.
- */
 export function DegreeTimelineRibbon({
   results,
   expectedStartingSalary,
+  currency,
 }: DegreeTimelineRibbonProps) {
+  const formatShortUsd = (value: number) => formatMoneyCompact(value, currency);
   const maxStudyAndCoop = Math.max(
     8,
     ...results.map((r) => r.studySemestersCount + r.coopSemestersCount),

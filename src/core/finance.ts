@@ -125,7 +125,10 @@ export function simulateCollegeOption(
   const inflationRate = inflationPercent / 100;
   const growthBase = Math.max(0, 1 + inflationRate);
 
-  const totalDegreeCredits = Math.max(30, profile.totalDegreeCredits ?? DEFAULT_DEGREE_CREDITS);
+  const totalDegreeCredits = Math.max(
+    30,
+    option.totalDegreeCredits ?? profile.totalDegreeCredits ?? DEFAULT_DEGREE_CREDITS,
+  );
   const apCredits = Math.max(0, whatIf?.apOrTransferCreditsOverride ?? profile.apOrTransferCredits ?? 0);
   const failedCredits = Math.max(0, whatIf?.failedOrRetakenCreditsOverride ?? profile.failedOrRetakenCredits ?? 0);
   const creditsPerSemester = Math.max(
@@ -496,12 +499,17 @@ export function simulateCollegeOption(
     optionId: option.id,
     optionName: option.name,
     optionType: option.type,
+    institutionId: option.institutionId,
     region: option.region,
+    cityOrProvince: option.cityOrProvince,
     officialSourceUrl: option.officialSourceUrl,
     sourceLabel: option.sourceLabel,
     academicYear: option.academicYear,
     localCurrencyNote: option.localCurrencyNote,
     billingBadge: option.billingBadge,
+    activeScholarshipId: option.activeScholarshipId,
+    activeScholarshipName: option.activeScholarshipName,
+    bondWarning: option.bondWarning,
     semesters,
     years,
     studySemestersCount: studySemIndex,

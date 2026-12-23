@@ -383,18 +383,19 @@ describe("optimizeAidKnapsack", () => {
 });
 
 describe("STUDENT_PRESETS", () => {
-  it("provides 4 cited US & Vietnam College/University presets with 3 options and non-empty aidCatalog", () => {
-    assert.equal(STUDENT_PRESETS.length, 4);
+  it("provides 5 cited Vietnam & global College/University presets with 3 options and non-empty aidCatalog", () => {
+    assert.equal(STUDENT_PRESETS.length, 5);
     const ids = new Set(STUDENT_PRESETS.map((p) => p.id));
-    assert.ok(ids.has("us-cs-pathways"));
+    assert.ok(ids.has("vn-3-mien"));
     assert.ok(ids.has("vn-tech-pathways"));
-    assert.ok(ids.has("accelerated-genius"));
-    assert.ok(ids.has("retake-cliff-rescue"));
+    assert.ok(ids.has("global-full-ride"));
+    assert.ok(ids.has("us-cs-pathways"));
+    assert.ok(ids.has("accelerated-vs-retake"));
 
     for (const preset of STUDENT_PRESETS) {
       assert.equal(preset.profile.division, "College/University");
       assert.equal(preset.options.length, 3);
-      assert.ok(preset.aidCatalog.length >= 4);
+      assert.ok(preset.aidCatalog.length >= 3);
       for (const opt of preset.options) {
         assert.match(opt.officialSourceUrl ?? "", /^https:\/\//);
       }

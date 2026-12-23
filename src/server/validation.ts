@@ -25,6 +25,17 @@ const AID_CATEGORIES: ReadonlySet<AidItem["category"]> = new Set([
   "assistantship",
 ]);
 
+const REGION_CODES: ReadonlySet<string> = new Set([
+  "VN",
+  "US",
+  "CA",
+  "AU",
+  "SG",
+  "DE",
+  "JP",
+  "KR",
+]);
+
 const MAX_OPTIONS = 10;
 const MAX_AID_ITEMS = 50;
 const MAX_TITLE_LENGTH = 120;
@@ -149,10 +160,10 @@ function validateProfile(raw: unknown): ValidationResult<StudentProfile> {
 
   const extra: Partial<StudentProfile> = {};
   if (raw.region !== undefined) {
-    if (raw.region !== "US" && raw.region !== "VN") {
-      return { ok: false, error: "profile.region must be US or VN" };
+    if (typeof raw.region !== "string" || !REGION_CODES.has(raw.region)) {
+      return { ok: false, error: "profile.region is invalid" };
     }
-    extra.region = raw.region;
+    extra.region = raw.region as StudentProfile["region"];
   }
   if (raw.totalDegreeCredits !== undefined) {
     const cr = validateFiniteNumber(raw.totalDegreeCredits, "profile.totalDegreeCredits", {
@@ -294,10 +305,39 @@ function validateCollegeOption(raw: unknown, index: number): ValidationResult<Co
     extra.institutionId = instId.value;
   }
   if (raw.region !== undefined) {
-    if (raw.region !== "US" && raw.region !== "VN") {
-      return { ok: false, error: `${prefix}.region must be US or VN` };
+    if (typeof raw.region !== "string" || !REGION_CODES.has(raw.region)) {
+      return { ok: false, error: `${prefix}.region is invalid` };
     }
-    extra.region = raw.region;
+    extra.region = raw.region as CollegeOption["region"];
+  }
+  if (raw.cityOrProvince !== undefined) {
+    const city = validateNonEmptyString(raw.cityOrProvince, `${prefix}.cityOrProvince`, 80);
+    if (!city.ok) return city;
+    extra.cityOrProvince = city.value;
+  }
+  if (raw.activeScholarshipId !== undefined) {
+    const sid = validateNonEmptyString(raw.activeScholarshipId, `${prefix}.activeScholarshipId`, MAX_ID_LENGTH);
+    if (!sid.ok) return sid;
+    extra.activeScholarshipId = sid.value;
+  }
+  if (raw.activeScholarshipName !== undefined) {
+    const sname = validateNonEmptyString(raw.activeScholarshipName, `${prefix}.activeScholarshipName`, 180);
+    if (!sname.ok) return sname;
+    extra.activeScholarshipName = sname.value;
+  }
+  if (raw.bondWarning !== undefined) {
+    const bond = validateNonEmptyString(raw.bondWarning, `${prefix}.bondWarning`, 300);
+    if (!bond.ok) return bond;
+    extra.bondWarning = bond.value;
+  }
+  if (raw.totalDegreeCredits !== undefined) {
+    const tdc = validateFiniteNumber(raw.totalDegreeCredits, `${prefix}.totalDegreeCredits`, {
+      min: 30,
+      max: 240,
+      integer: true,
+    });
+    if (!tdc.ok) return tdc;
+    extra.totalDegreeCredits = tdc.value;
   }
   if (raw.officialSourceUrl !== undefined) {
     const urlStr = validateNonEmptyString(raw.officialSourceUrl, `${prefix}.officialSourceUrl`, 500);

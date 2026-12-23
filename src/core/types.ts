@@ -1,10 +1,26 @@
-export type RegionCode = "US" | "VN";
+export type RegionCode = "VN" | "US" | "CA" | "AU" | "SG" | "DE" | "JP" | "KR";
+
+export type DisplayCurrency = "USD" | "VND";
+
+export const USD_TO_VND_RATE = 25_400;
+
+export const REGION_LABELS: Record<RegionCode, string> = {
+  VN: "Việt Nam",
+  US: "United States",
+  CA: "Canada",
+  AU: "Australia",
+  SG: "Singapore",
+  DE: "Germany",
+  JP: "Japan",
+  KR: "South Korea",
+};
 
 export interface InstitutionBenchmark {
   id: string;
   name: string;
   shortName: string;
   region: RegionCode;
+  cityOrProvince: string;
   type: CollegeOption["type"];
   academicYear: string;
   annualTuitionYears1To2: number;
@@ -23,10 +39,58 @@ export interface InstitutionBenchmark {
   scholarshipRenewalGpa?: number;
   maxScholarshipSemesters: number;
   localCurrencyNote?: string;
+  bondWarning?: string;
   officialSourceUrl: string;
   sourceLabel: string;
   citationNote: string;
   billingBadge: string;
+}
+
+export interface StudentHunterProfile {
+  gpaScale4: number;
+  ieltsScore: number;
+  satScore?: number;
+  hasResearchOrOlympiad: boolean;
+  hasCommunityLeadership: boolean;
+  needsFinancialAid: boolean;
+}
+
+export interface InstitutionScholarship {
+  id: string;
+  name: string;
+  provider: "University" | "Government" | "Corporate";
+  institutionIds: string[];
+  regions: RegionCode[];
+  tuitionPercentWaiver: number;
+  annualFixedUsd: number;
+  oneTimeUsd: number;
+  maxSemesters: number;
+  renewalGpa?: number;
+  minGpa4: number;
+  minIelts?: number;
+  requiresEssayOrInterview: boolean;
+  requiresPortfolioOrOlympiad?: boolean;
+  requiresFinancialNeed: boolean;
+  bondNote?: string;
+  deadlineWindow: string;
+  officialUrl: string;
+  coverageSummary: string;
+  huntingTips: string[];
+}
+
+export interface ScholarshipMatchResult {
+  scholarship: InstitutionScholarship;
+  tier: "strong_match" | "stretch" | "gap";
+  readinessScore: number;
+  gaps: string[];
+  strengths: string[];
+}
+
+export interface HuntingRoadmapStage {
+  phase: string;
+  timeframe: string;
+  goal: string;
+  checklist: string[];
 }
 
 export interface StudentProfile {
@@ -54,11 +118,16 @@ export interface CollegeOption {
   type: "transfer_2plus2" | "public_in_state" | "private_merit" | "custom";
   institutionId?: string;
   region?: RegionCode;
+  cityOrProvince?: string;
   officialSourceUrl?: string;
   sourceLabel?: string;
   academicYear?: string;
   localCurrencyNote?: string;
   billingBadge?: string;
+  activeScholarshipId?: string;
+  activeScholarshipName?: string;
+  bondWarning?: string;
+  totalDegreeCredits?: number;
   annualTuitionYears1To2: number;
   annualTuitionYears3To4: number;
   annualLivingCost: number;
@@ -149,12 +218,17 @@ export interface SimulationResult {
   optionId: string;
   optionName: string;
   optionType: CollegeOption["type"];
+  institutionId?: string;
   region?: RegionCode;
+  cityOrProvince?: string;
   officialSourceUrl?: string;
   sourceLabel?: string;
   academicYear?: string;
   localCurrencyNote?: string;
   billingBadge?: string;
+  activeScholarshipId?: string;
+  activeScholarshipName?: string;
+  bondWarning?: string;
   semesters: SemesterBreakdown[];
   years: YearBreakdown[];
   studySemestersCount: number;

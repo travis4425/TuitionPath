@@ -6,6 +6,7 @@ import { exportComparisonCsv, exportComparisonMarkdown } from "../core/export";
 import { compareOptions, optimizeAidKnapsack } from "../core/finance";
 import { STUDENT_PRESETS } from "../core/presets";
 import { VERIFIED_INSTITUTIONS } from "../core/institutions";
+import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/scholarships";
 import type { SavedPlan } from "../core/types";
 import { createPlanStore } from "./store";
 import {
@@ -65,6 +66,13 @@ export function createApp(options: AppOptions = {}): express.Express {
 
   app.get("/api/institutions", (_req: Request, res: Response) => {
     res.status(200).json({ institutions: VERIFIED_INSTITUTIONS });
+  });
+
+  app.get("/api/scholarships", (_req: Request, res: Response) => {
+    res.status(200).json({
+      scholarships: INSTITUTION_SCHOLARSHIPS,
+      huntingPlaybook: SCHOLARSHIP_HUNTING_PLAYBOOK,
+    });
   });
 
   app.post("/api/simulate", (req: Request, res: Response) => {

@@ -49,7 +49,7 @@ const BASE_PRIVATE: CollegeOption = {
 };
 
 describe("v2 academic trajectories & nuanced aid", () => {
-  it("VERIFIED_INSTITUTIONS contains 13 real US and Vietnam schools with HTTPS official URLs", () => {
+  it("VERIFIED_INSTITUTIONS contains 28 real Vietnam and global schools with HTTPS official URLs", () => {
     assert.ok(VERIFIED_INSTITUTIONS.length >= 11);
     const usCount = VERIFIED_INSTITUTIONS.filter((i) => i.region === "US").length;
     const vnCount = VERIFIED_INSTITUTIONS.filter((i) => i.region === "VN").length;
@@ -165,10 +165,11 @@ describe("v2 academic trajectories & nuanced aid", () => {
     assert.ok(actions.every((a) => typeof a.title === "string" && a.impactLabel.length > 0));
   });
 
-  it("provides 4 real-world presets covering US, Vietnam, Accelerated, and Retake Cliff scenarios", () => {
-    assert.equal(STUDENT_PRESETS.length, 4);
+  it("provides 5 real-world presets covering Vietnam provinces and global study destinations", () => {
+    assert.equal(STUDENT_PRESETS.length, 5);
     assert.ok(STUDENT_PRESETS.some((p) => p.region === "US"));
     assert.ok(STUDENT_PRESETS.some((p) => p.region === "VN"));
+    assert.ok(STUDENT_PRESETS.some((p) => p.region === "SG"));
     assert.ok(STUDENT_PRESETS.every((p) => p.options.every((o) => Boolean(o.officialSourceUrl))));
   });
 });

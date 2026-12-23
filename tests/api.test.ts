@@ -92,13 +92,13 @@ describe("TuitionPath API", () => {
     assert.deepEqual(body, { ok: true, division: "College/University" });
   });
 
-  it("GET /api/presets returns 4 cited US & Vietnam presets", async () => {
+  it("GET /api/presets returns 5 cited Vietnam & global presets", async () => {
     const res = await fetch(`${baseUrl}/api/presets`);
     assert.equal(res.status, 200);
 
     const body = (await res.json()) as { presets: StudentPreset[] };
     assert.ok(Array.isArray(body.presets));
-    assert.equal(body.presets.length, 4);
+    assert.equal(body.presets.length, 5);
     assert.equal(body.presets[0].id, STUDENT_PRESETS[0].id);
   });
 
@@ -486,5 +486,17 @@ describe("TuitionPath API", () => {
       }),
     });
     assert.equal(simRes.status, 400);
+  });
+
+  it("GET /api/scholarships returns real scholarship catalog and 5-stage hunting playbook", async () => {
+    const res = await fetch(`${baseUrl}/api/scholarships`);
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as {
+      scholarships: Array<{ id: string; officialUrl: string }>;
+      huntingPlaybook: Array<{ phase: string }>;
+    };
+    assert.ok(body.scholarships.length >= 20);
+    assert.equal(body.huntingPlaybook.length, 5);
+    assert.ok(body.scholarships.every((s) => s.officialUrl.startsWith("https://")));
   });
 });
