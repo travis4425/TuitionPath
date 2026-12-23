@@ -5,6 +5,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { exportComparisonCsv, exportComparisonMarkdown } from "../core/export";
 import { compareOptions, optimizeAidKnapsack } from "../core/finance";
 import { STUDENT_PRESETS } from "../core/presets";
+import { VERIFIED_INSTITUTIONS } from "../core/institutions";
 import type { SavedPlan } from "../core/types";
 import { createPlanStore } from "./store";
 import {
@@ -60,6 +61,10 @@ export function createApp(options: AppOptions = {}): express.Express {
 
   app.get("/api/presets", (_req: Request, res: Response) => {
     res.status(200).json({ presets: STUDENT_PRESETS });
+  });
+
+  app.get("/api/institutions", (_req: Request, res: Response) => {
+    res.status(200).json({ institutions: VERIFIED_INSTITUTIONS });
   });
 
   app.post("/api/simulate", (req: Request, res: Response) => {

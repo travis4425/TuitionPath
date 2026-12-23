@@ -1,50 +1,38 @@
-import type { ComparisonSummary } from "../../core/types";
+import type { SimulationResult } from "../../core/types";
 
-export const SERIES_COLORS = ["#059669", "#2563eb", "#d97706", "#0d9488", "#475569"];
+const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#be123c"];
 
 interface ComparisonChartProps {
-  summary: ComparisonSummary;
-  colorByOptionId: Record<string, string>;
+  results: SimulationResult[];
 }
 
-const CHART_WIDTH = 760;
-const CHART_HEIGHT = 276;
-const MARGIN = { top: 28, right: 20, bottom: 42, left: 68 };
-const PLOT_WIDTH = CHART_WIDTH - MARGIN.left - MARGIN.right;
-const PLOT_HEIGHT = CHART_HEIGHT - MARGIN.top - MARGIN.bottom;
+function formatCompactUsd(value: number): string {
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) {
+    const k = value / 1_000;
+    return `$${k >= 100 ? Math.round(k) : Number(k.toFixed(1))}k`;
+  }
+  return `$${Math.round(value)}`;
+}
 
-function formatUsd(amount: number): string {
+function formatUsd(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(value);
 }
 
-function formatCompactUsd(amount: number): string {
-  if (amount <= 0) return "$0";
-  if (amount >= 1000) {
-    const thousands = amount / 1000;
-    return `$${thousands >= 100 ? Math.round(thousands) : thousands.toFixed(1).replace(/\.0$/, "")}k`;
-  }
-  return `$${Math.round(amount)}`;
-}
-
-function computeNiceScale(maxValue: number, tickCount = 4): { max: number; ticks: number[] } {
-  if (maxValue <= 0) {
+function computeNiceScale(maxValue: number): { max: number; ticks: number[] } {
+  if (!Number.isFinite(maxValue) || maxValue <= 0) {
     return { max: 10_000, ticks: [0, 2_500, 5_000, 7_500, 10_000] };
   }
-  const rawStep = maxValue / tickCount;
+  const targetTicks = 4;
+  const rawStep = maxValue / targetTicks;
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
   const normalized = rawStep / magnitude;
-  let niceMultiplier = 1;
-  if (normalized <= 1) niceMultiplier = 1;
-  else if (normalized <= 2) niceMultiplier = 2;
-  else if (normalized <= 2.5) niceMultiplier = 2.5;
-  else if (normalized <= 5) niceMultiplier = 5;
-  else niceMultiplier = 10;
-
-  const step = niceMultiplier * magnitude;
+  const niceNorm = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10;
+  const step = niceNorm * magnitude;
   const max = Math.ceil(maxValue / step) * step;
   const ticks: number[] = [];
   for (let v = 0; v <= max + step * 0.001; v += step) {
@@ -53,210 +41,193 @@ function computeNiceScale(maxValue: number, tickCount = 4): { max: number; ticks
   return { max, ticks };
 }
 
-function shortenName(name: string): string {
-  if (name.length <= 28) return name;
-  return `${name.slice(0, 26).trimEnd()}…`;
-}
+export function ComparisonChart({ results }: ComparisonChartProps) {
+  const yearNumbers = Array.from(
+    new Set(results.flatMap((r) => r.years.map((y) => y.year))),
+  ).sort((a, b) => a - b);
+  const years = yearNumbers.length > 0 ? yearNumbers : [1, 2, 3, 4];
 
-export function ComparisonChart({ summary, colorByOptionId }: ComparisonChartProps) {
-  const { results } = summary;
-  const years: Array<1 | 2 | 3 | 4> = [1, 2, 3, 4];
+  const width = 760;
+  const height = 280;
+  const margin = { top: 28, right: 20, bottom: 38, left: 66 };
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
 
-  const maxDebt = results.reduce((acc, r) => {
-    const localMax = r.years.reduce((m, y) => Math.max(m, y.cumulativeDebt), 0);
-    return Math.max(acc, localMax);
-  }, 0);
+  const maxDebt = Math.max(
+    0,
+    ...results.flatMap((r) => r.years.map((y) => y.cumulativeDebt)),
+  );
+  const { max: yMax, ticks } = computeNiceScale(maxDebt);
 
-  const { max: yMax, ticks } = computeNiceScale(maxDebt * 1.08, 4);
-  const groupCount = years.length;
-  const groupWidth = PLOT_WIDTH / groupCount;
-  const seriesCount = Math.max(results.length, 1);
-  const innerGroupWidth = Math.min(groupWidth * 0.72, seriesCount * 42);
-  const barGap = seriesCount > 1 ? 6 : 0;
-  const barWidth = Math.max(12, (innerGroupWidth - barGap * (seriesCount - 1)) / seriesCount);
-  const actualGroupWidth = barWidth * seriesCount + barGap * (seriesCount - 1);
+  const count = Math.max(results.length, 1);
+  const groupWidth = plotWidth / years.length;
+  const innerGap = 6;
+  const maxGroupSpan = groupWidth * 0.72;
+  const barWidth = Math.max(
+    12,
+    Math.min(40, (maxGroupSpan - innerGap * (count - 1)) / count),
+  );
+  const actualGroupWidth = barWidth * count + innerGap * (count - 1);
 
   return (
-    <section className="panel charts-stack" aria-label="Debt and cost comparison charts">
-      <div>
-        <div className="panel-header" style={{ marginBottom: 12 }}>
-          <div>
-            <h2 className="panel-title">Cumulative Debt Across Years 1–4</h2>
-            <p className="panel-subtitle">
-              Watch how tuition jumps or a Year 2 merit scholarship cliff reshape total borrowing
-            </p>
-          </div>
-          <div className="chart-legend" aria-label="Scenario legend">
-            {results.map((r, idx) => (
-              <span className="legend-item" key={r.optionId}>
-                <span
-                  className="legend-swatch"
-                  style={{ backgroundColor: colorByOptionId[r.optionId] ?? SERIES_COLORS[idx % SERIES_COLORS.length] }}
-                />
-                <span>{shortenName(r.optionName)}</span>
-              </span>
-            ))}
-          </div>
+    <section className="panel chart-panel" aria-labelledby="chart-heading">
+      <div className="panel-head-row">
+        <div>
+          <h2 id="chart-heading" className="panel-title">
+            Cumulative Debt Trajectory (Years 1–{years[years.length - 1]})
+          </h2>
+          <p className="panel-subtitle">
+            Dynamic horizon automatically expands to 5–6 years when retakes or co-ops extend graduation.
+          </p>
         </div>
 
-        <div className="svg-chart-wrap">
-          <svg
-            className="svg-chart"
-            viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-            role="img"
-            aria-label={`Grouped bar chart showing cumulative student debt from Year 1 to Year 4 across ${results.length} college options`}
-          >
-            {/* Horizontal gridlines & Y-axis labels */}
-            {ticks.map((tick) => {
-              const y = MARGIN.top + PLOT_HEIGHT - (tick / yMax) * PLOT_HEIGHT;
-              return (
-                <g key={tick}>
-                  <line
-                    x1={MARGIN.left}
-                    y1={y}
-                    x2={CHART_WIDTH - MARGIN.right}
-                    y2={y}
-                    stroke={tick === 0 ? "#cbd5e1" : "#e2e8f0"}
-                    strokeWidth={tick === 0 ? 1.5 : 1}
-                    strokeDasharray={tick === 0 ? undefined : "4 4"}
-                  />
-                  <text
-                    x={MARGIN.left - 10}
-                    y={y + 4}
-                    textAnchor="end"
-                    fontSize="11.5"
-                    fill="#64748b"
-                    style={{ fontVariantNumeric: "tabular-nums" }}
-                  >
-                    {formatCompactUsd(tick)}
-                  </text>
-                </g>
-              );
-            })}
+        <ul className="chart-legend" aria-label="Scenario legend">
+          {results.map((res, idx) => (
+            <li key={res.optionId} className="chart-legend-item">
+              <span
+                className="legend-dot"
+                style={{ backgroundColor: SERIES_COLORS[idx % SERIES_COLORS.length] }}
+              />
+              <span>{res.optionName}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-            {/* Year groups */}
-            {years.map((yearNum, gIdx) => {
-              const groupCenter = MARGIN.left + gIdx * groupWidth + groupWidth / 2;
-              const startX = groupCenter - actualGroupWidth / 2;
+      <div className="svg-wrap">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label="Grouped bar chart showing cumulative graduation debt across academic years"
+          className="debt-svg"
+        >
+          {ticks.map((tick) => {
+            const y = margin.top + plotHeight - (tick / yMax) * plotHeight;
+            return (
+              <g key={tick}>
+                <line
+                  x1={margin.left}
+                  y1={y}
+                  x2={width - margin.right}
+                  y2={y}
+                  className={tick === 0 ? "chart-axis-line" : "chart-grid-line"}
+                />
+                <text
+                  x={margin.left - 10}
+                  y={y + 4}
+                  textAnchor="end"
+                  className="chart-tick-label"
+                >
+                  {formatCompactUsd(tick)}
+                </text>
+              </g>
+            );
+          })}
 
-              return (
-                <g key={yearNum}>
-                  {results.map((result, sIdx) => {
-                    const yData = result.years.find((item) => item.year === yearNum);
-                    const debt = yData?.cumulativeDebt ?? 0;
-                    const barHeight = Math.max(debt > 0 ? 3 : 0, (debt / yMax) * PLOT_HEIGHT);
-                    const x = startX + sIdx * (barWidth + barGap);
-                    const y = MARGIN.top + PLOT_HEIGHT - barHeight;
-                    const fill =
-                      colorByOptionId[result.optionId] ?? SERIES_COLORS[sIdx % SERIES_COLORS.length];
+          {years.map((year, yrIdx) => {
+            const groupCenterX = margin.left + groupWidth * yrIdx + groupWidth / 2;
+            const groupStartX = groupCenterX - actualGroupWidth / 2;
 
-                    return (
-                      <g key={`${result.optionId}-y${yearNum}`}>
-                        <rect
-                          x={x}
-                          y={y}
-                          width={barWidth}
-                          height={barHeight}
-                          rx={4}
-                          ry={4}
-                          fill={fill}
-                          fillOpacity={0.92}
-                        >
-                          <title>{`${result.optionName} · Year ${yearNum}: ${formatUsd(debt)} cumulative debt`}</title>
-                        </rect>
+            return (
+              <g key={year}>
+                {results.map((res, sIdx) => {
+                  const row = res.years.find((y) => y.year === year);
+                  const debt = row ? row.cumulativeDebt : res.totalDebtAtGraduation;
+                  const graduated = !row;
+                  const barHeight = Math.max(0, (debt / yMax) * plotHeight);
+                  const x = groupStartX + sIdx * (barWidth + innerGap);
+                  const y = margin.top + plotHeight - barHeight;
+                  const color = SERIES_COLORS[sIdx % SERIES_COLORS.length];
+
+                  return (
+                    <g key={res.optionId}>
+                      <rect
+                        x={x}
+                        y={barHeight > 0 ? y : margin.top + plotHeight - 2}
+                        width={barWidth}
+                        height={Math.max(barHeight, 2)}
+                        rx={4}
+                        fill={color}
+                        opacity={graduated ? 0.25 : 0.94}
+                      >
+                        <title>
+                          {graduated
+                            ? `${res.optionName} — Graduated (${formatUsd(debt)} final debt)`
+                            : `${res.optionName} — Year ${year}: ${formatUsd(debt)} cumulative debt`}
+                        </title>
+                      </rect>
+                      {!graduated && debt > 0 && (
                         <text
                           x={x + barWidth / 2}
-                          y={Math.max(MARGIN.top - 6, y - 6)}
+                          y={Math.max(14, y - 6)}
                           textAnchor="middle"
-                          fontSize="10.5"
-                          fontWeight="600"
-                          fill="#334155"
-                          style={{ fontVariantNumeric: "tabular-nums" }}
+                          className="chart-bar-value"
                         >
                           {formatCompactUsd(debt)}
                         </text>
-                      </g>
-                    );
-                  })}
-
-                  <text
-                    x={groupCenter}
-                    y={CHART_HEIGHT - 16}
-                    textAnchor="middle"
-                    fontSize="12.5"
-                    fontWeight="600"
-                    fill="#334155"
-                  >
-                    Year {yearNum}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+                      )}
+                    </g>
+                  );
+                })}
+                <text
+                  x={groupCenterX}
+                  y={height - 14}
+                  textAnchor="middle"
+                  className="chart-x-label"
+                >
+                  Year {year}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
       </div>
 
-      {/* 4-Year Total Cost Breakdown */}
       <div className="breakdown-section">
         <div className="breakdown-header">
-          <h3 className="breakdown-title">4-Year Total Cost Breakdown</h3>
-          <div className="chart-legend">
-            <span className="legend-item">
-              <span className="legend-swatch" style={{ backgroundColor: "#059669" }} />
-              Aid (Merit + Grants)
-            </span>
-            <span className="legend-item">
-              <span className="legend-swatch" style={{ backgroundColor: "#2563eb" }} />
-              Family + Work
-            </span>
-            <span className="legend-item">
-              <span className="legend-swatch" style={{ backgroundColor: "#dc2626" }} />
-              Loan Debt
-            </span>
+          <h3>Total Cost Funding Breakdown</h3>
+          <div className="breakdown-key">
+            <span><i className="bk-swatch bk-aid" /> Aid &amp; Waivers</span>
+            <span><i className="bk-swatch bk-paid" /> Family, Work &amp; Co-op</span>
+            <span><i className="bk-swatch bk-debt" /> Loan Debt</span>
           </div>
         </div>
 
-        <div className="breakdown-list">
-          {results.map((r) => {
-            const familyPlusWork = r.totalFamilyPaid + r.totalWorkIncome;
-            const total = Math.max(r.totalAid + familyPlusWork + r.totalDebtAtGraduation, 1);
-            const aidPct = (r.totalAid / total) * 100;
-            const familyPct = (familyPlusWork / total) * 100;
-            const debtPct = (r.totalDebtAtGraduation / total) * 100;
+        <div className="breakdown-rows">
+          {results.map((res) => {
+            const paidSelf = res.totalFamilyPaid + res.totalWorkIncome + res.totalCoopEarningsUsd;
+            const totalBar = Math.max(res.totalAid + paidSelf + res.totalDebtAtGraduation, 1);
+            const aidPct = (res.totalAid / totalBar) * 100;
+            const paidPct = (paidSelf / totalBar) * 100;
+            const debtPct = (res.totalDebtAtGraduation / totalBar) * 100;
 
             return (
-              <div className="breakdown-row" key={r.optionId}>
-                <div className="breakdown-row-top">
-                  <span className="breakdown-row-name">{r.optionName}</span>
-                  <span className="breakdown-row-total tabular">
-                    {formatUsd(r.totalGrossCost)} gross
+              <div key={res.optionId} className="breakdown-row">
+                <div className="breakdown-row-label">
+                  <span className="breakdown-name">{res.optionName}</span>
+                  <span className="breakdown-total mono">
+                    {formatUsd(res.totalGrossCost)} gross
                   </span>
                 </div>
                 <div
-                  className="stacked-bar-track"
+                  className="breakdown-bar"
                   role="img"
-                  aria-label={`${r.optionName}: Aid ${formatUsd(r.totalAid)}, Family and Work ${formatUsd(familyPlusWork)}, Loan Debt ${formatUsd(r.totalDebtAtGraduation)}`}
+                  aria-label={`${res.optionName}: Aid ${formatUsd(res.totalAid)}, Self-funded ${formatUsd(paidSelf)}, Debt ${formatUsd(res.totalDebtAtGraduation)}`}
                 >
-                  <div
-                    className="stacked-seg-aid"
-                    style={{ width: `${aidPct}%` }}
-                    title={`Aid: ${formatUsd(r.totalAid)} (${aidPct.toFixed(0)}%)`}
-                  />
-                  <div
-                    className="stacked-seg-family"
-                    style={{ width: `${familyPct}%` }}
-                    title={`Family + Work: ${formatUsd(familyPlusWork)} (${familyPct.toFixed(0)}%)`}
-                  />
-                  <div
-                    className="stacked-seg-debt"
-                    style={{ width: `${debtPct}%` }}
-                    title={`Loan Debt: ${formatUsd(r.totalDebtAtGraduation)} (${debtPct.toFixed(0)}%)`}
-                  />
+                  {aidPct > 0 && (
+                    <span className="bk-seg bk-aid" style={{ width: `${aidPct}%` }} />
+                  )}
+                  {paidPct > 0 && (
+                    <span className="bk-seg bk-paid" style={{ width: `${paidPct}%` }} />
+                  )}
+                  {debtPct > 0 && (
+                    <span className="bk-seg bk-debt" style={{ width: `${debtPct}%` }} />
+                  )}
                 </div>
-                <div className="breakdown-row-meta tabular">
-                  <span>Aid: {formatUsd(r.totalAid)}</span>
-                  <span>Family + Work: {formatUsd(familyPlusWork)}</span>
-                  <span>Debt: {formatUsd(r.totalDebtAtGraduation)}</span>
+                <div className="breakdown-figures mono">
+                  <span>Aid {formatUsd(res.totalAid)}</span>
+                  <span>Self {formatUsd(paidSelf)}</span>
+                  <span>Debt {formatUsd(res.totalDebtAtGraduation)}</span>
                 </div>
               </div>
             );

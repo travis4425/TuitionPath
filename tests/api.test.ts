@@ -92,13 +92,13 @@ describe("TuitionPath API", () => {
     assert.deepEqual(body, { ok: true, division: "College/University" });
   });
 
-  it("GET /api/presets returns 3 presets", async () => {
+  it("GET /api/presets returns 4 cited US & Vietnam presets", async () => {
     const res = await fetch(`${baseUrl}/api/presets`);
     assert.equal(res.status, 200);
 
     const body = (await res.json()) as { presets: StudentPreset[] };
     assert.ok(Array.isArray(body.presets));
-    assert.equal(body.presets.length, 3);
+    assert.equal(body.presets.length, 4);
     assert.equal(body.presets[0].id, STUDENT_PRESETS[0].id);
   });
 
@@ -465,5 +465,26 @@ describe("TuitionPath API", () => {
       fs.rmSync(dataDir, { recursive: true, force: true });
       fs.rmSync(staticAbs, { recursive: true, force: true });
     }
+  });
+
+  it("GET /api/institutions returns verified US/VN catalog and rejects javascript: officialSourceUrl", async () => {
+    const instRes = await fetch(`${baseUrl}/api/institutions`);
+    assert.equal(instRes.status, 200);
+    const instData = (await instRes.json()) as { institutions: Array<{ id: string; officialSourceUrl: string }> };
+    assert.ok(instData.institutions.length >= 11);
+    assert.ok(instData.institutions.every((i) => i.officialSourceUrl.startsWith("https://")));
+
+    const badPreset = clonePreset(0);
+    badPreset.options[0].officialSourceUrl = "javascript:alert(1)";
+    const simRes = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: badPreset.profile,
+        options: badPreset.options,
+        whatIf: {},
+      }),
+    });
+    assert.equal(simRes.status, 400);
   });
 });

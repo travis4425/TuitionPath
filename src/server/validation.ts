@@ -147,6 +147,59 @@ function validateProfile(raw: unknown): ValidationResult<StudentProfile> {
   });
   if (!loanTermYears.ok) return loanTermYears;
 
+  const extra: Partial<StudentProfile> = {};
+  if (raw.region !== undefined) {
+    if (raw.region !== "US" && raw.region !== "VN") {
+      return { ok: false, error: "profile.region must be US or VN" };
+    }
+    extra.region = raw.region;
+  }
+  if (raw.totalDegreeCredits !== undefined) {
+    const cr = validateFiniteNumber(raw.totalDegreeCredits, "profile.totalDegreeCredits", {
+      min: 30,
+      max: 240,
+      integer: true,
+    });
+    if (!cr.ok) return cr;
+    extra.totalDegreeCredits = cr.value;
+  }
+  if (raw.apOrTransferCredits !== undefined) {
+    const ap = validateFiniteNumber(raw.apOrTransferCredits, "profile.apOrTransferCredits", {
+      min: 0,
+      max: 60,
+      integer: true,
+    });
+    if (!ap.ok) return ap;
+    extra.apOrTransferCredits = ap.value;
+  }
+  if (raw.creditsPerSemester !== undefined) {
+    const cps = validateFiniteNumber(raw.creditsPerSemester, "profile.creditsPerSemester", {
+      min: 6,
+      max: 24,
+      integer: true,
+    });
+    if (!cps.ok) return cps;
+    extra.creditsPerSemester = cps.value;
+  }
+  if (raw.summerCreditsPerYear !== undefined) {
+    const sc = validateFiniteNumber(raw.summerCreditsPerYear, "profile.summerCreditsPerYear", {
+      min: 0,
+      max: 12,
+      integer: true,
+    });
+    if (!sc.ok) return sc;
+    extra.summerCreditsPerYear = sc.value;
+  }
+  if (raw.failedOrRetakenCredits !== undefined) {
+    const fc = validateFiniteNumber(raw.failedOrRetakenCredits, "profile.failedOrRetakenCredits", {
+      min: 0,
+      max: 36,
+      integer: true,
+    });
+    if (!fc.ok) return fc;
+    extra.failedOrRetakenCredits = fc.value;
+  }
+
   return {
     ok: true,
     value: {
@@ -160,6 +213,7 @@ function validateProfile(raw: unknown): ValidationResult<StudentProfile> {
       weeksPerYear: weeksPerYear.value,
       defaultLoanAprPercent: defaultLoanAprPercent.value,
       loanTermYears: loanTermYears.value,
+      ...extra,
     },
   };
 }
@@ -233,6 +287,92 @@ function validateCollegeOption(raw: unknown, index: number): ValidationResult<Co
     scholarshipRenewalGpa = gpa.value;
   }
 
+  const extra: Partial<CollegeOption> = {};
+  if (raw.institutionId !== undefined) {
+    const instId = validateNonEmptyString(raw.institutionId, `${prefix}.institutionId`, MAX_ID_LENGTH);
+    if (!instId.ok) return instId;
+    extra.institutionId = instId.value;
+  }
+  if (raw.region !== undefined) {
+    if (raw.region !== "US" && raw.region !== "VN") {
+      return { ok: false, error: `${prefix}.region must be US or VN` };
+    }
+    extra.region = raw.region;
+  }
+  if (raw.officialSourceUrl !== undefined) {
+    const urlStr = validateNonEmptyString(raw.officialSourceUrl, `${prefix}.officialSourceUrl`, 500);
+    if (!urlStr.ok) return urlStr;
+    try {
+      const parsedUrl = new URL(urlStr.value);
+      if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+        return { ok: false, error: `${prefix}.officialSourceUrl must use https or http` };
+      }
+    } catch {
+      return { ok: false, error: `${prefix}.officialSourceUrl must be a valid URL` };
+    }
+    extra.officialSourceUrl = urlStr.value;
+  }
+  if (raw.sourceLabel !== undefined) {
+    const lbl = validateNonEmptyString(raw.sourceLabel, `${prefix}.sourceLabel`, 160);
+    if (!lbl.ok) return lbl;
+    extra.sourceLabel = lbl.value;
+  }
+  if (raw.academicYear !== undefined) {
+    const ay = validateNonEmptyString(raw.academicYear, `${prefix}.academicYear`, 40);
+    if (!ay.ok) return ay;
+    extra.academicYear = ay.value;
+  }
+  if (raw.localCurrencyNote !== undefined) {
+    const note = validateNonEmptyString(raw.localCurrencyNote, `${prefix}.localCurrencyNote`, 160);
+    if (!note.ok) return note;
+    extra.localCurrencyNote = note.value;
+  }
+  if (raw.billingBadge !== undefined) {
+    const badge = validateNonEmptyString(raw.billingBadge, `${prefix}.billingBadge`, 80);
+    if (!badge.ok) return badge;
+    extra.billingBadge = badge.value;
+  }
+  if (raw.flatRateMinCredits !== undefined) {
+    const v = validateFiniteNumber(raw.flatRateMinCredits, `${prefix}.flatRateMinCredits`, { min: 1, max: 24, integer: true });
+    if (!v.ok) return v;
+    extra.flatRateMinCredits = v.value;
+  }
+  if (raw.flatRateMaxCredits !== undefined) {
+    const v = validateFiniteNumber(raw.flatRateMaxCredits, `${prefix}.flatRateMaxCredits`, { min: 1, max: 30, integer: true });
+    if (!v.ok) return v;
+    extra.flatRateMaxCredits = v.value;
+  }
+  if (raw.perCreditOverloadUsd !== undefined) {
+    const v = validateFiniteNumber(raw.perCreditOverloadUsd, `${prefix}.perCreditOverloadUsd`, { min: 0, max: 100_000 });
+    if (!v.ok) return v;
+    extra.perCreditOverloadUsd = v.value;
+  }
+  if (raw.tuitionPercentScholarship !== undefined) {
+    const v = validateFiniteNumber(raw.tuitionPercentScholarship, `${prefix}.tuitionPercentScholarship`, { min: 0, max: 100 });
+    if (!v.ok) return v;
+    extra.tuitionPercentScholarship = v.value;
+  }
+  if (raw.oneTimeEntryGrantUsd !== undefined) {
+    const v = validateFiniteNumber(raw.oneTimeEntryGrantUsd, `${prefix}.oneTimeEntryGrantUsd`, { min: 0, max: MAX_MONEY_USD });
+    if (!v.ok) return v;
+    extra.oneTimeEntryGrantUsd = v.value;
+  }
+  if (raw.maxScholarshipSemesters !== undefined) {
+    const v = validateFiniteNumber(raw.maxScholarshipSemesters, `${prefix}.maxScholarshipSemesters`, { min: 1, max: 16, integer: true });
+    if (!v.ok) return v;
+    extra.maxScholarshipSemesters = v.value;
+  }
+  if (raw.coopSemestersCount !== undefined) {
+    const v = validateFiniteNumber(raw.coopSemestersCount, `${prefix}.coopSemestersCount`, { min: 0, max: 3, integer: true });
+    if (!v.ok) return v;
+    extra.coopSemestersCount = v.value;
+  }
+  if (raw.coopNetEarningsPerTermUsd !== undefined) {
+    const v = validateFiniteNumber(raw.coopNetEarningsPerTermUsd, `${prefix}.coopNetEarningsPerTermUsd`, { min: 0, max: MAX_MONEY_USD });
+    if (!v.ok) return v;
+    extra.coopNetEarningsPerTermUsd = v.value;
+  }
+
   return {
     ok: true,
     value: {
@@ -246,6 +386,7 @@ function validateCollegeOption(raw: unknown, index: number): ValidationResult<Co
       annualNeedGrant: annualNeedGrant.value,
       tuitionInflationPercent: tuitionInflationPercent.value,
       ...(scholarshipRenewalGpa !== undefined ? { scholarshipRenewalGpa } : {}),
+      ...extra,
     },
   };
 }
@@ -294,6 +435,46 @@ function validateWhatIf(raw: unknown): ValidationResult<WhatIfParams> {
     );
     if (!inflation.ok) return inflation;
     value.tuitionInflationPercentOverride = inflation.value;
+  }
+
+  if (raw.creditsPerSemesterOverride !== undefined) {
+    const cps = validateFiniteNumber(
+      raw.creditsPerSemesterOverride,
+      "whatIf.creditsPerSemesterOverride",
+      { min: 6, max: 24, integer: true },
+    );
+    if (!cps.ok) return cps;
+    value.creditsPerSemesterOverride = cps.value;
+  }
+
+  if (raw.apOrTransferCreditsOverride !== undefined) {
+    const ap = validateFiniteNumber(
+      raw.apOrTransferCreditsOverride,
+      "whatIf.apOrTransferCreditsOverride",
+      { min: 0, max: 60, integer: true },
+    );
+    if (!ap.ok) return ap;
+    value.apOrTransferCreditsOverride = ap.value;
+  }
+
+  if (raw.summerCreditsPerYearOverride !== undefined) {
+    const sc = validateFiniteNumber(
+      raw.summerCreditsPerYearOverride,
+      "whatIf.summerCreditsPerYearOverride",
+      { min: 0, max: 12, integer: true },
+    );
+    if (!sc.ok) return sc;
+    value.summerCreditsPerYearOverride = sc.value;
+  }
+
+  if (raw.failedOrRetakenCreditsOverride !== undefined) {
+    const fc = validateFiniteNumber(
+      raw.failedOrRetakenCreditsOverride,
+      "whatIf.failedOrRetakenCreditsOverride",
+      { min: 0, max: 36, integer: true },
+    );
+    if (!fc.ok) return fc;
+    value.failedOrRetakenCreditsOverride = fc.value;
   }
 
   return { ok: true, value };

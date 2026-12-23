@@ -1,171 +1,96 @@
-# TuitionPath
+# TuitionPath — Real-Data Degree Blueprint & Aid Optimizer
 
-**4-Year College Finance & Aid Optimizer**
+[![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-0a1120)](https://cosmohacks.devpost.com/)
+[![GradBuddy Track](https://img.shields.io/badge/Track-GradBuddy%20Best%20Overall%20(%24200)-047857)](https://cosmohacks.devpost.com/#prizes)
+[![Zero API Keys](https://img.shields.io/badge/Runtime%20Cost-%240%20%7C%20No%20API%20Keys-b45309)](#quickstart)
+[![Tests](https://img.shields.io/badge/Tests-50%20passing-059669)](#verification--security)
 
-[![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity%20Division-2563eb)](#cosmo-hacks-2026-alignment)
-[![Track](https://img.shields.io/badge/Track-GradBuddy%20Best%20Overall%20(%24200)-059669)](#cosmo-hacks-2026-alignment)
-[![Tests](https://img.shields.io/badge/Tests-40%20passing%20(node%3Atest)-059669)](#quickstart-zero-cost-local-run)
-[![Runtime Cost](https://img.shields.io/badge/Runtime%20Cost-%240%20%7C%20Zero%20API%20Keys-475569)](#quickstart-zero-cost-local-run)
+> **Cosmo Hacks 2026 Submission · Division: `College/University`**
+> Targeting both **College+ Main Division** ($400 / $200 / $100) and **GradBuddy — Best Overall Project** ($200 cash).
 
-> **Division:** We are competing in the **College/University division** of **Cosmo Hacks 2026**.
-
----
-
-## Cosmo Hacks 2026 Alignment
-
-- **Event:** Cosmo Hacks 2026
-- **Division:** **College/University Division** (College+ Main Division: $400 / $200 / $100)
-- **Sponsor Track:** **GradBuddy Best Overall Project ($200 cash)** — TuitionPath models the exact optimization problem GradBuddy champions: helping students compare real-world education funding paths, quantify scholarship renewal risk, and mathematically allocate limited weekly work hours across grants, scholarships, assistantships, and work-study using a deterministic **0/1 dynamic-programming knapsack optimizer**.
+**TuitionPath** is a full-stack TypeScript financial simulator and **semester-by-semester degree blueprint** built from **13 real, cited US (`.edu`) and Vietnam (`.edu.vn`) university tuition schedules (2025–2026 / 2026–2027)**. Instead of guessing with generic numbers or ignoring academic reality, students can compare real pathways, test graduating early via AP credits & flat-rate overloads, stress-test failing/retaking courses past Semester 8, optimize weekly aid & work hours with exact **0/1 dynamic programming**, and get a quantified **Decision Playbook**.
 
 ---
 
-## Problem & Solution
+## What Makes v2 Different from Generic Tuition Calculators
 
-**The Problem:** Students and families comparing a 2+2 community-to-university transfer, an in-state public flagship, and a private merit-aid offer almost never see the full 4-year financial picture in one place. Annual tuition inflation compounds quietly, a single missed GPA cutoff can erase a $26,000–$34,000/yr merit scholarship starting Year 2, part-time work trades study hours for loan reduction, and headline sticker prices hide 10-year loan interest.
-
-**The Solution:** **TuitionPath** is a fast, local-first, full-stack TypeScript web application powered by a deterministic financial engine (`src/core/`). Load a realistic student preset in one click, compare up to three pathways side-by-side over Years 1–4, toggle What-If stress tests to watch live cashflow risk alerts fire, run the 0/1 Knapsack Aid & Work Optimizer within your sustainable weekly hour cap, save snapshots atomically to disk, and export safe Markdown or formula-proof CSV reports for advising sessions.
-
----
-
-## Key Features
-
-- **3 One-Click Student Presets** — Evaluate TuitionPath in under 10 seconds with curated College/University scenarios:
-  - *CS Transfer (2+2 vs State vs Private Merit)* — Maya Lin
-  - *First-Gen Nursing Student* — Sofia Morales
-  - *STEM Researcher (Honors vs Public vs Co-op)* — Jordan Patel
-- **Side-by-Side 4-Year Simulation** — Computes compounded annual tuition (separate Year 1–2 and Year 3–4 base rates), flat living costs, merit/need aid, family + work contributions, cumulative debt at graduation, standard amortizing monthly payment (`PMT`), 10-year total interest, total repayment, and break-even ROI years *(modeled cleanly at annual Year 1–4 granularity for transparent mental math)*. Includes inline per-school assumption editors with clamped bounds.
-- **Interactive What-If Stress Testing** — Toggle **"Lose Merit Scholarship After Year 1"** (simulating a missed GPA renewal cliff) and drag sliders for **Loan APR (%)**, **Part-Time Work (hrs/week)**, and **Tuition Inflation (%)** to trigger instant recalculation and risk alerts (`SCHOLARSHIP_LOSS`, `ANNUAL_LOAN_SPIKE`, `HIGH_DEBT_TO_INCOME`).
-- **0/1 Knapsack Aid & Work Optimizer** — Aligned with the GradBuddy optimization framing, runs exact 0/1 dynamic programming to maximize annual scholarship, grant, assistantship, and work-study funding within a student's weekly hour cap. Zero-hour grants/scholarships are always selected; fractional hours are conservatively rounded up (`Math.ceil`) so actual work never exceeds the cap.
-- **Pure SVG Debt & Cost Breakdown Charts** — Lightweight, accessible SVG grouped bar chart (cumulative debt across Years 1–4) plus stacked 4-year cost breakdown bars (Aid vs. Family + Work vs. Loan Debt). Zero heavy charting dependencies.
-- **Atomic Saved Plans API** — Snapshot, reload, and delete custom comparisons via REST endpoints backed by atomic temp-file writes and automatic quarantine recovery if `plans.json` is ever corrupted.
-- **Formula-Proof CSV & Safe Markdown Exports** — Download shareable reports formatted with RFC-4180 quoting, spreadsheet formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`, and leading whitespace), and Markdown table escaping (backslashes escaped before pipes, CR/LF stripped).
+1. **13 Verified US & Vietnam Universities (No Invented Tuition Numbers)**
+   - **US (`.edu`):** De Anza College, De Anza → UC Berkeley (2+2 TAG), UC Berkeley (Tuition Stability Plan), Purdue University (In-State & Out-of-State frozen rates), Georgia Tech, University of Southern California (USC 2026–2027), Northeastern University (Co-op `$0` tuition).
+   - **Vietnam (`.edu.vn`, USD eq. @ 25,400 VND):** ĐH Bách Khoa TP.HCM (Tiêu chuẩn & Tiên tiến/English), Đại học FPT (3 kỳ/năm + OJT + học bổng %), RMIT University Vietnam, Fulbright University Vietnam (Need-Based 30–100%).
+   - Every comparison card displays its **academic year**, **billing rule badge**, **VND equivalent note** (for Vietnam schools), clickable **official source link**, and a **Swap school** modal backed by `GET /api/institutions`.
+2. **Semester-by-Semester Academic Trajectory Engine (`src/core/finance.ts`)**
+   - **Early graduation ("học vượt"):** Prior AP/transfer credits + 18 cr/sem inside flat-rate windows finish in **3.0 years** and quantify **early career starting-salary gains** (`+$80,000+`).
+   - **Failed/retaken courses ("học lại môn"):** Adds extra credits, bills per-credit retake/overload fees, triggers **GPA renewal loss** (`>= 9` failed credits), pushes into **Semester 9+ where 8-semester merit aid expires**, and measures delayed salary cost.
+   - **Nuanced scholarships:** Supports fixed annual merit awards, **% tuition waivers that scale WITH tuition inflation**, **Year-1-only front-loaded bait grants** (`FRONTLOADED_AID_DROP` warning), and **paid Co-op terms** (`$0` tuition + net earnings carry-forward).
+   - **Penny-exact splitting:** Fall/Spring odd-cent conservation ensures annual totals stay exact with magnitude-scaled `round2` / `round1`.
+3. **Degree Blueprint Timeline Ribbon & Dynamic Multi-Year SVG Chart**
+   - Visualizes every semester (`S1 → S10+`), color-coded by *Merit Active*, *Standard Term*, *Paid Co-op (`$0`)*, *Scholarship Cliff (Sem 9+)*, and *Early Salary Unlocked (`EARN`)*.
+   - Pure SVG grouped bar chart automatically scales across **3–6 year** horizons.
+4. **Personalized Decision Playbook (`generateActionPlaybook`)**
+   - Runs fast deterministic counterfactuals on the student's active options to output 3–4 dollar-quantified next steps (pathway arbitrage, flat-rate overload gain, retake cliff rescue, and GPA renewal protection).
+5. **Exact 0/1 Knapsack Aid & Work Optimizer**
+   - Maximizes annual scholarship, grant, assistantship, and work-study funding within a study-safe weekly hour cap (0-hour awards always included; fractional hours conservatively rounded up with `Math.ceil`).
 
 ---
 
 ## Screenshots
 
-### Dashboard Overview — Presets, Winner Banner & Scenario Cards
-![TuitionPath Dashboard Overview](docs/screenshots/dashboard-overview.png)
+### Editorial Hero, Pathway Presets & Degree Blueprint Timeline
+![TuitionPath v2 Dashboard Overview](docs/screenshots/dashboard-overview.png)
 
-### What-If Sliders, Cumulative Debt Chart & 0/1 Knapsack Aid Optimizer
-![TuitionPath What-If Stress Tester and Knapsack Optimizer](docs/screenshots/what-if-optimizer.png)
+### Retake Cliff (Sem 9+), Academic Pace Studio & Dynamic Debt Chart
+![TuitionPath v2 Stress Test and Dynamic Chart](docs/screenshots/what-if-optimizer.png)
 
 ---
 
 ## Architecture
 
-TuitionPath is a single-package full-stack TypeScript app with a shared, pure financial core (`src/core/`) imported by both the Express 5 API (`src/server/`) and tested directly with `node:test`.
-
 ```mermaid
 flowchart LR
-    UI["React 19 + Vite Dashboard<br/>(src/client/)"] -->|"/api/* (JSON)"| API["Express 5 API<br/>(src/server/app.ts)"]
-    API --> VAL["Strict Schema Validator<br/>(src/server/validation.ts)"]
-    API --> CORE["Deterministic Finance Core<br/>(src/core/finance.ts & presets.ts)"]
-    API --> EXP["Safe CSV & Markdown Exporter<br/>(src/core/export.ts)"]
+    UI["Editorial React 19 + Vite UI<br/>(src/client/)"] -->|"/api/* (JSON)"| API["Hardened Express 5 API<br/>(src/server/app.ts)"]
+    API --> VAL["Allowlist Validator & Bounds<br/>(src/server/validation.ts)"]
+    API --> INST["13 Verified Institutions<br/>(src/core/institutions.ts)"]
+    API --> CORE["Semester/Credit Finance Core & Playbook<br/>(src/core/finance.ts & presets.ts)"]
+    API --> EXP["Safe Markdown & CSV Exporter<br/>(src/core/export.ts)"]
     API --> STORE["Atomic JSON PlanStore<br/>(src/server/store.ts)"]
-    STORE --> DISK[("data/plans.json")]
-```
-
-```text
-tuition-path/
-├── src/
-│   ├── core/
-│   │   ├── types.ts          # Shared TypeScript domain interfaces
-│   │   ├── finance.ts        # round2, PMT, 4-yr simulator, compareOptions, 0/1 knapsack DP
-│   │   ├── presets.ts        # 3 curated College/University student presets
-│   │   └── export.ts         # Safe Markdown & formula-proof RFC-4180 CSV exporters
-│   ├── server/
-│   │   ├── index.ts          # Entry point (binds 127.0.0.1:4177 by default)
-│   │   ├── app.ts            # Express 5 routes, security headers, 64kb limit, error handling
-│   │   ├── validation.ts     # Allowlist object validation, numeric bounds, PLAN_ID_REGEX
-│   │   └── store.ts          # Atomic write-via-rename JSON persistence & corrupt-file backup
-│   └── client/
-│       ├── main.tsx          # React root mount
-│       ├── App.tsx           # Dashboard state, presets, inline editors, exports, saved plans
-│       ├── styles.css        # High-contrast responsive CSS (zero external CDN dependencies)
-│       └── components/
-│           ├── ComparisonChart.tsx   # Pure SVG cumulative debt chart & stacked cost breakdown
-│           ├── WhatIfPanel.tsx       # GPA-cliff toggle & APR/work/inflation sliders
-│           └── KnapsackPanel.tsx     # Interactive 0/1 knapsack optimizer panel
-├── scripts/
-│   └── dev.mjs               # Cross-platform dev runner (server + Vite client, clean shutdown)
-├── tests/
-│   ├── finance.test.ts       # Unit tests for rounding, PMT, simulation, alerts, knapsack
-│   ├── export.test.ts        # Markdown escaping (incl. backslash-before-pipe) & CSV injection tests
-│   └── api.test.ts           # API integration, bounds, path traversal, corruption recovery tests
-└── docs/
-    ├── DEMO_SCRIPT.md        # 2:30 async demo video script + Cosmo Hacks checklist
-    └── screenshots/          # Captured live browser screenshots
 ```
 
 ### API Endpoints
-
-| Method | Route | Description |
+| Method | Route | Purpose |
 | :--- | :--- | :--- |
-| `GET` | `/api/health` | Health check returning `{ ok: true, division: "College/University" }` |
-| `GET` | `/api/presets` | Returns the 3 built-in College/University student presets |
-| `POST` | `/api/simulate` | Runs 4-year comparison and returns `{ summary, markdown, csv }` |
-| `POST` | `/api/optimize` | Runs 0/1 knapsack DP aid/work optimizer within `maxWeeklyHours` |
-| `GET` | `/api/plans` | Lists locally saved comparison snapshots |
-| `POST` | `/api/plans` | Validates, simulates server-side, and atomically saves a new plan |
-| `DELETE` | `/api/plans/:id` | Validates ID against `^[a-zA-Z0-9_-]{1,64}$` and removes the plan |
+| `GET` | `/api/health` | Service health & `College/University` division metadata |
+| `GET` | `/api/institutions` | Full 13-school verified US & Vietnam catalog with official URLs |
+| `GET` | `/api/presets` | 4 curated presets (`us-cs-pathways`, `vn-tech-pathways`, `accelerated-genius`, `retake-cliff-rescue`) |
+| `POST` | `/api/simulate` | Semester-by-semester simulation, Playbook actions, Markdown & CSV exports |
+| `POST` | `/api/optimize` | Exact 0/1 knapsack DP aid & work-hour optimizer |
+| `GET` / `POST` / `DELETE` | `/api/plans` | Atomic on-disk snapshots with corrupt-file quarantine recovery & traversal blocking |
 
 ---
 
-## Quickstart (Zero-Cost Local Run)
-
-No database, Docker container, account signup, or paid API keys are required. Everything runs locally on Node.js (`>= 20` recommended; built and verified with Node 24 + TypeScript 5.8).
+## Quickstart ($0 Local Setup · Zero API Keys)
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Start both the Express API (127.0.0.1:4177) and Vite client (localhost:5173)
 npm run dev
 ```
 
-Open **http://localhost:5173** in your browser. Vite proxies `/api/*` requests directly to `http://127.0.0.1:4177`.
-
-### Production Build & Verification Commands
-
-```bash
-# Type-check strict TypeScript across core, server, client, and tests
-npm run typecheck
-
-# Run all 40 unit, export-security, and API integration tests (node:test)
-npm test
-
-# Build optimized static client bundle into dist/
-npm run build
-```
-
-When `dist/` exists, the Express server (`npx tsx src/server/index.ts`) serves both the REST API and the built SPA from `http://127.0.0.1:4177`.
+- **Frontend (Vite):** `http://127.0.0.1:5173` (proxies `/api` to `http://127.0.0.1:4177`)
+- **Production build & single-port serve:** `npm run build` then `npx tsx src/server/index.ts` → `http://127.0.0.1:4177`
 
 ---
 
-## Security & Reliability Summary
+## Verification & Security
 
-TuitionPath was audited against `sharp-edges` and `differential-review` checklists prior to submission:
+```bash
+npm run typecheck   # tsc --noEmit (strict mode) -> exit 0
+npm test            # 50/50 pass across finance, v2 trajectory, export & API suites
+npm run build       # Vite production bundle -> exit 0
+```
 
-- **Deterministic, Tested Finance Core** — 40/40 automated tests (`node:test`) covering magnitude-scaled currency rounding (`round2` avoiding `-0` and IEEE-754 half-up drift), `PMT` edge cases (0% APR, overflow, non-positive inputs), multi-year compounding, cashflow alerts, and 0/1 knapsack capacity guarantees.
-- **Spreadsheet Formula-Injection Protection** — `csvCell()` prefixes any string whose raw or left-trimmed value starts with `=`, `+`, `-`, `@`, `\t`, or `\r` with `'` before RFC-4180 double-quoting.
-- **Safe Markdown Escaping** — `escapeMarkdownText()` strips CR/LF and escapes `\` **before** `|` so payloads like `School\|Name` become `School\\\|Name` and cannot break table delimiters or inject headings.
-- **Strict Input Validation & Mass-Assignment Prevention** — Every API endpoint constructs fresh allowlisted objects with finite-number checks, integer checks on `loanTermYears`, and explicit upper bounds (`options <= 10`, `items <= 50`, money `<= $10M`, hourly wage `<= $500`, weekly hours `<= 40`, string lengths `64/120/300`). Raw `req.body` is never persisted.
-- **Path-Traversal & Disk Safety** — `DELETE /api/plans/:id` enforces `PLAN_ID_REGEX` (`/^[a-zA-Z0-9_-]{1,64}$/`), and `PlanStore` always writes to the fixed `plans.json` path via atomic temp-file write + rename. Corrupt or non-array JSON files are backed up to `plans.corrupt.<ts>.<hex>.json` instead of crashing the server.
-- **Hardened HTTP Defaults** — `x-powered-by` disabled; `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer` set on every response; `64kb` JSON payload cap; clean `400`/`413`/`404`/`500` JSON errors with zero stack-trace leakage; binds to `127.0.0.1` by default.
-- **Zero Dangerous Sinks or Secrets** — Zero hardcoded API keys, zero external CDN/font dependencies, zero `dangerouslySetInnerHTML`/`innerHTML`/`eval`/`new Function`, and zero user-controlled shell invocations.
+- **Security highlights:** Zero hardcoded secrets; `x-powered-by` disabled; `nosniff` / `DENY` / `no-referrer` headers; `64kb` body cap; allowlist payload validation including `https:`/`http:` URL scheme checks (blocks `javascript:` XSS); `PLAN_ID_REGEX` (`^[a-zA-Z0-9_-]{1,64}$`) path-traversal protection; atomic temp-file writes with corrupt-file quarantine; RFC-4180 CSV formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`, plus leading whitespace); Markdown backslash-before-pipe escaping.
 
 ---
 
 ## AI Usage Disclosure
 
-In accordance with **Cosmo Hacks 2026** rules, AI-assisted engineering tools were used during development to accelerate scaffolding, iterative coding, documentation drafting, and code/security review checklists. All core architecture decisions, financial formulas (`PMT`, compounding tuition inflation, break-even ROI, 0/1 knapsack dynamic programming), API validation bounds, CSV/Markdown escaping rules, and automated tests were structured around a written design specification (`docs/superpowers/specs/2026-12-23-tuition-path-design.md`) and verified directly via:
-
-- `npm run typecheck` (`tsc --noEmit` — 0 errors)
-- `npm test` (`node:test` — 40/40 tests passing across `finance`, `export`, and `api` suites)
-- `npm run build` (`vite build` — clean production bundle)
-- Manual security audit (`sharp-edges` + `differential-review`) covering every source file, leading to targeted fixes for Markdown backslash-before-pipe escaping, `taskkill` error handling in `scripts/dev.mjs`, and simulation-spinner reset when loading saved plans.
-
----
-
-*Built for **Cosmo Hacks 2026 · College/University Division** — zero runtime cost, zero external API keys.*
+Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript scaffolding, deterministic test authoring, editorial UI implementation, and security review. All tuition benchmarks were grounded in published 2025–2026 / 2026–2027 `.edu` and `.edu.vn` institutional schedules (with direct clickable source links in the app), and every financial formula, edge case, API guard, and UI flow is verified by 50 automated tests and live browser E2E checks.

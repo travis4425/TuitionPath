@@ -383,23 +383,24 @@ describe("optimizeAidKnapsack", () => {
 });
 
 describe("STUDENT_PRESETS", () => {
-  it("provides 3 College/University presets each with 3 options and non-empty aidCatalog", () => {
-    assert.equal(STUDENT_PRESETS.length, 3);
+  it("provides 4 cited US & Vietnam College/University presets with 3 options and non-empty aidCatalog", () => {
+    assert.equal(STUDENT_PRESETS.length, 4);
     const ids = new Set(STUDENT_PRESETS.map((p) => p.id));
-    assert.ok(ids.has("cs-transfer"));
-    assert.ok(ids.has("first-gen-nursing"));
-    assert.ok(ids.has("stem-senior-grad"));
-
-    const stemPreset = STUDENT_PRESETS.find((p) => p.id === "stem-senior-grad");
-    assert.equal(stemPreset?.options.find((o) => o.id === "stem-coop")?.type, "public_in_state");
+    assert.ok(ids.has("us-cs-pathways"));
+    assert.ok(ids.has("vn-tech-pathways"));
+    assert.ok(ids.has("accelerated-genius"));
+    assert.ok(ids.has("retake-cliff-rescue"));
 
     for (const preset of STUDENT_PRESETS) {
       assert.equal(preset.profile.division, "College/University");
       assert.equal(preset.options.length, 3);
-      assert.ok(preset.aidCatalog.length >= 5);
+      assert.ok(preset.aidCatalog.length >= 4);
+      for (const opt of preset.options) {
+        assert.match(opt.officialSourceUrl ?? "", /^https:\/\//);
+      }
       const summary = compareOptions(preset.options, preset.profile);
       assert.equal(summary.results.length, 3);
-      assert.ok(summary.maxDebtSavingsUsd > 0);
+      assert.ok(summary.playbook.length >= 2);
     }
   });
 });
