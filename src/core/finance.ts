@@ -16,19 +16,24 @@ const MIN_POST_GRAD_SURPLUS_USD = 12_000;
 const POST_GRAD_SURPLUS_RATE = 0.45;
 
 /**
- * Round a numeric currency value to 2 decimal places without floating-point artifacts or -0.
+ * Round a numeric currency value to 2 decimal places using magnitude-scaled epsilon
+ * so IEEE-754 half-up cases (e.g., 35.855, 11800 * 1.035^2) do not lose precision or emit -0.
  */
 export function round2(value: number): number {
   if (!Number.isFinite(value)) return 0;
   const sign = value < 0 ? -1 : 1;
-  const rounded = (sign * Math.round((Math.abs(value) + Number.EPSILON) * 100)) / 100;
+  const absScaled = Math.abs(value) * 100;
+  const rounded =
+    (sign * Math.round(absScaled + Number.EPSILON * Math.max(1, absScaled) * 4)) / 100;
   return rounded === 0 ? 0 : rounded;
 }
 
 function round1(value: number): number {
   if (!Number.isFinite(value)) return 0;
   const sign = value < 0 ? -1 : 1;
-  const rounded = (sign * Math.round((Math.abs(value) + Number.EPSILON) * 10)) / 10;
+  const absScaled = Math.abs(value) * 10;
+  const rounded =
+    (sign * Math.round(absScaled + Number.EPSILON * Math.max(1, absScaled) * 4)) / 10;
   return rounded === 0 ? 0 : rounded;
 }
 
@@ -56,7 +61,10 @@ export function calculateMonthlyLoanPayment(
 
   const monthlyRate = annualAprPercent / 100 / 12;
   const factor = Math.pow(1 + monthlyRate, totalMonths);
-  if (!Number.isFinite(factor) || factor <= 1) {
+  if (!Number.isFinite(factor)) {
+    return round2(principal * monthlyRate);
+  }
+  if (factor <= 1) {
     return round2(principal / totalMonths);
   }
 
@@ -78,7 +86,11 @@ export function simulateCollegeOption(
   const workHours = Math.max(0, whatIf?.workHoursPerWeekOverride ?? profile.workHoursPerWeek);
   const inflationPercent = whatIf?.tuitionInflationPercentOverride ?? option.tuitionInflationPercent;
   const inflationRate = inflationPercent / 100;
-  const termYears = profile.loanTermYears > 0 ? profile.loanTermYears : 10;
+  const growthBase = Math.max(0, 1 + inflationRate);
+  const termYears =
+    Number.isFinite(profile.loanTermYears) && profile.loanTermYears > 0
+      ? profile.loanTermYears
+      : 10;
 
   const workIncomePerYear = round2(
     workHours * Math.max(0, profile.hourlyWage) * Math.max(0, profile.weeksPerYear),
@@ -97,7 +109,7 @@ export function simulateCollegeOption(
 
   for (const year of [1, 2, 3, 4] as const) {
     const baseTuition = year <= 2 ? option.annualTuitionYears1To2 : option.annualTuitionYears3To4;
-    const tuition = round2(Math.max(0, baseTuition) * Math.pow(1 + inflationRate, year - 1));
+    const tuition = round2(Math.max(0, baseTuition) * Math.pow(growthBase, year - 1));
     const livingCost = livingCostPerYear;
     const grossCost = round2(tuition + livingCost);
 
@@ -268,12 +280,18 @@ export function optimizeAidKnapsack(
   targetGapUsd: number,
 ): OptimizationResult {
   const safeMaxHours = Number.isFinite(maxWeeklyHours) ? Math.max(0, maxWeeklyHours) : 0;
-  const capacity = Math.floor(safeMaxHours);
+  const capacity = Math.min(168, Math.floor(safeMaxHours));
   const safeTargetGap = Number.isFinite(targetGapUsd) ? Math.max(0, targetGapUsd) : 0;
 
   const validItems = items
     .map((item, originalIndex) => ({ item, originalIndex }))
-    .filter(({ item }) => item.annualValueUsd > 0 && item.weeklyHours >= 0);
+    .filter(
+      ({ item }) =>
+        Number.isFinite(item.annualValueUsd) &&
+        Number.isFinite(item.weeklyHours) &&
+        item.annualValueUsd > 0 &&
+        item.weeklyHours >= 0,
+    );
 
   const zeroHourEntries = validItems.filter(({ item }) => Math.ceil(item.weeklyHours) === 0);
   const weightedEntries = validItems.filter(({ item }) => Math.ceil(item.weeklyHours) > 0);

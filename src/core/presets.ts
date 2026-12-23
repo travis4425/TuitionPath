@@ -251,7 +251,7 @@ export const STUDENT_PRESETS: StudentPreset[] = [
       {
         id: "stem-coop",
         name: "State Polytech (Co-op Track)",
-        type: "transfer_2plus2",
+        type: "public_in_state",
         annualTuitionYears1To2: 10_800,
         annualTuitionYears3To4: 11_400,
         annualLivingCost: 12_200,

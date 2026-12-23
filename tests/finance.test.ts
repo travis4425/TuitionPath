@@ -37,9 +37,11 @@ const BASE_OPTION: CollegeOption = {
 };
 
 describe("round2", () => {
-  it("rounds floating-point currency artifacts cleanly to 2 decimals", () => {
+  it("rounds floating-point currency artifacts cleanly to 2 decimals across magnitudes", () => {
     assert.equal(round2(0.1 + 0.2), 0.3);
     assert.equal(round2(1.005), 1.01);
+    assert.equal(round2(35.855), 35.86);
+    assert.equal(round2(11_800 * Math.pow(1.035, 2)), 12_640.46);
     assert.equal(round2(123.454), 123.45);
     assert.equal(round2(-0), 0);
   });
@@ -67,6 +69,12 @@ describe("calculateMonthlyLoanPayment", () => {
     assert.equal(calculateMonthlyLoanPayment(10_000, 6.5, 10), 113.55);
     // $20,000 at 6.5% APR for 120 months = $227.09599... -> $227.10
     assert.equal(calculateMonthlyLoanPayment(20_000, 6.5, 10), 227.1);
+  });
+
+  it("falls back to interest-only limit when compounding factor overflows", () => {
+    // 100% APR over 1,000 years -> (1 + r)^12000 overflows to Infinity
+    const payment = calculateMonthlyLoanPayment(10_000, 100, 1_000);
+    assert.equal(payment, round2(10_000 * (100 / 100 / 12)));
   });
 });
 
@@ -203,7 +211,35 @@ describe("simulateCollegeOption", () => {
     assert.ok(
       result.alerts.some((a) => a.code === "HIGH_DEBT_TO_INCOME" && a.severity === "critical"),
     );
+    assert.equal(
+      result.monthlyLoanPayment,
+      calculateMonthlyLoanPayment(result.totalDebtAtGraduation, 8.5, lowSalaryProfile.loanTermYears),
+    );
+    assert.ok(result.totalLoanInterest > 0);
     assert.equal(result.riskLevel, "high");
+  });
+
+  it("does not emit SCHOLARSHIP_LOSS when annualMeritScholarship is 0 and rounds Year 3 tuition half-up", () => {
+    const noMerit: CollegeOption = {
+      ...BASE_OPTION,
+      annualTuitionYears1To2: 11_800,
+      annualTuitionYears3To4: 11_800,
+      annualMeritScholarship: 0,
+      tuitionInflationPercent: 3.5,
+    };
+    const result = simulateCollegeOption(noMerit, BASE_PROFILE, { loseMeritAfterYear1: true });
+    assert.ok(!result.alerts.some((a) => a.code === "SCHOLARSHIP_LOSS"));
+    assert.equal(result.years[2].tuition, 12_640.46);
+  });
+
+  it("clamps extreme negative tuition inflation at 0 tuition growth base", () => {
+    const extremeDeflation = simulateCollegeOption(BASE_OPTION, BASE_PROFILE, {
+      tuitionInflationPercentOverride: -150,
+    });
+    assert.equal(extremeDeflation.years[0].tuition, 10_000);
+    assert.equal(extremeDeflation.years[1].tuition, 0);
+    assert.equal(extremeDeflation.years[2].tuition, 0);
+    assert.equal(extremeDeflation.years[3].tuition, 0);
   });
 
   it("marks moderate risk when only warning alerts fire", () => {
@@ -330,6 +366,20 @@ describe("optimizeAidKnapsack", () => {
     assert.equal(result.selectedItems.length, 1);
     assert.equal(result.totalWeeklyHours, 5.5);
   });
+
+  it("ignores non-finite item fields and caps DP capacity safely at 168 hours/week", () => {
+    const mixed: AidItem[] = [
+      { id: "nan-val", name: "NaN Value", category: "grant", annualValueUsd: Number.NaN, weeklyHours: 0 },
+      { id: "inf-hrs", name: "Inf Hours", category: "work_study", annualValueUsd: 3_000, weeklyHours: Number.POSITIVE_INFINITY },
+      { id: "valid", name: "Valid Role", category: "work_study", annualValueUsd: 4_000, weeklyHours: 10 },
+    ];
+    const result = optimizeAidKnapsack(mixed, 10_000, 10_000);
+    assert.deepEqual(
+      result.selectedItems.map((i) => i.id),
+      ["valid"],
+    );
+    assert.equal(result.totalAnnualValueUsd, 4_000);
+  });
 });
 
 describe("STUDENT_PRESETS", () => {
@@ -339,6 +389,9 @@ describe("STUDENT_PRESETS", () => {
     assert.ok(ids.has("cs-transfer"));
     assert.ok(ids.has("first-gen-nursing"));
     assert.ok(ids.has("stem-senior-grad"));
+
+    const stemPreset = STUDENT_PRESETS.find((p) => p.id === "stem-senior-grad");
+    assert.equal(stemPreset?.options.find((o) => o.id === "stem-coop")?.type, "public_in_state");
 
     for (const preset of STUDENT_PRESETS) {
       assert.equal(preset.profile.division, "College/University");
