@@ -33,7 +33,7 @@
   - *CS Transfer (2+2 vs State vs Private Merit)* — Maya Lin
   - *First-Gen Nursing Student* — Sofia Morales
   - *STEM Researcher (Honors vs Public vs Co-op)* — Jordan Patel
-- **Side-by-Side 4-Year Simulation** — Computes compounded annual tuition (separate Year 1–2 and Year 3–4 base rates), flat living costs, merit/need aid, family + work contributions, cumulative debt at graduation, standard amortizing monthly payment (`PMT`), 10-year total interest, total repayment, and break-even ROI years. Includes inline per-school assumption editors with clamped bounds.
+- **Side-by-Side 4-Year Simulation** — Computes compounded annual tuition (separate Year 1–2 and Year 3–4 base rates), flat living costs, merit/need aid, family + work contributions, cumulative debt at graduation, standard amortizing monthly payment (`PMT`), 10-year total interest, total repayment, and break-even ROI years *(modeled cleanly at annual Year 1–4 granularity for transparent mental math)*. Includes inline per-school assumption editors with clamped bounds.
 - **Interactive What-If Stress Testing** — Toggle **"Lose Merit Scholarship After Year 1"** (simulating a missed GPA renewal cliff) and drag sliders for **Loan APR (%)**, **Part-Time Work (hrs/week)**, and **Tuition Inflation (%)** to trigger instant recalculation and risk alerts (`SCHOLARSHIP_LOSS`, `ANNUAL_LOAN_SPIKE`, `HIGH_DEBT_TO_INCOME`).
 - **0/1 Knapsack Aid & Work Optimizer** — Aligned with the GradBuddy optimization framing, runs exact 0/1 dynamic programming to maximize annual scholarship, grant, assistantship, and work-study funding within a student's weekly hour cap. Zero-hour grants/scholarships are always selected; fractional hours are conservatively rounded up (`Math.ceil`) so actual work never exceeds the cap.
 - **Pure SVG Debt & Cost Breakdown Charts** — Lightweight, accessible SVG grouped bar chart (cumulative debt across Years 1–4) plus stacked 4-year cost breakdown bars (Aid vs. Family + Work vs. Loan Debt). Zero heavy charting dependencies.
@@ -44,10 +44,10 @@
 
 ## Screenshots
 
-### Dashboard Overview — Preset Comparison & Cumulative Debt Chart
+### Dashboard Overview — Presets, Winner Banner & Scenario Cards
 ![TuitionPath Dashboard Overview](docs/screenshots/dashboard-overview.png)
 
-### What-If Stress Tester & 0/1 Knapsack Aid Optimizer
+### What-If Sliders, Cumulative Debt Chart & 0/1 Knapsack Aid Optimizer
 ![TuitionPath What-If Stress Tester and Knapsack Optimizer](docs/screenshots/what-if-optimizer.png)
 
 ---

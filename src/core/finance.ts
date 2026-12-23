@@ -76,6 +76,15 @@ export function calculateMonthlyLoanPayment(
  * Tuition compounds annually as `baseTuition * (1 + inflationRate)^(year - 1)`; living cost stays flat
  * for transparent, auditable student budgeting.
  */
+function formatAlertUsd(value: number): string {
+  const safe = Number.isFinite(value) ? (Object.is(value, -0) ? 0 : value) : 0;
+  const hasCents = Math.abs(safe - Math.round(safe)) > 1e-9;
+  return `$${safe.toLocaleString("en-US", {
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0,
+  })}`;
+}
+
 export function simulateCollegeOption(
   option: CollegeOption,
   profile: StudentProfile,
@@ -167,7 +176,7 @@ export function simulateCollegeOption(
       code: "SCHOLARSHIP_LOSS",
       severity: "warning",
       year: 2,
-      message: `Losing $${fullMeritPerYear.toLocaleString("en-US")}/yr merit aid starting Year 2 adds $${round2(fullMeritPerYear * 3).toLocaleString("en-US")} in unmet cost across Years 2–4.`,
+      message: `Losing ${formatAlertUsd(fullMeritPerYear)}/yr merit aid starting Year 2 adds ${formatAlertUsd(round2(fullMeritPerYear * 3))} in unmet cost across Years 2–4.`,
     });
   }
 
@@ -178,7 +187,7 @@ export function simulateCollegeOption(
         code: "ANNUAL_LOAN_SPIKE",
         severity: isCritical ? "critical" : "warning",
         year: row.year,
-        message: `Year ${row.year} borrowing spikes to $${row.annualLoanNeeded.toLocaleString("en-US")} (${isCritical ? "above" : "exceeds"} $${(isCritical ? ANNUAL_LOAN_CRITICAL_USD : ANNUAL_LOAN_WARNING_USD).toLocaleString("en-US")} threshold).`,
+        message: `Year ${row.year} borrowing spikes to ${formatAlertUsd(row.annualLoanNeeded)} (${isCritical ? "above" : "exceeds"} ${formatAlertUsd(isCritical ? ANNUAL_LOAN_CRITICAL_USD : ANNUAL_LOAN_WARNING_USD)} threshold).`,
       });
     }
   }
@@ -187,7 +196,7 @@ export function simulateCollegeOption(
     alerts.push({
       code: "HIGH_DEBT_TO_INCOME",
       severity: "critical",
-      message: `Projected graduation debt ($${totalDebtAtGraduation.toLocaleString("en-US")}) exceeds expected starting salary ($${profile.expectedStartingSalary.toLocaleString("en-US")}).`,
+      message: `Projected graduation debt (${formatAlertUsd(totalDebtAtGraduation)}) exceeds expected starting salary (${formatAlertUsd(profile.expectedStartingSalary)}).`,
     });
   }
 
