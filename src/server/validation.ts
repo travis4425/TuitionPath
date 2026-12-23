@@ -1,0 +1,445 @@
+import type {
+  AidItem,
+  CollegeOption,
+  StudentProfile,
+  WhatIfParams,
+} from "../core/types";
+
+export const PLAN_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
+
+export type ValidationResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: string };
+
+const COLLEGE_TYPES: ReadonlySet<CollegeOption["type"]> = new Set([
+  "transfer_2plus2",
+  "public_in_state",
+  "private_merit",
+  "custom",
+]);
+
+const AID_CATEGORIES: ReadonlySet<AidItem["category"]> = new Set([
+  "scholarship",
+  "grant",
+  "work_study",
+  "assistantship",
+]);
+
+const MAX_OPTIONS = 10;
+const MAX_AID_ITEMS = 50;
+const MAX_TITLE_LENGTH = 120;
+const MAX_NAME_LENGTH = 120;
+const MAX_ID_LENGTH = 64;
+const MAX_NOTES_LENGTH = 300;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateNonEmptyString(
+  raw: unknown,
+  field: string,
+  maxLength: number,
+): ValidationResult<string> {
+  if (typeof raw !== "string") {
+    return { ok: false, error: `${field} must be a string` };
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return { ok: false, error: `${field} must not be empty` };
+  }
+  if (trimmed.length > maxLength) {
+    return { ok: false, error: `${field} must be at most ${maxLength} characters` };
+  }
+  return { ok: true, value: trimmed };
+}
+
+function validateFiniteNumber(
+  raw: unknown,
+  field: string,
+  bounds: { min: number; max?: number; exclusiveMin?: boolean },
+): ValidationResult<number> {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) {
+    return { ok: false, error: `${field} must be a finite number` };
+  }
+  if (bounds.exclusiveMin ? raw <= bounds.min : raw < bounds.min) {
+    const comparator = bounds.exclusiveMin ? "greater than" : "at least";
+    return { ok: false, error: `${field} must be ${comparator} ${bounds.min}` };
+  }
+  if (bounds.max !== undefined && raw > bounds.max) {
+    return { ok: false, error: `${field} must be at most ${bounds.max}` };
+  }
+  return { ok: true, value: raw };
+}
+
+export function validatePlanId(raw: unknown): ValidationResult<string> {
+  if (typeof raw !== "string" || !PLAN_ID_REGEX.test(raw)) {
+    return { ok: false, error: "Invalid plan ID" };
+  }
+  return { ok: true, value: raw };
+}
+
+function validateProfile(raw: unknown): ValidationResult<StudentProfile> {
+  if (!isPlainObject(raw)) {
+    return { ok: false, error: "profile must be an object" };
+  }
+
+  const name = validateNonEmptyString(raw.name, "profile.name", MAX_NAME_LENGTH);
+  if (!name.ok) return name;
+
+  if (raw.division !== "College/University") {
+    return { ok: false, error: 'profile.division must be "College/University"' };
+  }
+
+  const major = validateNonEmptyString(raw.major, "profile.major", MAX_NAME_LENGTH);
+  if (!major.ok) return major;
+
+  const expectedStartingSalary = validateFiniteNumber(
+    raw.expectedStartingSalary,
+    "profile.expectedStartingSalary",
+    { min: 0, exclusiveMin: true },
+  );
+  if (!expectedStartingSalary.ok) return expectedStartingSalary;
+
+  const annualFamilyContribution = validateFiniteNumber(
+    raw.annualFamilyContribution,
+    "profile.annualFamilyContribution",
+    { min: 0 },
+  );
+  if (!annualFamilyContribution.ok) return annualFamilyContribution;
+
+  const workHoursPerWeek = validateFiniteNumber(
+    raw.workHoursPerWeek,
+    "profile.workHoursPerWeek",
+    { min: 0, max: 40 },
+  );
+  if (!workHoursPerWeek.ok) return workHoursPerWeek;
+
+  const hourlyWage = validateFiniteNumber(raw.hourlyWage, "profile.hourlyWage", { min: 0 });
+  if (!hourlyWage.ok) return hourlyWage;
+
+  const weeksPerYear = validateFiniteNumber(raw.weeksPerYear, "profile.weeksPerYear", {
+    min: 0,
+    max: 52,
+  });
+  if (!weeksPerYear.ok) return weeksPerYear;
+
+  const defaultLoanAprPercent = validateFiniteNumber(
+    raw.defaultLoanAprPercent,
+    "profile.defaultLoanAprPercent",
+    { min: 0, max: 40 },
+  );
+  if (!defaultLoanAprPercent.ok) return defaultLoanAprPercent;
+
+  const loanTermYears = validateFiniteNumber(raw.loanTermYears, "profile.loanTermYears", {
+    min: 1,
+    max: 30,
+  });
+  if (!loanTermYears.ok) return loanTermYears;
+
+  return {
+    ok: true,
+    value: {
+      name: name.value,
+      division: "College/University",
+      major: major.value,
+      expectedStartingSalary: expectedStartingSalary.value,
+      annualFamilyContribution: annualFamilyContribution.value,
+      workHoursPerWeek: workHoursPerWeek.value,
+      hourlyWage: hourlyWage.value,
+      weeksPerYear: weeksPerYear.value,
+      defaultLoanAprPercent: defaultLoanAprPercent.value,
+      loanTermYears: loanTermYears.value,
+    },
+  };
+}
+
+function validateCollegeOption(raw: unknown, index: number): ValidationResult<CollegeOption> {
+  const prefix = `options[${index}]`;
+  if (!isPlainObject(raw)) {
+    return { ok: false, error: `${prefix} must be an object` };
+  }
+
+  const id = validateNonEmptyString(raw.id, `${prefix}.id`, MAX_ID_LENGTH);
+  if (!id.ok) return id;
+
+  const name = validateNonEmptyString(raw.name, `${prefix}.name`, MAX_NAME_LENGTH);
+  if (!name.ok) return name;
+
+  if (typeof raw.type !== "string" || !COLLEGE_TYPES.has(raw.type as CollegeOption["type"])) {
+    return { ok: false, error: `${prefix}.type is invalid` };
+  }
+
+  const annualTuitionYears1To2 = validateFiniteNumber(
+    raw.annualTuitionYears1To2,
+    `${prefix}.annualTuitionYears1To2`,
+    { min: 0 },
+  );
+  if (!annualTuitionYears1To2.ok) return annualTuitionYears1To2;
+
+  const annualTuitionYears3To4 = validateFiniteNumber(
+    raw.annualTuitionYears3To4,
+    `${prefix}.annualTuitionYears3To4`,
+    { min: 0 },
+  );
+  if (!annualTuitionYears3To4.ok) return annualTuitionYears3To4;
+
+  const annualLivingCost = validateFiniteNumber(
+    raw.annualLivingCost,
+    `${prefix}.annualLivingCost`,
+    { min: 0 },
+  );
+  if (!annualLivingCost.ok) return annualLivingCost;
+
+  const annualMeritScholarship = validateFiniteNumber(
+    raw.annualMeritScholarship,
+    `${prefix}.annualMeritScholarship`,
+    { min: 0 },
+  );
+  if (!annualMeritScholarship.ok) return annualMeritScholarship;
+
+  const annualNeedGrant = validateFiniteNumber(
+    raw.annualNeedGrant,
+    `${prefix}.annualNeedGrant`,
+    { min: 0 },
+  );
+  if (!annualNeedGrant.ok) return annualNeedGrant;
+
+  const tuitionInflationPercent = validateFiniteNumber(
+    raw.tuitionInflationPercent,
+    `${prefix}.tuitionInflationPercent`,
+    { min: -20, max: 50 },
+  );
+  if (!tuitionInflationPercent.ok) return tuitionInflationPercent;
+
+  let scholarshipRenewalGpa: number | undefined;
+  if (raw.scholarshipRenewalGpa !== undefined) {
+    const gpa = validateFiniteNumber(
+      raw.scholarshipRenewalGpa,
+      `${prefix}.scholarshipRenewalGpa`,
+      { min: 0, max: 5 },
+    );
+    if (!gpa.ok) return gpa;
+    scholarshipRenewalGpa = gpa.value;
+  }
+
+  return {
+    ok: true,
+    value: {
+      id: id.value,
+      name: name.value,
+      type: raw.type as CollegeOption["type"],
+      annualTuitionYears1To2: annualTuitionYears1To2.value,
+      annualTuitionYears3To4: annualTuitionYears3To4.value,
+      annualLivingCost: annualLivingCost.value,
+      annualMeritScholarship: annualMeritScholarship.value,
+      annualNeedGrant: annualNeedGrant.value,
+      tuitionInflationPercent: tuitionInflationPercent.value,
+      ...(scholarshipRenewalGpa !== undefined ? { scholarshipRenewalGpa } : {}),
+    },
+  };
+}
+
+function validateWhatIf(raw: unknown): ValidationResult<WhatIfParams> {
+  if (raw === undefined) {
+    return { ok: true, value: {} };
+  }
+  if (!isPlainObject(raw)) {
+    return { ok: false, error: "whatIf must be an object" };
+  }
+
+  const value: WhatIfParams = {};
+
+  if (raw.loseMeritAfterYear1 !== undefined) {
+    if (typeof raw.loseMeritAfterYear1 !== "boolean") {
+      return { ok: false, error: "whatIf.loseMeritAfterYear1 must be a boolean" };
+    }
+    value.loseMeritAfterYear1 = raw.loseMeritAfterYear1;
+  }
+
+  if (raw.loanAprPercentOverride !== undefined) {
+    const apr = validateFiniteNumber(raw.loanAprPercentOverride, "whatIf.loanAprPercentOverride", {
+      min: 0,
+      max: 40,
+    });
+    if (!apr.ok) return apr;
+    value.loanAprPercentOverride = apr.value;
+  }
+
+  if (raw.workHoursPerWeekOverride !== undefined) {
+    const hours = validateFiniteNumber(
+      raw.workHoursPerWeekOverride,
+      "whatIf.workHoursPerWeekOverride",
+      { min: 0, max: 40 },
+    );
+    if (!hours.ok) return hours;
+    value.workHoursPerWeekOverride = hours.value;
+  }
+
+  if (raw.tuitionInflationPercentOverride !== undefined) {
+    const inflation = validateFiniteNumber(
+      raw.tuitionInflationPercentOverride,
+      "whatIf.tuitionInflationPercentOverride",
+      { min: -20, max: 50 },
+    );
+    if (!inflation.ok) return inflation;
+    value.tuitionInflationPercentOverride = inflation.value;
+  }
+
+  return { ok: true, value };
+}
+
+function validateAidItem(raw: unknown, index: number): ValidationResult<AidItem> {
+  const prefix = `items[${index}]`;
+  if (!isPlainObject(raw)) {
+    return { ok: false, error: `${prefix} must be an object` };
+  }
+
+  const id = validateNonEmptyString(raw.id, `${prefix}.id`, MAX_ID_LENGTH);
+  if (!id.ok) return id;
+
+  const name = validateNonEmptyString(raw.name, `${prefix}.name`, MAX_NAME_LENGTH);
+  if (!name.ok) return name;
+
+  if (typeof raw.category !== "string" || !AID_CATEGORIES.has(raw.category as AidItem["category"])) {
+    return { ok: false, error: `${prefix}.category is invalid` };
+  }
+
+  const annualValueUsd = validateFiniteNumber(raw.annualValueUsd, `${prefix}.annualValueUsd`, {
+    min: 0,
+  });
+  if (!annualValueUsd.ok) return annualValueUsd;
+
+  const weeklyHours = validateFiniteNumber(raw.weeklyHours, `${prefix}.weeklyHours`, {
+    min: 0,
+  });
+  if (!weeklyHours.ok) return weeklyHours;
+
+  let notes: string | undefined;
+  if (raw.notes !== undefined) {
+    if (typeof raw.notes !== "string") {
+      return { ok: false, error: `${prefix}.notes must be a string` };
+    }
+    const trimmedNotes = raw.notes.trim();
+    if (trimmedNotes.length > MAX_NOTES_LENGTH) {
+      return { ok: false, error: `${prefix}.notes must be at most ${MAX_NOTES_LENGTH} characters` };
+    }
+    notes = trimmedNotes;
+  }
+
+  return {
+    ok: true,
+    value: {
+      id: id.value,
+      name: name.value,
+      category: raw.category as AidItem["category"],
+      annualValueUsd: annualValueUsd.value,
+      weeklyHours: weeklyHours.value,
+      ...(notes !== undefined ? { notes } : {}),
+    },
+  };
+}
+
+export function validateSimulateRequest(
+  body: unknown,
+): ValidationResult<{ profile: StudentProfile; options: CollegeOption[]; whatIf: WhatIfParams }> {
+  if (!isPlainObject(body)) {
+    return { ok: false, error: "Request body must be a JSON object" };
+  }
+
+  const profile = validateProfile(body.profile);
+  if (!profile.ok) return profile;
+
+  if (!Array.isArray(body.options) || body.options.length === 0) {
+    return { ok: false, error: "options must be a non-empty array" };
+  }
+  if (body.options.length > MAX_OPTIONS) {
+    return { ok: false, error: `options must contain at most ${MAX_OPTIONS} items` };
+  }
+
+  const options: CollegeOption[] = [];
+  for (let i = 0; i < body.options.length; i += 1) {
+    const option = validateCollegeOption(body.options[i], i);
+    if (!option.ok) return option;
+    options.push(option.value);
+  }
+
+  const whatIf = validateWhatIf(body.whatIf);
+  if (!whatIf.ok) return whatIf;
+
+  return {
+    ok: true,
+    value: {
+      profile: profile.value,
+      options,
+      whatIf: whatIf.value,
+    },
+  };
+}
+
+export function validateOptimizeRequest(
+  body: unknown,
+): ValidationResult<{ items: AidItem[]; maxWeeklyHours: number; targetGapUsd: number }> {
+  if (!isPlainObject(body)) {
+    return { ok: false, error: "Request body must be a JSON object" };
+  }
+
+  if (!Array.isArray(body.items) || body.items.length === 0) {
+    return { ok: false, error: "items must be a non-empty array" };
+  }
+  if (body.items.length > MAX_AID_ITEMS) {
+    return { ok: false, error: `items must contain at most ${MAX_AID_ITEMS} items` };
+  }
+
+  const items: AidItem[] = [];
+  for (let i = 0; i < body.items.length; i += 1) {
+    const item = validateAidItem(body.items[i], i);
+    if (!item.ok) return item;
+    items.push(item.value);
+  }
+
+  const maxWeeklyHours = validateFiniteNumber(body.maxWeeklyHours, "maxWeeklyHours", {
+    min: 0,
+    max: 40,
+  });
+  if (!maxWeeklyHours.ok) return maxWeeklyHours;
+
+  const targetGapUsd = validateFiniteNumber(body.targetGapUsd, "targetGapUsd", { min: 0 });
+  if (!targetGapUsd.ok) return targetGapUsd;
+
+  return {
+    ok: true,
+    value: {
+      items,
+      maxWeeklyHours: maxWeeklyHours.value,
+      targetGapUsd: targetGapUsd.value,
+    },
+  };
+}
+
+export function validateCreatePlanRequest(
+  body: unknown,
+): ValidationResult<{
+  title: string;
+  profile: StudentProfile;
+  options: CollegeOption[];
+  whatIf: WhatIfParams;
+}> {
+  if (!isPlainObject(body)) {
+    return { ok: false, error: "Request body must be a JSON object" };
+  }
+
+  const title = validateNonEmptyString(body.title, "title", MAX_TITLE_LENGTH);
+  if (!title.ok) return title;
+
+  const simulation = validateSimulateRequest(body);
+  if (!simulation.ok) return simulation;
+
+  return {
+    ok: true,
+    value: {
+      title: title.value,
+      ...simulation.value,
+    },
+  };
+}
