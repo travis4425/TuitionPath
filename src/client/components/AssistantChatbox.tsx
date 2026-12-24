@@ -46,6 +46,12 @@ export function AssistantChatbox({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const fabRef = useRef<HTMLButtonElement | null>(null);
+
+  const closeChat = () => {
+    setOpen(false);
+    window.requestAnimationFrame(() => fabRef.current?.focus());
+  };
 
   useEffect(() => {
     if (open && scrollRef.current) {
@@ -55,8 +61,9 @@ export function AssistantChatbox({
 
   useEffect(() => {
     if (!open) return;
+    inputRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") closeChat();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -153,7 +160,7 @@ export function AssistantChatbox({
               type="button"
               className="chat-close-btn"
               aria-label={t("chat.close")}
-              onClick={() => setOpen(false)}
+              onClick={closeChat}
             >
               ×
             </button>
@@ -225,6 +232,7 @@ export function AssistantChatbox({
               type="text"
               className="chat-input"
               maxLength={1000}
+              aria-label={t("chat.placeholder")}
               placeholder={t("chat.placeholder")}
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -242,6 +250,7 @@ export function AssistantChatbox({
       )}
 
       <button
+        ref={fabRef}
         type="button"
         className={`chat-fab ${open ? "is-open" : ""}`}
         aria-expanded={open}

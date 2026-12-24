@@ -91,7 +91,7 @@ export function WhatIfPanel({
           type="button"
           role="switch"
           aria-checked={includeLiving}
-          className={`switch-btn ${includeLiving ? "is-on" : ""}`}
+          className={`switch-btn switch-neutral ${includeLiving ? "is-on" : ""}`}
           onClick={() => onChange({ ...whatIf, includeLivingCosts: !includeLiving })}
         >
           <span className="switch-thumb" />

@@ -60,13 +60,15 @@ export function OnboardingBanner({ visible, onDismiss, onSelectStep }: Onboardin
             <div className="onboarding-step-head">
               <span className="onboarding-step-badge mono">{step.num}</span>
               {onSelectStep ? (
-                <button
-                  type="button"
-                  className="onboarding-step-link"
-                  onClick={() => onSelectStep(step.page)}
-                >
-                  <h3 className="onboarding-step-title">{step.title}</h3>
-                </button>
+                <h3 className="onboarding-step-title">
+                  <button
+                    type="button"
+                    className="onboarding-step-link"
+                    onClick={() => onSelectStep(step.page)}
+                  >
+                    {step.title}
+                  </button>
+                </h3>
               ) : (
                 <h3 className="onboarding-step-title">{step.title}</h3>
               )}

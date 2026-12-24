@@ -123,6 +123,15 @@ export function ScholarshipHubPanel({
   const [strongOnly, setStrongOnly] = useState(false);
   const [targetSlot, setTargetSlot] = useState<number>(options.length > 0 ? options.length - 1 : 0);
   const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
+  const safeTargetSlot = options.length > 0 ? Math.min(targetSlot, options.length - 1) : 0;
+
+  useEffect(() => {
+    if (options.length === 0 && targetSlot !== 0) {
+      setTargetSlot(0);
+    } else if (options.length > 0 && targetSlot >= options.length) {
+      setTargetSlot(options.length - 1);
+    }
+  }, [options.length, targetSlot]);
 
   useEffect(() => {
     if (focusedOptionId) {
@@ -211,27 +220,33 @@ export function ScholarshipHubPanel({
 
         <div className="hub-tabs" role="tablist" aria-label={t("hub.tabsAria")}>
           <button
+            id="hub-tab-finder"
             type="button"
             role="tab"
             aria-selected={tab === "finder"}
+            aria-controls="hub-panel-finder"
             className={`hub-tab ${tab === "finder" ? "active" : ""}`}
             onClick={() => setTab("finder")}
           >
             {t("hub.tabFinder", { n: scholarships.length })}
           </button>
           <button
+            id="hub-tab-compared"
             type="button"
             role="tab"
             aria-selected={tab === "compared"}
+            aria-controls="hub-panel-compared"
             className={`hub-tab ${tab === "compared" ? "active" : ""}`}
             onClick={() => setTab("compared")}
           >
             {t("hub.tabCompared", { n: options.length })}
           </button>
           <button
+            id="hub-tab-roadmap"
             type="button"
             role="tab"
             aria-selected={tab === "roadmap"}
+            aria-controls="hub-panel-roadmap"
             className={`hub-tab ${tab === "roadmap" ? "active" : ""}`}
             onClick={() => setTab("roadmap")}
           >
@@ -265,7 +280,8 @@ export function ScholarshipHubPanel({
       </div>
 
       {tab === "compared" && (
-        visibleOptions.length === 0 ? (
+        <div id="hub-panel-compared" role="tabpanel" aria-labelledby="hub-tab-compared">
+        {visibleOptions.length === 0 ? (
           <div className="empty-compare-box">
             <h3>{t("picker.emptyTitle")}</h3>
             <p>{t("picker.emptyDesc")}</p>
@@ -423,11 +439,12 @@ export function ScholarshipHubPanel({
             );
           })}
         </div>
-        )
+        )}
+        </div>
       )}
 
       {tab === "finder" && (
-        <div className="finder-wrap">
+        <div id="hub-panel-finder" role="tabpanel" aria-labelledby="hub-tab-finder" className="finder-wrap">
           <div className="finder-filters">
             <div className="region-pills" role="group" aria-label={t("hub.continentAria")}>
               <button
@@ -461,6 +478,7 @@ export function ScholarshipHubPanel({
               <input
                 type="search"
                 className="toolbar-input"
+                aria-label={t("hub.searchPlaceholder")}
                 placeholder={t("hub.searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -565,7 +583,7 @@ export function ScholarshipHubPanel({
                 <label className="slot-select">
                   <span>{t("hub.swapInto")}</span>
                   <select
-                    value={Math.min(targetSlot, options.length - 1)}
+                    value={safeTargetSlot}
                     onChange={(e) => setTargetSlot(Number(e.target.value))}
                   >
                     {options.map((opt, idx) => (
@@ -648,10 +666,10 @@ export function ScholarshipHubPanel({
                         className="btn btn-apply-schol btn-sm"
                         disabled={!match.eligible}
                         title={!match.eligible ? localizedReasons.join("; ") : undefined}
-                        onClick={() => match.eligible && onSwapAndApply(targetSlot, primaryInst, s)}
+                        onClick={() => match.eligible && onSwapAndApply(safeTargetSlot, primaryInst, s)}
                       >
                         {match.eligible
-                          ? t("hub.swapApply", { n: targetSlot + 1 })
+                          ? t("hub.swapApply", { n: safeTargetSlot + 1 })
                           : t("hub.notEligible")}
                       </button>
                     ) : (
@@ -708,7 +726,7 @@ export function ScholarshipHubPanel({
       )}
 
       {tab === "roadmap" && (
-        <div className="roadmap-grid">
+        <div id="hub-panel-roadmap" role="tabpanel" aria-labelledby="hub-tab-roadmap" className="roadmap-grid">
           {localizedStages.map((stage, idx) => (
             <article key={stage.phase} className="roadmap-card">
               <div className="roadmap-step-num mono">0{idx + 1}</div>

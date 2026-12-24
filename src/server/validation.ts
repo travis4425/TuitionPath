@@ -425,6 +425,16 @@ function validateCollegeOption(raw: unknown, index: number): ValidationResult<Co
     if (!v.ok) return v;
     extra.flatRateMaxCredits = v.value;
   }
+  if (
+    extra.flatRateMinCredits !== undefined &&
+    extra.flatRateMaxCredits !== undefined &&
+    extra.flatRateMinCredits > extra.flatRateMaxCredits
+  ) {
+    return {
+      ok: false,
+      error: `${prefix}.flatRateMinCredits cannot exceed ${prefix}.flatRateMaxCredits`,
+    };
+  }
   if (raw.perCreditOverloadUsd !== undefined) {
     const v = validateFiniteNumber(raw.perCreditOverloadUsd, `${prefix}.perCreditOverloadUsd`, { min: 0, max: 100_000 });
     if (!v.ok) return v;
@@ -641,9 +651,14 @@ export function validateSimulateRequest(
   }
 
   const options: CollegeOption[] = [];
+  const seenOptionIds = new Set<string>();
   for (let i = 0; i < body.options.length; i += 1) {
     const option = validateCollegeOption(body.options[i], i);
     if (!option.ok) return option;
+    if (seenOptionIds.has(option.value.id)) {
+      return { ok: false, error: `Duplicate option id "${option.value.id}" is not allowed` };
+    }
+    seenOptionIds.add(option.value.id);
     options.push(option.value);
   }
 

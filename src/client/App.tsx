@@ -37,6 +37,7 @@ import {
   type StudentProfile,
   type WhatIfParams,
 } from "../core/types";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LanguagePicker } from "./components/LanguagePicker";
 import { GUIDE_DISMISSED_STORAGE_KEY, OnboardingBanner } from "./components/OnboardingBanner";
 import { UniAtlasLogo } from "./components/UniAtlasLogo";
@@ -249,7 +250,7 @@ export function App() {
     setPage(next);
     if (typeof window !== "undefined") {
       if (window.location.hash !== `#${next}`) {
-        window.history.replaceState(null, "", `#${next}`);
+        window.history.pushState(null, "", `#${next}`);
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -257,9 +258,13 @@ export function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onHashChange = () => setPage(readPageFromHash());
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    const onNavSync = () => setPage(readPageFromHash());
+    window.addEventListener("hashchange", onNavSync);
+    window.addEventListener("popstate", onNavSync);
+    return () => {
+      window.removeEventListener("hashchange", onNavSync);
+      window.removeEventListener("popstate", onNavSync);
+    };
   }, []);
 
   const selectedInstitutionIds = useMemo(
@@ -1175,6 +1180,7 @@ export function App() {
                       <input
                         type="search"
                         className="toolbar-input"
+                        aria-label={t("explorer.searchPlaceholder")}
                         placeholder={t("explorer.searchPlaceholder")}
                         value={inlineQuery}
                         onChange={(e) => setInlineQuery(e.target.value)}
@@ -1650,7 +1656,8 @@ export function App() {
             )}
 
             {page === "scholarships" && (
-              <Suspense fallback={<div className="panel loading-panel">{t("loading.init")}</div>}>
+              <ErrorBoundary resetKey={page}>
+                <Suspense fallback={<div className="panel loading-panel">{t("loading.init")}</div>}>
                 <OnboardingBanner
                   visible={guideOpen}
                   onDismiss={handleDismissGuide}
@@ -1680,11 +1687,13 @@ export function App() {
                   onSwapAndApply={handleAddOrApplyScholarship}
                   onGoToTuition={() => navigateTo("tuition")}
                 />
-              </Suspense>
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {page === "simulator" && (
-              <Suspense fallback={<div className="panel loading-panel">{t("loading.init")}</div>}>
+              <ErrorBoundary resetKey={page}>
+                <Suspense fallback={<div className="panel loading-panel">{t("loading.init")}</div>}>
                 <OnboardingBanner
                   visible={guideOpen}
                   onDismiss={handleDismissGuide}
@@ -1817,7 +1826,8 @@ export function App() {
                     </ul>
                   )}
                 </section>
-              </Suspense>
+                </Suspense>
+              </ErrorBoundary>
             )}
           </>
         )}
@@ -1830,15 +1840,17 @@ export function App() {
         </p>
       </footer>
 
-      <Suspense fallback={null}>
-        <AssistantChatbox
-          language={language}
-          currency={currency}
-          profile={profile}
-          hunter={hunter}
-          selectedInstitutionIds={Array.from(selectedInstitutionIds)}
-        />
-      </Suspense>
+      <ErrorBoundary silent>
+        <Suspense fallback={null}>
+          <AssistantChatbox
+            language={language}
+            currency={currency}
+            profile={profile}
+            hunter={hunter}
+            selectedInstitutionIds={Array.from(selectedInstitutionIds)}
+          />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

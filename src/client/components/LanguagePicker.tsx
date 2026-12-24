@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useI18nTheme } from "../i18n";
 import { getWorldLanguage, WORLD_LANGUAGES } from "../world-languages";
 
@@ -7,7 +7,9 @@ export function LanguagePicker() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const current = getWorldLanguage(language);
 
@@ -21,7 +23,10 @@ export function LanguagePicker() {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", onMouseDown);
     document.addEventListener("keydown", onKeyDown);
@@ -42,9 +47,44 @@ export function LanguagePicker() {
     );
   }, [query]);
 
+  const focusOption = (idx: number) => {
+    if (filtered.length === 0) return;
+    const clamped = ((idx % filtered.length) + filtered.length) % filtered.length;
+    optionRefs.current[clamped]?.focus();
+  };
+
+  const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown" && filtered.length > 0) {
+      e.preventDefault();
+      focusOption(0);
+    } else if (e.key === "ArrowUp" && filtered.length > 0) {
+      e.preventDefault();
+      focusOption(filtered.length - 1);
+    }
+  };
+
+  const handleOptionKeyDown = (idx: number, e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      focusOption(idx + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      focusOption(idx - 1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      focusOption(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      focusOption(filtered.length - 1);
+    }
+  };
+
+  const searchLabel = t("lang.searchPlaceholder", { n: WORLD_LANGUAGES.length });
+
   return (
     <div className="lang-picker" ref={containerRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="lang-picker-trigger"
         aria-haspopup="listbox"
@@ -83,26 +123,33 @@ export function LanguagePicker() {
               ref={inputRef}
               type="search"
               className="lang-picker-search"
-              placeholder={t("lang.searchPlaceholder", { n: WORLD_LANGUAGES.length })}
+              aria-label={searchLabel}
+              placeholder={searchLabel}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
             />
           </div>
 
           <div className="lang-picker-list" role="listbox" aria-label={t("header.languageAria")}>
-            {filtered.map((lang) => {
+            {filtered.map((lang, idx) => {
               const selected = lang.code === language;
               return (
                 <button
                   key={lang.code}
+                  ref={(el) => {
+                    optionRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="option"
                   aria-selected={selected}
                   className={`lang-picker-option ${selected ? "active" : ""}`}
+                  onKeyDown={(e) => handleOptionKeyDown(idx, e)}
                   onClick={() => {
                     setLanguage(lang.code);
                     setOpen(false);
                     setQuery("");
+                    triggerRef.current?.focus();
                   }}
                 >
                   <span className="lang-opt-main">

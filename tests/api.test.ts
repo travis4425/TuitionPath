@@ -183,6 +183,33 @@ describe("UniAtlas API", () => {
       }),
     });
     assert.equal(resWhatIf.status, 400);
+
+    // Inverted flatRateMinCredits > flatRateMaxCredits
+    const invertedBand = clonePreset(0);
+    invertedBand.options[0].flatRateMinCredits = 20;
+    invertedBand.options[0].flatRateMaxCredits = 15;
+    const resBand = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: invertedBand.profile,
+        options: invertedBand.options,
+      }),
+    });
+    assert.equal(resBand.status, 400);
+
+    // Duplicate option IDs
+    const dupOpts = clonePreset(0);
+    dupOpts.options[1].id = dupOpts.options[0].id;
+    const resDup = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: dupOpts.profile,
+        options: dupOpts.options,
+      }),
+    });
+    assert.equal(resDup.status, 400);
   });
 
   it("POST /api/optimize returns optimal items and rejects maxWeeklyHours > 40", async () => {

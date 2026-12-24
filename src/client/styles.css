@@ -1205,6 +1205,10 @@ a:focus-visible {
   background: var(--crimson);
 }
 
+.switch-btn.switch-neutral.is-on {
+  background: var(--emerald-bright);
+}
+
 .switch-thumb {
   display: block;
   width: 20px;
@@ -3829,14 +3833,20 @@ a:focus-visible {
 
 [dir="rtl"] .chat-quick-chip,
 [dir="rtl"] .lang-picker-option,
-[dir="rtl"] .preset-btn {
+[dir="rtl"] .preset-btn,
+[dir="rtl"] .onboarding-step-link {
   text-align: right;
 }
 
 [dir="rtl"] .ribbon-impact,
 [dir="rtl"] .debt-hero-right,
-[dir="rtl"] .knap-item-val {
+[dir="rtl"] .knap-item-val,
+[dir="rtl"] .aid-item-figures {
   text-align: left;
+}
+
+[dir="rtl"] .switch-btn.is-on .switch-thumb {
+  transform: translateX(-20px);
 }
 
 [dir="rtl"] .schol-gaps {
