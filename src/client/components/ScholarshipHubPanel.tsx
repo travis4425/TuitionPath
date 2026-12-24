@@ -8,6 +8,7 @@ import {
 } from "../../core/scholarships";
 import {
   CONTINENT_CODES,
+  REGION_TO_CONTINENT,
   type CollegeOption,
   type ContinentCode,
   type DisplayCurrency,
@@ -347,16 +348,6 @@ export function ScholarshipHubPanel({
       {tab === "finder" && (
         <div className="finder-wrap">
           <div className="finder-filters">
-            <div className="modal-search-row">
-              <input
-                type="search"
-                className="modal-search-input"
-                placeholder={t("hub.searchPlaceholder")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-
             <div className="region-pills" role="group" aria-label={t("hub.continentAria")}>
               <button
                 type="button"
@@ -385,33 +376,70 @@ export function ScholarshipHubPanel({
               ))}
             </div>
 
-            <div className="region-pills modal-sub-pills" role="group" aria-label={t("hub.countryAria")}>
-              <button
-                type="button"
-                aria-pressed={countryFilter === "ALL"}
-                className={`region-pill ${countryFilter === "ALL" ? "active" : ""}`}
-                onClick={() => setCountryFilter("ALL")}
+            <div className="filter-toolbar">
+              <input
+                type="search"
+                className="toolbar-input"
+                placeholder={t("hub.searchPlaceholder")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+
+              <select
+                aria-label={t("hub.countryAria")}
+                className="toolbar-select"
+                value={countryFilter}
+                onChange={(e) =>
+                  setCountryFilter(e.target.value as "ALL" | ScholarshipCountryCode)
+                }
               >
-                {t("common.all")}
-              </button>
-              {availableCountries.map((country) => {
-                const count = scholarships.filter(
-                  (s) =>
-                    (continentFilter === "ALL" || getScholarshipContinent(s) === continentFilter) &&
-                    getScholarshipCountry(s) === country,
-                ).length;
-                return (
-                  <button
-                    key={country}
-                    type="button"
-                    aria-pressed={countryFilter === country}
-                    className={`region-pill ${countryFilter === country ? "active" : ""}`}
-                    onClick={() => setCountryFilter(country)}
-                  >
-                    {t(`region.${country}` as TKey)} ({count})
-                  </button>
-                );
-              })}
+                <option value="ALL">
+                  {t("filter.allCountries", { n: availableCountries.length })}
+                </option>
+                {CONTINENT_CODES.filter(
+                  (c) => continentFilter === "ALL" || continentFilter === c,
+                ).map((c) => {
+                  const countriesInCont = availableCountries
+                    .filter((country) => REGION_TO_CONTINENT[country] === c)
+                    .sort((a, b) =>
+                      t(`region.${a}` as TKey).localeCompare(t(`region.${b}` as TKey)),
+                    );
+                  if (countriesInCont.length === 0) return null;
+                  return (
+                    <optgroup key={c} label={t(`continent.${c}` as TKey)}>
+                      {countriesInCont.map((country) => {
+                        const count = scholarships.filter(
+                          (s) =>
+                            (continentFilter === "ALL" ||
+                              getScholarshipContinent(s) === continentFilter) &&
+                            getScholarshipCountry(s) === country,
+                        ).length;
+                        return (
+                          <option key={country} value={country}>
+                            {t(`region.${country}` as TKey)} ({count})
+                          </option>
+                        );
+                      })}
+                    </optgroup>
+                  );
+                })}
+              </select>
+
+              {(continentFilter !== "ALL" ||
+                countryFilter !== "ALL" ||
+                searchQuery.trim().length > 0) && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm toolbar-reset-btn"
+                  onClick={() => {
+                    setContinentFilter("ALL");
+                    setCountryFilter("ALL");
+                    setSearchQuery("");
+                  }}
+                >
+                  {t("filter.reset")}
+                </button>
+              )}
             </div>
 
             <div className="finder-toggles">

@@ -10,6 +10,11 @@ import {
   translate,
   type TKey,
 } from "../src/client/i18n-dict";
+import {
+  WORLD_LANGUAGES,
+  getLocalizedRegionName,
+  isWorldLanguageCode,
+} from "../src/client/world-languages";
 import { STUDENT_PRESETS } from "../src/core/presets";
 import { SCHOLARSHIP_HUNTING_PLAYBOOK } from "../src/core/scholarships";
 import { REGION_LABELS, type AlertCode } from "../src/core/types";
@@ -111,6 +116,17 @@ describe("i18n dictionary", () => {
     assert.ok(!isLocale(null));
     assert.ok(isThemeMode("dark"));
     assert.ok(!isThemeMode("sepia"));
+  });
+
+  it("provides 100+ world languages and dynamic Intl region localization", () => {
+    assert.ok(WORLD_LANGUAGES.length >= 100, `Expected >=100 world languages, got ${WORLD_LANGUAGES.length}`);
+    for (const code of ["vi", "en", "fr", "de", "es", "ja", "ko", "zh-CN", "ar", "hi", "th", "sw"]) {
+      assert.ok(isWorldLanguageCode(code), `Missing world language ${code}`);
+    }
+    const deGermany = getLocalizedRegionName("de", "DE", "Germany");
+    assert.equal(deGermany, "Deutschland");
+    const jaFinland = getLocalizedRegionName("ja", "FI", "Finland");
+    assert.ok(jaFinland.length > 0 && jaFinland !== "Finland");
   });
 });
 

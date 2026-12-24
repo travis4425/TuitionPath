@@ -53,7 +53,7 @@ export function ProfileEditorBar({
         <div className="profile-editor-grid">
           <div className="profile-group">
             <div className="profile-group-title">{t("profile.budgetGroup")}</div>
-            <div className="profile-fields">
+            <div className="profile-fields profile-fields-3">
               <label>
                 <span>{t("profile.family")}</span>
                 <input
@@ -101,7 +101,7 @@ export function ProfileEditorBar({
 
           <div className="profile-group">
             <div className="profile-group-title">{t("profile.hunterGroup")}</div>
-            <div className="profile-fields">
+            <div className="profile-fields profile-fields-4">
               <label>
                 <span>{t("profile.stage")}</span>
                 <select

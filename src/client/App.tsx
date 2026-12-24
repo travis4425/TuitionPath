@@ -28,12 +28,13 @@ import {
 import { ComparisonChart } from "./components/ComparisonChart";
 import { DegreeTimelineRibbon } from "./components/DegreeTimelineRibbon";
 import { KnapsackPanel } from "./components/KnapsackPanel";
+import { LanguagePicker } from "./components/LanguagePicker";
 import { PlaybookPanel } from "./components/PlaybookPanel";
 import { ProfileEditorBar } from "./components/ProfileEditorBar";
 import { ScholarshipHubPanel } from "./components/ScholarshipHubPanel";
 import { WhatIfPanel } from "./components/WhatIfPanel";
 import { formatMoney } from "./format";
-import { LOCALE_LABELS, LOCALES, useI18nTheme, type TKey } from "./i18n";
+import { useI18nTheme, type TKey } from "./i18n";
 
 const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#be123c"];
 const DEFAULT_MAX_WEEKLY_HOURS = 14;
@@ -130,7 +131,7 @@ function institutionToOption(inst: InstitutionBenchmark): CollegeOption {
 }
 
 export function App() {
-  const { locale, setLocale, theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
+  const { theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
   const [page, setPage] = useState<AppPage>(() => readPageFromHash());
   const [institutions, setInstitutions] = useState<InstitutionBenchmark[]>([]);
   const [scholarships, setScholarships] = useState<InstitutionScholarship[]>([]);
@@ -738,20 +739,7 @@ export function App() {
               </div>
 
               <div className="hero-far-right">
-                <div className="lang-toggle" role="group" aria-label={t("header.languageAria")}>
-                  {LOCALES.map((loc) => (
-                    <button
-                      key={loc}
-                      type="button"
-                      aria-pressed={locale === loc}
-                      title={LOCALE_LABELS[loc].name}
-                      className={`lang-btn ${locale === loc ? "active" : ""}`}
-                      onClick={() => setLocale(loc)}
-                    >
-                      {LOCALE_LABELS[loc].short}
-                    </button>
-                  ))}
-                </div>
+                <LanguagePicker />
 
                 <button
                   type="button"
@@ -998,16 +986,6 @@ export function App() {
                   </div>
 
                   <div className="directory-inline-panel">
-                    <div className="modal-search-row">
-                      <input
-                        type="search"
-                        className="modal-search-input"
-                        placeholder={t("explorer.searchPlaceholder")}
-                        value={inlineQuery}
-                        onChange={(e) => setInlineQuery(e.target.value)}
-                      />
-                    </div>
-
                     <div className="region-pills modal-pills" role="group" aria-label={t("hub.continentAria")}>
                       <button
                         type="button"
@@ -1038,58 +1016,96 @@ export function App() {
                       ))}
                     </div>
 
-                    <div className="region-pills modal-sub-pills" role="group" aria-label={t("hub.countryAria")}>
-                      <button
-                        type="button"
-                        aria-pressed={inlineRegion === "ALL"}
-                        className={`region-pill ${inlineRegion === "ALL" ? "active" : ""}`}
-                        onClick={() => {
-                          setInlineRegion("ALL");
+                    <div className="filter-toolbar">
+                      <input
+                        type="search"
+                        className="toolbar-input"
+                        placeholder={t("explorer.searchPlaceholder")}
+                        value={inlineQuery}
+                        onChange={(e) => setInlineQuery(e.target.value)}
+                      />
+
+                      <select
+                        aria-label={t("hub.countryAria")}
+                        className="toolbar-select"
+                        value={inlineRegion}
+                        onChange={(e) => {
+                          const next = e.target.value as "ALL" | RegionCode;
+                          setInlineRegion(next);
                           setInlineVnCity("ALL");
                         }}
                       >
-                        {t("common.all")}
-                      </button>
-                      {availableInstRegions.map((r) => {
-                        const count = institutions.filter((i) => i.region === r).length;
-                        return (
-                          <button
-                            key={r}
-                            type="button"
-                            aria-pressed={inlineRegion === r}
-                            className={`region-pill ${inlineRegion === r ? "active" : ""}`}
-                            onClick={() => {
-                              setInlineRegion(r);
-                              setInlineVnCity("ALL");
-                            }}
-                          >
-                            {t(`region.${r}` as TKey)} ({count})
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {inlineRegion === "VN" && (
-                      <div className="region-pills modal-sub-pills" aria-label={t("explorer.vnCitiesAria")}>
-                        {VN_CITIES.map((city) => {
-                          const count =
-                            city === "ALL"
-                              ? institutions.filter((i) => i.region === "VN").length
-                              : institutions.filter((i) => i.region === "VN" && i.cityOrProvince === city).length;
+                        <option value="ALL">
+                          {t("filter.allCountries", { n: availableInstRegions.length })}
+                        </option>
+                        {CONTINENT_CODES.filter(
+                          (c) => inlineContinent === "ALL" || inlineContinent === c,
+                        ).map((c) => {
+                          const regs = availableInstRegions
+                            .filter((r) => REGION_TO_CONTINENT[r] === c)
+                            .sort((a, b) =>
+                              t(`region.${a}` as TKey).localeCompare(t(`region.${b}` as TKey)),
+                            );
+                          if (regs.length === 0) return null;
                           return (
-                            <button
-                              key={city}
-                              type="button"
-                              aria-pressed={inlineVnCity === city}
-                              className={`region-pill ${inlineVnCity === city ? "active" : ""}`}
-                              onClick={() => setInlineVnCity(city)}
-                            >
-                              {city === "ALL" ? t("explorer.allVn", { n: count }) : `${city} (${count})`}
-                            </button>
+                            <optgroup key={c} label={t(`continent.${c}` as TKey)}>
+                              {regs.map((r) => {
+                                const count = institutions.filter((i) => i.region === r).length;
+                                return (
+                                  <option key={r} value={r}>
+                                    {t(`region.${r}` as TKey)} ({count})
+                                  </option>
+                                );
+                              })}
+                            </optgroup>
                           );
                         })}
-                      </div>
-                    )}
+                      </select>
+
+                      {inlineRegion === "VN" && (
+                        <select
+                          aria-label={t("explorer.vnCitiesAria")}
+                          className="toolbar-select toolbar-select-sm"
+                          value={inlineVnCity}
+                          onChange={(e) =>
+                            setInlineVnCity(e.target.value as (typeof VN_CITIES)[number])
+                          }
+                        >
+                          {VN_CITIES.map((city) => {
+                            const count =
+                              city === "ALL"
+                                ? institutions.filter((i) => i.region === "VN").length
+                                : institutions.filter(
+                                    (i) => i.region === "VN" && i.cityOrProvince === city,
+                                  ).length;
+                            return (
+                              <option key={city} value={city}>
+                                {city === "ALL"
+                                  ? t("explorer.allVn", { n: count })
+                                  : `${city} (${count})`}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      )}
+
+                      {(inlineContinent !== "ALL" ||
+                        inlineRegion !== "ALL" ||
+                        inlineQuery.trim().length > 0) && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm toolbar-reset-btn"
+                          onClick={() => {
+                            setInlineContinent("ALL");
+                            setInlineRegion("ALL");
+                            setInlineVnCity("ALL");
+                            setInlineQuery("");
+                          }}
+                        >
+                          {t("filter.reset")}
+                        </button>
+                      )}
+                    </div>
 
                     <div className="catalog-grid">
                       {filteredInlineInstitutions.map((inst) => {
