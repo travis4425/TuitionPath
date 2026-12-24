@@ -1,5 +1,6 @@
 import type { DisplayCurrency, SimulationResult } from "../../core/types";
 import { formatMoney, formatMoneyCompact } from "../format";
+import { useI18nTheme } from "../i18n";
 
 const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#be123c"];
 
@@ -27,6 +28,7 @@ function computeNiceScale(maxValue: number): { max: number; ticks: number[] } {
 }
 
 export function ComparisonChart({ results, currency }: ComparisonChartProps) {
+  const { t } = useI18nTheme();
   const formatCompactUsd = (value: number) => formatMoneyCompact(value, currency);
   const formatUsd = (value: number) => formatMoney(value, currency);
   const yearNumbers = Array.from(
@@ -61,14 +63,14 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
       <div className="panel-head-row">
         <div>
           <h2 id="chart-heading" className="panel-title">
-            Cumulative Debt Trajectory (Years 1–{years[years.length - 1]})
+            {t("chart.title", { n: years[years.length - 1] })}
           </h2>
           <p className="panel-subtitle">
-            Dynamic horizon automatically expands to 5–6 years when retakes or co-ops extend graduation.
+            {t("chart.subtitle")}
           </p>
         </div>
 
-        <ul className="chart-legend" aria-label="Scenario legend">
+        <ul className="chart-legend" aria-label={t("chart.legendAria")}>
           {results.map((res, idx) => (
             <li key={res.optionId} className="chart-legend-item">
               <span
@@ -85,7 +87,7 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label="Grouped bar chart showing cumulative graduation debt across academic years"
+          aria-label={t("chart.aria")}
           className="debt-svg"
         >
           {ticks.map((tick) => {
@@ -139,8 +141,8 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
                       >
                         <title>
                           {graduated
-                            ? `${res.optionName} — Graduated (${formatUsd(debt)} final debt)`
-                            : `${res.optionName} — Year ${year}: ${formatUsd(debt)} cumulative debt`}
+                            ? t("chart.graduatedTip", { name: res.optionName, debt: formatUsd(debt) })
+                            : t("chart.yearTip", { name: res.optionName, year, debt: formatUsd(debt) })}
                         </title>
                       </rect>
                       {!graduated && debt > 0 && (
@@ -162,7 +164,7 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
                   textAnchor="middle"
                   className="chart-x-label"
                 >
-                  Year {year}
+                  {t("chart.year", { n: year })}
                 </text>
               </g>
             );
@@ -172,11 +174,11 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
 
       <div className="breakdown-section">
         <div className="breakdown-header">
-          <h3>Total Cost Funding Breakdown</h3>
+          <h3>{t("breakdown.title")}</h3>
           <div className="breakdown-key">
-            <span><i className="bk-swatch bk-aid" /> Aid &amp; Waivers</span>
-            <span><i className="bk-swatch bk-paid" /> Family, Work &amp; Co-op</span>
-            <span><i className="bk-swatch bk-debt" /> Loan Debt</span>
+            <span><i className="bk-swatch bk-aid" /> {t("breakdown.aid")}</span>
+            <span><i className="bk-swatch bk-paid" /> {t("breakdown.paid")}</span>
+            <span><i className="bk-swatch bk-debt" /> {t("breakdown.debt")}</span>
           </div>
         </div>
 
@@ -193,13 +195,18 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
                 <div className="breakdown-row-label">
                   <span className="breakdown-name">{res.optionName}</span>
                   <span className="breakdown-total mono">
-                    {formatUsd(res.totalGrossCost)} gross
+                    {t("breakdown.gross", { v: formatUsd(res.totalGrossCost) })}
                   </span>
                 </div>
                 <div
                   className="breakdown-bar"
                   role="img"
-                  aria-label={`${res.optionName}: Aid ${formatUsd(res.totalAid)}, Self-funded ${formatUsd(paidSelf)}, Debt ${formatUsd(res.totalDebtAtGraduation)}`}
+                  aria-label={t("breakdown.aria", {
+                    name: res.optionName,
+                    aid: formatUsd(res.totalAid),
+                    self: formatUsd(paidSelf),
+                    debt: formatUsd(res.totalDebtAtGraduation),
+                  })}
                 >
                   {aidPct > 0 && (
                     <span className="bk-seg bk-aid" style={{ width: `${aidPct}%` }} />
@@ -212,9 +219,9 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
                   )}
                 </div>
                 <div className="breakdown-figures mono">
-                  <span>Aid {formatUsd(res.totalAid)}</span>
-                  <span>Self {formatUsd(paidSelf)}</span>
-                  <span>Debt {formatUsd(res.totalDebtAtGraduation)}</span>
+                  <span>{t("breakdown.aidFig", { v: formatUsd(res.totalAid) })}</span>
+                  <span>{t("breakdown.selfFig", { v: formatUsd(paidSelf) })}</span>
+                  <span>{t("breakdown.debtFig", { v: formatUsd(res.totalDebtAtGraduation) })}</span>
                 </div>
               </div>
             );

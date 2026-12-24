@@ -4,7 +4,6 @@ import {
   getScholarshipsForInstitution,
 } from "../../core/scholarships";
 import {
-  REGION_LABELS,
   type CollegeOption,
   type DisplayCurrency,
   type HuntingRoadmapStage,
@@ -14,6 +13,7 @@ import {
   type StudentHunterProfile,
 } from "../../core/types";
 import { formatMoney } from "../format";
+import { HUNTING_STAGES_I18N, useI18nTheme, type TKey } from "../i18n";
 
 interface ScholarshipHubPanelProps {
   options: CollegeOption[];
@@ -34,10 +34,10 @@ interface ScholarshipHubPanelProps {
 
 type HubTab = "compared" | "finder" | "roadmap";
 
-const TIER_META = {
-  strong_match: { label: "Strong match", cls: "tier-strong" },
-  stretch: { label: "Stretch", cls: "tier-stretch" },
-  gap: { label: "Needs prep", cls: "tier-gap" },
+const TIER_CLASS = {
+  strong_match: "tier-strong",
+  stretch: "tier-stretch",
+  gap: "tier-gap",
 } as const;
 
 export function ScholarshipHubPanel({
@@ -52,6 +52,7 @@ export function ScholarshipHubPanel({
   onClearScholarship,
   onSwapAndApply,
 }: ScholarshipHubPanelProps) {
+  const { locale, t } = useI18nTheme();
   const [tab, setTab] = useState<HubTab>("compared");
   const [regionFilter, setRegionFilter] = useState<"ALL" | RegionCode>("ALL");
   const [fullRideOnly, setFullRideOnly] = useState(false);
@@ -74,6 +75,8 @@ export function ScholarshipHubPanel({
       .sort((a, b) => b.readinessScore - a.readinessScore);
   }, [scholarships, regionFilter, fullRideOnly, strongOnly, hunter]);
 
+  const localizedStages = HUNTING_STAGES_I18N[locale] ?? huntingPlaybook;
+
   return (
     <section
       id="scholarship-hub"
@@ -83,14 +86,14 @@ export function ScholarshipHubPanel({
       <div className="panel-head-row">
         <div>
           <h2 id="scholarship-hub-heading" className="panel-title">
-            Scholarship Intelligence &amp; Hunting Hub
+            {t("hub.title")}
           </h2>
           <p className="panel-subtitle">
-            Verified school, government, and corporate scholarships with readiness scoring, bond warnings, 1-click simulation, and hunting tactics.
+            {t("hub.subtitle")}
           </p>
         </div>
 
-        <div className="hub-tabs" role="tablist" aria-label="Scholarship Hub views">
+        <div className="hub-tabs" role="tablist" aria-label={t("hub.tabsAria")}>
           <button
             type="button"
             role="tab"
@@ -98,7 +101,7 @@ export function ScholarshipHubPanel({
             className={`hub-tab ${tab === "compared" ? "active" : ""}`}
             onClick={() => setTab("compared")}
           >
-            Your 3 Schools
+            {t("hub.tabCompared", { n: options.length })}
           </button>
           <button
             type="button"
@@ -107,7 +110,7 @@ export function ScholarshipHubPanel({
             className={`hub-tab ${tab === "finder" ? "active" : ""}`}
             onClick={() => setTab("finder")}
           >
-            Global Finder ({scholarships.length})
+            {t("hub.tabFinder", { n: scholarships.length })}
           </button>
           <button
             type="button"
@@ -116,7 +119,7 @@ export function ScholarshipHubPanel({
             className={`hub-tab ${tab === "roadmap" ? "active" : ""}`}
             onClick={() => setTab("roadmap")}
           >
-            5-Stage Hunting Guide
+            {t("hub.tabRoadmap")}
           </button>
         </div>
       </div>
@@ -134,7 +137,7 @@ export function ScholarshipHubPanel({
                   <div>
                     <h3>{opt.name}</h3>
                     <span className="mono schol-count-note">
-                      {list.length} verified scholarship{list.length === 1 ? "" : "s"}
+                      {t("hub.verifiedCount", { n: list.length })}
                     </span>
                   </div>
                   {opt.activeScholarshipId && (
@@ -143,7 +146,7 @@ export function ScholarshipHubPanel({
                       className="btn btn-secondary btn-sm"
                       onClick={() => onClearScholarship(opt.id)}
                     >
-                      Clear active
+                      {t("hub.clearActive")}
                     </button>
                   )}
                 </div>
@@ -152,7 +155,8 @@ export function ScholarshipHubPanel({
                   const match = evaluateScholarshipReadiness(s, hunter);
                   const isActive = opt.activeScholarshipId === s.id;
                   const tipsOpen = Boolean(expandedTips[`${opt.id}-${s.id}`]);
-                  const tierInfo = TIER_META[match.tier];
+                  const tierCls = TIER_CLASS[match.tier];
+                  const tierLabel = t(`tier.${match.tier}` as TKey);
 
                   return (
                     <article
@@ -160,19 +164,21 @@ export function ScholarshipHubPanel({
                       className={`schol-card ${isActive ? "is-active" : ""}`}
                     >
                       <div className="schol-card-top">
-                        <span className={`tier-badge ${tierInfo.cls}`}>
-                          {tierInfo.label} · {match.readinessScore}%
+                        <span className={`tier-badge ${tierCls}`}>
+                          {tierLabel} · {match.readinessScore}%
                         </span>
                         <span className="schol-provider">{s.provider}</span>
                       </div>
                       <h4 className="schol-name">{s.name}</h4>
                       <p className="schol-coverage">{s.coverageSummary}</p>
                       <div className="schol-meta mono">
-                        Min GPA {s.minGpa4.toFixed(2)}
+                        {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}
                         {s.minIelts ? ` · IELTS ${s.minIelts.toFixed(1)}` : ""}
-                        {s.annualFixedUsd > 0 ? ` · +${formatMoney(s.annualFixedUsd, currency)}/yr` : ""}
+                        {s.annualFixedUsd > 0
+                          ? ` · +${t("unit.perYear", { v: formatMoney(s.annualFixedUsd, currency) })}`
+                          : ""}
                       </div>
-                      <div className="schol-deadline">Deadline: {s.deadlineWindow}</div>
+                      <div className="schol-deadline">{t("hub.deadline", { d: s.deadlineWindow })}</div>
 
                       {s.bondNote && <div className="schol-bond">⚠ {s.bondNote}</div>}
 
@@ -191,7 +197,7 @@ export function ScholarshipHubPanel({
                             className="btn btn-secondary btn-sm"
                             onClick={() => onClearScholarship(opt.id)}
                           >
-                            Applied ✓ (Remove)
+                            {t("hub.appliedRemove")}
                           </button>
                         ) : (
                           <button
@@ -199,7 +205,7 @@ export function ScholarshipHubPanel({
                             className="btn btn-apply-schol btn-sm"
                             onClick={() => onApplyScholarship(opt.id, s)}
                           >
-                            Apply to school
+                            {t("hub.apply")}
                           </button>
                         )}
                         <button
@@ -213,7 +219,7 @@ export function ScholarshipHubPanel({
                             }))
                           }
                         >
-                          {tipsOpen ? "Hide tactics" : "Cách săn"}
+                          {tipsOpen ? t("hub.hideTactics") : t("hub.showTactics")}
                         </button>
                         <a
                           href={
@@ -225,7 +231,7 @@ export function ScholarshipHubPanel({
                           rel="noopener noreferrer"
                           className="citation-link"
                         >
-                          Official ↗
+                          {t("hub.official")}
                         </a>
                       </div>
 
@@ -257,7 +263,7 @@ export function ScholarshipHubPanel({
                   className={`region-pill ${regionFilter === r ? "active" : ""}`}
                   onClick={() => setRegionFilter(r)}
                 >
-                  {r === "ALL" ? "All" : r}
+                  {r === "ALL" ? t("common.all") : r}
                 </button>
               ))}
             </div>
@@ -269,7 +275,7 @@ export function ScholarshipHubPanel({
                   checked={fullRideOnly}
                   onChange={(e) => setFullRideOnly(e.target.checked)}
                 />
-                <span>100% Tuition only</span>
+                <span>{t("hub.fullRide")}</span>
               </label>
               <label className="check-pill">
                 <input
@@ -277,17 +283,17 @@ export function ScholarshipHubPanel({
                   checked={strongOnly}
                   onChange={(e) => setStrongOnly(e.target.checked)}
                 />
-                <span>Strong matches only</span>
+                <span>{t("hub.strongOnly")}</span>
               </label>
               <label className="slot-select">
-                <span>Swap into:</span>
+                <span>{t("hub.swapInto")}</span>
                 <select
                   value={targetSlot}
                   onChange={(e) => setTargetSlot(Number(e.target.value))}
                 >
                   {options.map((opt, idx) => (
                     <option key={opt.id} value={idx}>
-                      Card #{idx + 1}: {opt.name}
+                      {t("hub.cardOption", { n: idx + 1, name: opt.name })}
                     </option>
                   ))}
                 </select>
@@ -298,23 +304,24 @@ export function ScholarshipHubPanel({
           <div className="finder-grid">
             {finderMatches.map((match) => {
               const s = match.scholarship;
-              const tierInfo = TIER_META[match.tier];
+              const tierCls = TIER_CLASS[match.tier];
+              const tierLabel = t(`tier.${match.tier}` as TKey);
               const primaryInst = institutions.find((i) => i.id === s.institutionIds[0]);
               const tipsOpen = Boolean(expandedTips[`finder-${s.id}`]);
 
               return (
                 <article key={s.id} className="schol-card">
                   <div className="schol-card-top">
-                    <span className={`tier-badge ${tierInfo.cls}`}>
-                      {tierInfo.label} · {match.readinessScore}%
+                    <span className={`tier-badge ${tierCls}`}>
+                      {tierLabel} · {match.readinessScore}%
                     </span>
                     <span className="schol-provider">
-                      {s.regions.map((r) => REGION_LABELS[r]).join(", ")} · {s.provider}
+                      {s.regions.map((r) => t(`region.${r}` as TKey)).join(", ")} · {s.provider}
                     </span>
                   </div>
                   <h4 className="schol-name">{s.name}</h4>
                   <p className="schol-coverage">{s.coverageSummary}</p>
-                  <div className="schol-deadline">Deadline: {s.deadlineWindow}</div>
+                  <div className="schol-deadline">{t("hub.deadline", { d: s.deadlineWindow })}</div>
                   {s.bondNote && <div className="schol-bond">⚠ {s.bondNote}</div>}
 
                   <div className="schol-actions">
@@ -324,7 +331,7 @@ export function ScholarshipHubPanel({
                         className="btn btn-apply-schol btn-sm"
                         onClick={() => onSwapAndApply(targetSlot, primaryInst, s)}
                       >
-                        Swap &amp; apply → Card #{targetSlot + 1}
+                        {t("hub.swapApply", { n: targetSlot + 1 })}
                       </button>
                     )}
                     <button
@@ -338,7 +345,7 @@ export function ScholarshipHubPanel({
                         }))
                       }
                     >
-                      {tipsOpen ? "Hide tactics" : "Cách săn"}
+                      {tipsOpen ? t("hub.hideTactics") : t("hub.showTactics")}
                     </button>
                     <a
                       href={s.officialUrl}
@@ -346,7 +353,7 @@ export function ScholarshipHubPanel({
                       rel="noopener noreferrer"
                       className="citation-link"
                     >
-                      Official ↗
+                      {t("hub.official")}
                     </a>
                   </div>
 
@@ -362,7 +369,7 @@ export function ScholarshipHubPanel({
             })}
             {finderMatches.length === 0 && (
               <p className="empty-state">
-                No scholarships match the current filter combination. Clear a filter or update your GPA/IELTS above.
+                {t("hub.empty")}
               </p>
             )}
           </div>
@@ -371,7 +378,7 @@ export function ScholarshipHubPanel({
 
       {tab === "roadmap" && (
         <div className="roadmap-grid">
-          {huntingPlaybook.map((stage, idx) => (
+          {localizedStages.map((stage, idx) => (
             <article key={stage.phase} className="roadmap-card">
               <div className="roadmap-step-num mono">0{idx + 1}</div>
               <div className="roadmap-timeframe">{stage.timeframe}</div>

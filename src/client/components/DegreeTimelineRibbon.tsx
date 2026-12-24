@@ -1,5 +1,6 @@
 import type { DisplayCurrency, SimulationResult } from "../../core/types";
 import { formatMoneyCompact } from "../format";
+import { useI18nTheme } from "../i18n";
 
 interface DegreeTimelineRibbonProps {
   results: SimulationResult[];
@@ -12,6 +13,7 @@ export function DegreeTimelineRibbon({
   expectedStartingSalary,
   currency,
 }: DegreeTimelineRibbonProps) {
+  const { t } = useI18nTheme();
   const formatShortUsd = (value: number) => formatMoneyCompact(value, currency);
   const maxStudyAndCoop = Math.max(
     8,
@@ -24,28 +26,26 @@ export function DegreeTimelineRibbon({
       <div className="panel-head-row">
         <div>
           <h2 id="timeline-heading" className="panel-title">
-            Degree Blueprint Timeline
+            {t("timeline.title")}
           </h2>
-          <p className="panel-subtitle">
-            Semester-by-semester view of scholarship coverage, paid co-ops, summer fast-tracks, extra retake terms, and salary timing.
-          </p>
+          <p className="panel-subtitle">{t("timeline.subtitle")}</p>
         </div>
 
-        <div className="ribbon-legend" aria-label="Timeline legend">
+        <div className="ribbon-legend" aria-label={t("timeline.legendAria")}>
           <span className="ribbon-legend-item">
-            <span className="ribbon-swatch swatch-merit" /> Merit active
+            <span className="ribbon-swatch swatch-merit" /> {t("legend.merit")}
           </span>
           <span className="ribbon-legend-item">
-            <span className="ribbon-swatch swatch-study" /> Standard term
+            <span className="ribbon-swatch swatch-study" /> {t("legend.study")}
           </span>
           <span className="ribbon-legend-item">
-            <span className="ribbon-swatch swatch-coop" /> Paid Co-op ($0 tuition)
+            <span className="ribbon-swatch swatch-coop" /> {t("legend.coop")}
           </span>
           <span className="ribbon-legend-item">
-            <span className="ribbon-swatch swatch-cliff" /> Scholarship cliff
+            <span className="ribbon-swatch swatch-cliff" /> {t("legend.cliff")}
           </span>
           <span className="ribbon-legend-item">
-            <span className="ribbon-swatch swatch-salary" /> Early salary unlocked
+            <span className="ribbon-swatch swatch-salary" /> {t("legend.salary")}
           </span>
         </div>
       </div>
@@ -62,13 +62,16 @@ export function DegreeTimelineRibbon({
               <div className="ribbon-meta">
                 <div className="ribbon-name">{res.optionName}</div>
                 <div className="ribbon-stats mono">
-                  {res.calendarYearsToGraduate.toFixed(1)} yrs · {res.studySemestersCount} study
-                  {res.coopSemestersCount > 0 ? ` + ${res.coopSemestersCount} co-op` : ""}
-                  {summerCount > 0 ? ` · ${summerCount} summer` : ""}
+                  {t("timeline.stats", {
+                    yrs: res.calendarYearsToGraduate.toFixed(1),
+                    study: res.studySemestersCount,
+                  })}
+                  {res.coopSemestersCount > 0 ? t("timeline.coopSuffix", { n: res.coopSemestersCount }) : ""}
+                  {summerCount > 0 ? t("timeline.summerSuffix", { n: summerCount }) : ""}
                 </div>
               </div>
 
-              <div className="ribbon-track" role="list" aria-label={`${res.optionName} semesters`}>
+              <div className="ribbon-track" role="list" aria-label={t("timeline.semAria", { name: res.optionName })}>
                 {regularBlocks.map((sem) => {
                   const isCliff = sem.scholarshipExpiredCliff;
                   const isCoop = sem.kind === "coop";
@@ -81,8 +84,15 @@ export function DegreeTimelineRibbon({
                         : "ribbon-block block-study";
 
                   const title = isCoop
-                    ? `Term ${sem.index} (Co-op): $0 tuition, +${formatShortUsd(sem.coopEarnings)} net earnings`
-                    : `Term ${sem.index} (${sem.term} Y${sem.academicYear}): ${sem.creditsTaken} cr · Tuition ${formatShortUsd(sem.tuition)} · Aid ${formatShortUsd(sem.meritScholarship + sem.needGrant + sem.oneTimeGrant)}${isCliff ? " · SCHOLARSHIP EXPIRED" : ""}`;
+                    ? t("timeline.coopTitle", { n: sem.index, earn: formatShortUsd(sem.coopEarnings) })
+                    : t("timeline.termTitle", {
+                        n: sem.index,
+                        term: sem.term,
+                        year: sem.academicYear,
+                        credits: sem.creditsTaken,
+                        tuition: formatShortUsd(sem.tuition),
+                        aid: formatShortUsd(sem.meritScholarship + sem.needGrant + sem.oneTimeGrant),
+                      }) + (isCliff ? t("timeline.expired") : "");
 
                   return (
                     <div
@@ -92,7 +102,7 @@ export function DegreeTimelineRibbon({
                       title={title}
                     >
                       <span className="block-term mono">
-                        {isCoop ? "CO-OP" : `S${sem.index}`}
+                        {isCoop ? t("timeline.coopShort") : `S${sem.index}`}
                       </span>
                       <span className="block-sub">
                         {isCoop ? `$0` : `${sem.creditsTaken}c`}
@@ -106,9 +116,9 @@ export function DegreeTimelineRibbon({
                     key={`early-${idx}`}
                     role="listitem"
                     className="ribbon-block block-salary"
-                    title={`Graduated early! Earns ~+${formatShortUsd(salaryHalfYear)} in this half-year`}
+                    title={t("timeline.earlyTitle", { amount: formatShortUsd(salaryHalfYear) })}
                   >
-                    <span className="block-term mono">EARN</span>
+                    <span className="block-term mono">{t("timeline.earn")}</span>
                     <span className="block-sub">+{formatShortUsd(salaryHalfYear)}</span>
                   </div>
                 ))}
@@ -126,11 +136,11 @@ export function DegreeTimelineRibbon({
 
               <div className="ribbon-impact mono">
                 {salaryImpact > 0 ? (
-                  <span className="impact-gain">+{formatShortUsd(salaryImpact)} early</span>
+                  <span className="impact-gain">{t("timeline.early", { amount: formatShortUsd(salaryImpact) })}</span>
                 ) : salaryImpact < 0 ? (
-                  <span className="impact-loss">{formatShortUsd(salaryImpact)} delay</span>
+                  <span className="impact-loss">{t("timeline.delay", { amount: formatShortUsd(salaryImpact) })}</span>
                 ) : (
-                  <span className="impact-flat">On-time (4.0y)</span>
+                  <span className="impact-flat">{t("timeline.onTime")}</span>
                 )}
               </div>
             </div>

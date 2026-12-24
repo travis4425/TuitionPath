@@ -1,5 +1,6 @@
 import type { AidItem, DisplayCurrency, OptimizationResult, SimulationResult } from "../../core/types";
 import { formatMoney } from "../format";
+import { useI18nTheme } from "../i18n";
 
 interface KnapsackPanelProps {
   items: AidItem[];
@@ -15,13 +16,6 @@ interface KnapsackPanelProps {
   onTargetOptionChange: (optionId: string) => void;
   onMaxHoursChange: (hours: number) => void;
 }
-
-const CATEGORY_LABELS: Record<AidItem["category"], string> = {
-  scholarship: "Scholarship",
-  grant: "Grant",
-  work_study: "Work-Study",
-  assistantship: "Assistantship",
-};
 
 const CATEGORY_BADGE_CLASS: Record<AidItem["category"], string> = {
   scholarship: "badge-cobalt",
@@ -44,6 +38,7 @@ export function KnapsackPanel({
   onTargetOptionChange,
   onMaxHoursChange,
 }: KnapsackPanelProps) {
+  const { t } = useI18nTheme();
   const formatUsd = (amount: number) => formatMoney(amount, currency);
   const selectedIds = new Set(optimization?.selectedItems.map((item) => item.id) ?? []);
   const coveredPct = Math.min(100, Math.max(0, optimization?.gapCoveredPercent ?? 0));
@@ -56,18 +51,18 @@ export function KnapsackPanel({
   });
 
   return (
-    <section className="panel" aria-label="Aid and work knapsack optimizer">
+    <section className="panel" aria-label={t("knap.aria")}>
       <div className="panel-header">
         <div>
-          <h2 className="panel-title">Aid &amp; Work Knapsack Optimizer</h2>
+          <h2 className="panel-title">{t("knap.title")}</h2>
           <p className="panel-subtitle">
-            0/1 dynamic programming picks the highest-value mix of grants, scholarships, and work within your weekly hour cap
+            {t("knap.subtitle")}
           </p>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <label htmlFor="optimizer-target" style={{ fontSize: "0.78rem", fontWeight: 600, color: "#475569" }}>
-            Target Gap:
+          <label htmlFor="optimizer-target" className="knapsack-target-label">
+            {t("knap.targetGap")}
           </label>
           <select
             id="optimizer-target"
@@ -77,14 +72,14 @@ export function KnapsackPanel({
           >
             {results.map((r) => (
               <option key={r.optionId} value={r.optionId}>
-                {r.optionName} ({formatUsd(Math.round(r.totalDebtAtGraduation / 4))}/yr)
+                {r.optionName} ({t("unit.perYear", { v: formatUsd(Math.round(r.totalDebtAtGraduation / Math.max(1, r.calendarYearsToGraduate))) })})
               </option>
             ))}
           </select>
           {loading && (
             <span className="loading-pill" aria-live="polite">
               <span className="spinner-dot" />
-              Optimizing…
+              {t("knap.optimizing")}
             </span>
           )}
         </div>
@@ -98,9 +93,9 @@ export function KnapsackPanel({
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={onDismissError}
-              aria-label="Dismiss optimizer error"
+              aria-label={t("knap.dismissAria")}
             >
-              Dismiss
+              {t("knap.dismiss")}
             </button>
           )}
         </div>
@@ -109,8 +104,8 @@ export function KnapsackPanel({
       <div className="knapsack-top-grid">
         <div className="knapsack-control-box">
           <div className="slider-label-row">
-            <label htmlFor="slider-max-hours">Max Weekly Work Hours</label>
-            <span className="slider-readout tabular is-override">{maxWeeklyHours} hrs/wk</span>
+            <label htmlFor="slider-max-hours">{t("knap.maxHours")}</label>
+            <span className="slider-readout tabular is-override">{t("unit.hrsWk", { n: maxWeeklyHours })}</span>
           </div>
           <input
             id="slider-max-hours"
@@ -122,31 +117,31 @@ export function KnapsackPanel({
             onChange={(e) => onMaxHoursChange(Number(e.target.value))}
           />
           <div className="slider-scale tabular">
-            <span>0 hrs (Aid only)</span>
-            <span>15 hrs</span>
-            <span>30 hrs</span>
+            <span>{t("knap.aidOnly")}</span>
+            <span>{t("unit.hrs", { n: 15 })}</span>
+            <span>{t("unit.hrs", { n: 30 })}</span>
           </div>
         </div>
 
         <div className="knapsack-stats">
           <div className="stat-box accent-emerald">
-            <span className="stat-label">Gap Covered</span>
+            <span className="stat-label">{t("knap.gapCovered")}</span>
             <span className="stat-value tabular">{coveredPct.toFixed(1)}%</span>
           </div>
           <div className="stat-box">
-            <span className="stat-label">Selected Annual Aid</span>
+            <span className="stat-label">{t("knap.selectedAid")}</span>
             <span className="stat-value tabular">
               {formatUsd(optimization?.totalAnnualValueUsd ?? 0)}
             </span>
           </div>
           <div className="stat-box">
-            <span className="stat-label">Hours Used / Cap</span>
+            <span className="stat-label">{t("knap.hoursUsed")}</span>
             <span className="stat-value tabular">
-              {optimization?.totalWeeklyHours ?? 0} / {maxWeeklyHours} hrs
+              {t("knap.hoursOf", { used: optimization?.totalWeeklyHours ?? 0, cap: maxWeeklyHours })}
             </span>
           </div>
           <div className="stat-box">
-            <span className="stat-label">Remaining Annual Gap</span>
+            <span className="stat-label">{t("knap.remaining")}</span>
             <span className="stat-value tabular">
               {formatUsd(optimization?.remainingGapUsd ?? targetGapUsd)}
             </span>
@@ -157,10 +152,10 @@ export function KnapsackPanel({
       <div className="progress-wrap">
         <div className="progress-meta tabular">
           <span>
-            Annual Gap Target: <strong>{formatUsd(targetGapUsd)}/yr</strong>
+            {t("knap.gapTarget")} <strong>{t("unit.perYear", { v: formatUsd(targetGapUsd) })}</strong>
           </span>
           <span>
-            {formatUsd(optimization?.totalAnnualValueUsd ?? 0)} covered ({coveredPct.toFixed(1)}%)
+            {t("knap.covered", { v: formatUsd(optimization?.totalAnnualValueUsd ?? 0), pct: coveredPct.toFixed(1) })}
           </span>
         </div>
         <div
@@ -169,7 +164,7 @@ export function KnapsackPanel({
           aria-valuenow={Math.round(coveredPct)}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Annual funding gap covered by optimizer"
+          aria-label={t("knap.progressAria")}
         >
           <div className="progress-fill" style={{ width: `${coveredPct}%` }} />
         </div>
@@ -190,22 +185,22 @@ export function KnapsackPanel({
                 <div className="aid-item-title-row">
                   <span className="aid-item-name">{item.name}</span>
                   <span className={`badge ${CATEGORY_BADGE_CLASS[item.category]}`}>
-                    {CATEGORY_LABELS[item.category]}
+                    {t(`aidcat.${item.category}`)}
                   </span>
                   <span className={`badge ${isSelected ? "badge-emerald" : "badge-slate"}`}>
-                    {isSelected ? "Selected" : "Skipped"}
+                    {isSelected ? t("knap.selected") : t("knap.skipped")}
                   </span>
                 </div>
                 {item.notes && <span className="aid-item-notes">{item.notes}</span>}
               </div>
 
               <div className="aid-item-figures tabular">
-                <span className="aid-value">{formatUsd(item.annualValueUsd)}/yr</span>
+                <span className="aid-value">{t("unit.perYear", { v: formatUsd(item.annualValueUsd) })}</span>
                 <span className="aid-hours">
-                  {item.weeklyHours === 0 ? "0 hrs/wk" : `${item.weeklyHours} hrs/wk`}
+                  {t("unit.hrsWk", { n: item.weeklyHours })}
                 </span>
                 {hourlyEq !== null && (
-                  <span className="aid-efficiency">~${hourlyEq}/hr eq.</span>
+                  <span className="aid-efficiency">{t("knap.hourlyEq", { n: hourlyEq })}</span>
                 )}
               </div>
             </div>

@@ -1,0 +1,154 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  HUNTING_STAGES_I18N,
+  LOCALES,
+  PRESET_COPY_I18N,
+  TRANSLATIONS,
+  isLocale,
+  isThemeMode,
+  translate,
+  type TKey,
+} from "../src/client/i18n-dict";
+import { STUDENT_PRESETS } from "../src/core/presets";
+import { SCHOLARSHIP_HUNTING_PLAYBOOK } from "../src/core/scholarships";
+import { REGION_LABELS, type AlertCode } from "../src/core/types";
+
+const ALERT_CODES: AlertCode[] = [
+  "ANNUAL_LOAN_SPIKE",
+  "HIGH_DEBT_TO_INCOME",
+  "SCHOLARSHIP_LOSS",
+  "SCHOLARSHIP_EXPIRED_EXTRA_TERM",
+  "GPA_RETENTION_RISK",
+  "FRONTLOADED_AID_DROP",
+  "OVERLOAD_SURCHARGE",
+];
+
+function placeholders(text: string): string[] {
+  return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+}
+
+describe("i18n dictionary", () => {
+  const enKeys = Object.keys(TRANSLATIONS.en).sort();
+
+  it("exposes exactly en, fr and vi", () => {
+    assert.deepEqual([...LOCALES], ["en", "fr", "vi"]);
+    assert.deepEqual(Object.keys(TRANSLATIONS).sort(), ["en", "fr", "vi"]);
+  });
+
+  it("has identical key structure across every locale", () => {
+    for (const locale of LOCALES) {
+      assert.deepEqual(Object.keys(TRANSLATIONS[locale]).sort(), enKeys, `key mismatch in ${locale}`);
+    }
+  });
+
+  it("has a non-empty string for every key in every locale", () => {
+    for (const locale of LOCALES) {
+      for (const key of enKeys) {
+        const value = TRANSLATIONS[locale][key as TKey];
+        assert.equal(typeof value, "string", `${locale}.${key} is not a string`);
+        assert.ok(value.trim().length > 0, `${locale}.${key} is empty`);
+      }
+    }
+  });
+
+  it("keeps the same {placeholders} in every locale", () => {
+    for (const key of enKeys) {
+      const expected = placeholders(TRANSLATIONS.en[key as TKey]);
+      for (const locale of LOCALES) {
+        assert.deepEqual(
+          placeholders(TRANSLATIONS[locale][key as TKey]),
+          expected,
+          `placeholder mismatch in ${locale}.${key}`,
+        );
+      }
+    }
+  });
+
+  it("actually translates FR and VI (not copies of EN) for core UI labels", () => {
+    const coreKeys: TKey[] = ["action.savePlan", "scenarios.heading", "hub.title", "whatif.title", "kpi.lowestDebt"];
+    for (const key of coreKeys) {
+      assert.notEqual(TRANSLATIONS.fr[key], TRANSLATIONS.en[key], `fr.${key} untranslated`);
+      assert.notEqual(TRANSLATIONS.vi[key], TRANSLATIONS.en[key], `vi.${key} untranslated`);
+    }
+  });
+
+  it("covers all 8 region codes", () => {
+    const regions = Object.keys(REGION_LABELS);
+    assert.equal(regions.length, 8);
+    for (const locale of LOCALES) {
+      for (const region of regions) {
+        const key = `region.${region}` as TKey;
+        assert.ok(TRANSLATIONS[locale][key], `${locale} missing ${key}`);
+      }
+    }
+  });
+
+  it("covers all 7 alert codes", () => {
+    assert.equal(ALERT_CODES.length, 7);
+    for (const locale of LOCALES) {
+      for (const code of ALERT_CODES) {
+        const key = `alert.${code}` as TKey;
+        assert.ok(TRANSLATIONS[locale][key], `${locale} missing ${key}`);
+      }
+    }
+  });
+
+  it("interpolates variables and leaves unknown placeholders intact", () => {
+    assert.equal(translate("en", "unit.yrs", { n: "3.5" }), "3.5 yrs");
+    assert.equal(translate("fr", "unit.yrs", { n: "3.5" }), "3.5 ans");
+    assert.equal(translate("vi", "unit.yrs", { n: "3.5" }), "3.5 năm");
+    assert.equal(translate("en", "unit.yrs"), "{n} yrs");
+  });
+
+  it("validates locale and theme values from storage", () => {
+    assert.ok(isLocale("fr"));
+    assert.ok(!isLocale("de"));
+    assert.ok(!isLocale(null));
+    assert.ok(isThemeMode("dark"));
+    assert.ok(!isThemeMode("sepia"));
+  });
+});
+
+describe("i18n preset copy", () => {
+  it("covers all 5 presets in every locale with non-empty label and tagline", () => {
+    assert.equal(STUDENT_PRESETS.length, 5);
+    for (const locale of LOCALES) {
+      for (const preset of STUDENT_PRESETS) {
+        const copy = PRESET_COPY_I18N[locale][preset.id];
+        assert.ok(copy, `${locale} missing preset ${preset.id}`);
+        assert.ok(copy.label.trim().length > 0);
+        assert.ok(copy.tagline.trim().length > 0);
+      }
+      assert.equal(Object.keys(PRESET_COPY_I18N[locale]).length, STUDENT_PRESETS.length);
+    }
+  });
+});
+
+describe("i18n hunting stages", () => {
+  it("has 5 stages per locale aligned with the core playbook", () => {
+    assert.equal(SCHOLARSHIP_HUNTING_PLAYBOOK.length, 5);
+    for (const locale of LOCALES) {
+      const stages = HUNTING_STAGES_I18N[locale];
+      assert.equal(stages.length, 5, `${locale} stage count`);
+      stages.forEach((stage, idx) => {
+        assert.ok(stage.phase.trim() && stage.timeframe.trim() && stage.goal.trim());
+        assert.equal(
+          stage.checklist.length,
+          SCHOLARSHIP_HUNTING_PLAYBOOK[idx].checklist.length,
+          `${locale} stage ${idx + 1} checklist length`,
+        );
+        for (const item of stage.checklist) assert.ok(item.trim().length > 0);
+      });
+    }
+  });
+
+  it("keeps the English stages identical to the core playbook", () => {
+    HUNTING_STAGES_I18N.en.forEach((stage, idx) => {
+      const core = SCHOLARSHIP_HUNTING_PLAYBOOK[idx];
+      assert.equal(stage.phase, core.phase);
+      assert.equal(stage.goal, core.goal);
+      assert.deepEqual(stage.checklist, core.checklist);
+    });
+  });
+});

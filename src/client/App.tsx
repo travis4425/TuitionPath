@@ -7,7 +7,6 @@ import {
 import {
   REGION_LABELS,
   type AidItem,
-  type AlertCode,
   type CollegeOption,
   type ComparisonSummary,
   type DisplayCurrency,
@@ -31,6 +30,13 @@ import { ProfileEditorBar } from "./components/ProfileEditorBar";
 import { ScholarshipHubPanel } from "./components/ScholarshipHubPanel";
 import { WhatIfPanel } from "./components/WhatIfPanel";
 import { formatMoney } from "./format";
+import {
+  LOCALE_LABELS,
+  LOCALES,
+  PRESET_COPY_I18N,
+  useI18nTheme,
+  type TKey,
+} from "./i18n";
 
 const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#be123c"];
 const DEFAULT_MAX_WEEKLY_HOURS = 16;
@@ -39,16 +45,6 @@ const MIN_INFLATION_INPUT = 0;
 const MAX_INFLATION_INPUT = 20;
 const VN_CITIES = ["ALL", "Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ"] as const;
 const ALL_REGIONS: Array<"ALL" | RegionCode> = ["ALL", "VN", "US", "SG", "KR", "JP", "AU", "CA", "DE"];
-
-const ALERT_LABELS: Record<AlertCode, string> = {
-  ANNUAL_LOAN_SPIKE: "Annual loan spike",
-  HIGH_DEBT_TO_INCOME: "High debt-to-income",
-  SCHOLARSHIP_LOSS: "Scholarship loss",
-  SCHOLARSHIP_EXPIRED_EXTRA_TERM: "Aid expired (Sem 9+)",
-  GPA_RETENTION_RISK: "GPA renewal risk",
-  FRONTLOADED_AID_DROP: "Year-1 bait grant",
-  OVERLOAD_SURCHARGE: "Overload / summer fee",
-};
 
 const DEFAULT_HUNTER: StudentHunterProfile = {
   gpaScale4: 3.6,
@@ -115,6 +111,7 @@ function institutionToSwapPatch(
 }
 
 export function App() {
+  const { locale, setLocale, theme, toggleTheme, t } = useI18nTheme();
   const [currency, setCurrency] = useState<DisplayCurrency>("USD");
   const [presets, setPresets] = useState<StudentPreset[]>([]);
   const [institutions, setInstitutions] = useState<InstitutionBenchmark[]>([]);
@@ -187,10 +184,11 @@ export function App() {
       return (
         inst.name.toLowerCase().includes(q) ||
         inst.cityOrProvince.toLowerCase().includes(q) ||
-        REGION_LABELS[inst.region].toLowerCase().includes(q)
+        REGION_LABELS[inst.region].toLowerCase().includes(q) ||
+        t(`region.${inst.region}` as TKey).toLowerCase().includes(q)
       );
     });
-  }, [institutions, inlineRegion, inlineVnCity, inlineQuery]);
+  }, [institutions, inlineRegion, inlineVnCity, inlineQuery, t]);
 
   const filteredSwapInstitutions = useMemo(() => {
     const q = swapQuery.trim().toLowerCase();
@@ -203,10 +201,11 @@ export function App() {
       return (
         inst.name.toLowerCase().includes(q) ||
         inst.cityOrProvince.toLowerCase().includes(q) ||
-        REGION_LABELS[inst.region].toLowerCase().includes(q)
+        REGION_LABELS[inst.region].toLowerCase().includes(q) ||
+        t(`region.${inst.region}` as TKey).toLowerCase().includes(q)
       );
     });
-  }, [institutions, swapRegionFilter, swapVnCityFilter, swapQuery]);
+  }, [institutions, swapRegionFilter, swapVnCityFilter, swapQuery, t]);
 
   const colorByOptionId = useMemo(() => {
     const map: Record<string, string> = {};
@@ -467,10 +466,10 @@ export function App() {
     const max = isInflation ? MAX_INFLATION_INPUT : isPercent ? 100 : MAX_DOLLAR_INPUT;
     const { value, clamped } = clampNumber(rawValue, min, max);
     const label = isInflation
-      ? `Inflation adjusted to ${min}–${max}%.`
+      ? t("clamp.inflation", { min, max })
       : isPercent
-        ? `Waiver adjusted to 0–100%.`
-        : `Amount adjusted to $0–$${max.toLocaleString("en-US")}.`;
+        ? t("clamp.waiver")
+        : t("clamp.amount", { max: max.toLocaleString("en-US") });
 
     setEditorNotices((prev) => {
       if (clamped) return { ...prev, [optionId]: label };
@@ -493,21 +492,21 @@ export function App() {
     );
     setSwapSlotIndex(null);
     setSwapQuery("");
-    showNotice(`Swapped Card #${swapSlotIndex + 1} to ${inst.name}.`);
+    showNotice(t("notice.swapped", { n: swapSlotIndex + 1, name: inst.name }));
   };
 
   const handleApplyScholarship = (optionId: string, scholarship: InstitutionScholarship) => {
     setOptions((prev) =>
       prev.map((opt) => (opt.id === optionId ? applyScholarshipToOption(opt, scholarship) : opt)),
     );
-    showNotice(`Applied "${scholarship.name}".`);
+    showNotice(t("notice.applied", { name: scholarship.name }));
   };
 
   const handleClearScholarship = (optionId: string) => {
     setOptions((prev) =>
       prev.map((opt) => (opt.id === optionId ? clearScholarshipFromOption(opt) : opt)),
     );
-    showNotice("Cleared scholarship — showing sticker price.");
+    showNotice(t("notice.cleared"));
   };
 
   const handleSwapAndApply = (
@@ -522,7 +521,13 @@ export function App() {
           : opt,
       ),
     );
-    showNotice(`Loaded ${institution.shortName} with "${scholarship.name}" into Card #${slotIndex + 1}.`);
+    showNotice(
+      t("notice.loadedWith", {
+        school: institution.shortName,
+        schol: scholarship.name,
+        n: slotIndex + 1,
+      }),
+    );
     window.scrollTo({ top: 320, behavior: "smooth" });
   };
 
@@ -537,7 +542,7 @@ export function App() {
     if (!profile || options.length === 0) return;
     const trimmed = planTitle.trim();
     if (!trimmed) {
-      setActionError("Enter a short title before saving this plan.");
+      setActionError(t("error.titleRequired"));
       return;
     }
     setSavingPlan(true);
@@ -550,14 +555,14 @@ export function App() {
       });
       const data = (await res.json()) as { plan?: SavedPlan; error?: string };
       if (!res.ok || !data.plan) {
-        throw new Error(data.error ?? "Failed to save plan.");
+        throw new Error(data.error ?? t("error.save"));
       }
       setSavedPlans((prev) => [data.plan!, ...prev]);
       setPlanTitle("");
       setShowSaveForm(false);
-      showNotice(`Saved "${data.plan.title}".`);
+      showNotice(t("notice.saved", { title: data.plan.title }));
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not save plan.");
+      setActionError(err instanceof Error ? err.message : t("error.save"));
     } finally {
       setSavingPlan(false);
     }
@@ -571,12 +576,12 @@ export function App() {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error ?? "Failed to delete plan.");
+        throw new Error(data.error ?? t("error.delete"));
       }
       setSavedPlans((prev) => prev.filter((p) => p.id !== plan.id));
-      showNotice(`Deleted "${plan.title}".`);
+      showNotice(t("notice.deleted", { title: plan.title }));
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not delete plan.");
+      setActionError(err instanceof Error ? err.message : t("error.delete"));
     }
   };
 
@@ -604,7 +609,7 @@ export function App() {
     if (matchedPreset) {
       setAidCatalog(structuredClone(matchedPreset.aidCatalog));
     }
-    showNotice(`Loaded "${plan.title}".`);
+    showNotice(t("notice.loaded", { title: plan.title }));
   };
 
   return (
@@ -628,82 +633,128 @@ export function App() {
               <div>
                 <h1 className="brand-title">TuitionPath</h1>
                 <p className="brand-subtitle">
-                  28 verified universities across 5 Vietnamese cities &amp; 7 countries — scholarships, credits, co-ops, and 10-year ROI
+                  {t("brand.subtitle", { schools: institutions.length || 28 })}
                 </p>
               </div>
             </div>
 
-            <div className="hero-actions">
-              <div className="currency-toggle" role="group" aria-label="Display currency">
+            <div className="hero-controls">
+              <div className="hero-actions">
+                <div className="currency-toggle" role="group" aria-label={t("header.currencyAria")}>
+                  <button
+                    type="button"
+                    aria-pressed={currency === "USD"}
+                    className={`curr-btn ${currency === "USD" ? "active" : ""}`}
+                    onClick={() => setCurrency("USD")}
+                  >
+                    USD $
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={currency === "VND"}
+                    className={`curr-btn ${currency === "VND" ? "active" : ""}`}
+                    onClick={() => setCurrency("VND")}
+                  >
+                    VND ₫
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  aria-pressed={currency === "USD"}
-                  className={`curr-btn ${currency === "USD" ? "active" : ""}`}
-                  onClick={() => setCurrency("USD")}
+                  className="btn btn-hero-primary"
+                  onClick={() => {
+                    setActionError(null);
+                    setShowSaveForm((open) => !open);
+                  }}
                 >
-                  USD $
+                  {t("action.savePlan")}
                 </button>
                 <button
                   type="button"
-                  aria-pressed={currency === "VND"}
-                  className={`curr-btn ${currency === "VND" ? "active" : ""}`}
-                  onClick={() => setCurrency("VND")}
+                  className="btn btn-hero-ghost"
+                  disabled={!markdownExport}
+                  onClick={() => {
+                    triggerDownload(
+                      "tuitionpath-comparison.md",
+                      markdownExport,
+                      "text/markdown;charset=utf-8",
+                    );
+                    showNotice(t("notice.downloaded", { file: "tuitionpath-comparison.md" }));
+                  }}
                 >
-                  VND ₫
+                  {t("action.markdown")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-hero-ghost"
+                  disabled={!csvExport}
+                  onClick={() => {
+                    triggerDownload(
+                      "tuitionpath-comparison.csv",
+                      csvExport,
+                      "text/csv;charset=utf-8",
+                    );
+                    showNotice(t("notice.downloaded", { file: "tuitionpath-comparison.csv" }));
+                  }}
+                >
+                  {t("action.csv")}
                 </button>
               </div>
 
-              <button
-                type="button"
-                className="btn btn-hero-primary"
-                onClick={() => {
-                  setActionError(null);
-                  setShowSaveForm((open) => !open);
-                }}
-              >
-                Save plan
-              </button>
-              <button
-                type="button"
-                className="btn btn-hero-ghost"
-                disabled={!markdownExport}
-                onClick={() => {
-                  triggerDownload(
-                    "tuitionpath-comparison.md",
-                    markdownExport,
-                    "text/markdown;charset=utf-8",
-                  );
-                  showNotice("Downloaded tuitionpath-comparison.md");
-                }}
-              >
-                Markdown
-              </button>
-              <button
-                type="button"
-                className="btn btn-hero-ghost"
-                disabled={!csvExport}
-                onClick={() => {
-                  triggerDownload(
-                    "tuitionpath-comparison.csv",
-                    csvExport,
-                    "text/csv;charset=utf-8",
-                  );
-                  showNotice("Downloaded tuitionpath-comparison.csv");
-                }}
-              >
-                CSV
-              </button>
+              <div className="hero-far-right">
+                <div className="lang-toggle" role="group" aria-label={t("header.languageAria")}>
+                  {LOCALES.map((loc) => (
+                    <button
+                      key={loc}
+                      type="button"
+                      aria-pressed={locale === loc}
+                      title={LOCALE_LABELS[loc].name}
+                      className={`lang-btn ${locale === loc ? "active" : ""}`}
+                      onClick={() => setLocale(loc)}
+                    >
+                      {LOCALE_LABELS[loc].short}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="theme-toggle-btn"
+                  aria-pressed={theme === "dark"}
+                  aria-label={theme === "dark" ? t("header.themeToLight") : t("header.themeToDark")}
+                  title={theme === "dark" ? t("header.themeToLight") : t("header.themeToDark")}
+                  onClick={toggleTheme}
+                >
+                  {theme === "dark" ? (
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                  )}
+                  <span className="theme-toggle-label">
+                    {theme === "dark" ? t("theme.light") : t("theme.dark")}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
 
           <div className="hero-meta-row">
-            <span className="hero-badge">Cosmo Hacks 2026 — College/University</span>
+            <span className="hero-badge">{t("badge.event")}</span>
             <span className="hero-badge badge-gold">
-              {institutions.length} verified universities · {scholarships.length} scholarships &amp; hunting tactics
+              {t("badge.counts", { schools: institutions.length, scholarships: scholarships.length })}
             </span>
             {profile && (
               <span className="hero-profile-note mono">
-                {profile.name} · {profile.major} · {money(profile.expectedStartingSalary)}/yr est. salary
+                {t("hero.profileNote", {
+                  name: profile.name,
+                  major: profile.major,
+                  salary: money(profile.expectedStartingSalary),
+                })}
               </span>
             )}
           </div>
@@ -711,44 +762,45 @@ export function App() {
           {showSaveForm && (
             <form className="save-inline-bar" onSubmit={handleSavePlan}>
               <label htmlFor="save-plan-title" className="save-inline-label">
-                Plan snapshot name
+                {t("save.label")}
               </label>
               <input
                 id="save-plan-title"
                 type="text"
                 maxLength={120}
-                placeholder="e.g., HUST vs DUT vs HCMUT 2026"
+                placeholder={t("save.placeholder")}
                 value={planTitle}
                 onChange={(e) => setPlanTitle(e.target.value)}
                 autoFocus
               />
               <button type="submit" className="btn btn-hero-primary" disabled={savingPlan}>
-                {savingPlan ? "Saving..." : "Confirm save"}
+                {savingPlan ? t("save.saving") : t("save.confirm")}
               </button>
               <button
                 type="button"
                 className="btn btn-hero-ghost"
                 onClick={() => setShowSaveForm(false)}
               >
-                Cancel
+                {t("common.cancel")}
               </button>
             </form>
           )}
 
           {summary && (
-            <div className="hero-kpi-strip" aria-label="Executive recommendation summary">
+            <div className="hero-kpi-strip" aria-label={t("kpi.aria")}>
               <div className="hero-kpi">
-                <div className="hero-kpi-label">Lowest graduation debt</div>
+                <div className="hero-kpi-label">{t("kpi.lowestDebt")}</div>
                 <div className="hero-kpi-value mono kpi-emerald">
                   {money(lowestDebtResult?.totalDebtAtGraduation ?? 0)}
                 </div>
                 <div className="hero-kpi-sub">
-                  {lowestDebtResult?.optionName} · {money(lowestDebtResult?.monthlyLoanPayment ?? 0)}/mo
+                  {lowestDebtResult?.optionName} ·{" "}
+                  {t("unit.perMonth", { v: money(lowestDebtResult?.monthlyLoanPayment ?? 0) })}
                 </div>
               </div>
 
               <div className="hero-kpi">
-                <div className="hero-kpi-label">Best true economic cost</div>
+                <div className="hero-kpi-label">{t("kpi.bestEcon")}</div>
                 <div className="hero-kpi-value mono">
                   {money(bestEconomicResult?.trueNetEconomicCostUsd ?? 0)}
                 </div>
@@ -758,25 +810,25 @@ export function App() {
               </div>
 
               <div className="hero-kpi">
-                <div className="hero-kpi-label">Fastest graduation</div>
+                <div className="hero-kpi-label">{t("kpi.fastest")}</div>
                 <div className="hero-kpi-value mono kpi-gold">
-                  {(fastestGradResult?.calendarYearsToGraduate ?? 4).toFixed(1)} yrs
+                  {t("unit.yrs", { n: (fastestGradResult?.calendarYearsToGraduate ?? 4).toFixed(1) })}
                 </div>
                 <div className="hero-kpi-sub">
-                  {fastestGradResult?.studySemestersCount} study terms
+                  {t("kpi.studyTerms", { n: fastestGradResult?.studySemestersCount ?? 8 })}
                   {fastestGradResult && fastestGradResult.coopSemestersCount > 0
-                    ? ` + ${fastestGradResult.coopSemestersCount} co-op`
+                    ? t("kpi.coopSuffix", { n: fastestGradResult.coopSemestersCount })
                     : ""}
                 </div>
               </div>
 
               <div className="hero-kpi">
-                <div className="hero-kpi-label">Max debt savings</div>
+                <div className="hero-kpi-label">{t("kpi.maxSavings")}</div>
                 <div className="hero-kpi-value mono">
                   {money(summary.maxDebtSavingsUsd)}
                 </div>
                 <div className="hero-kpi-sub">
-                  Best vs highest-debt pathway
+                  {t("kpi.maxSavingsSub")}
                 </div>
               </div>
             </div>
@@ -795,7 +847,7 @@ export function App() {
                 setActionError(null);
                 setSimError(null);
               }}
-              aria-label="Dismiss error"
+              aria-label={t("error.dismiss")}
             >
               ×
             </button>
@@ -824,10 +876,10 @@ export function App() {
           <div className="preset-bar-header">
             <h2 id="presets-heading" className="section-heading">
               {explorerMode === "combos"
-                ? `Pre-built 3-school combos (${presets.length} mẫu)`
-                : `Browse all ${institutions.length} verified universities`}
+                ? t("explorer.combosHeading", { n: presets.length })
+                : t("explorer.directoryHeading", { n: institutions.length })}
             </h2>
-            <div className="explorer-mode-tabs" role="tablist" aria-label="Choose explorer view">
+            <div className="explorer-mode-tabs" role="tablist" aria-label={t("explorer.tabsAria")}>
               <button
                 type="button"
                 role="tab"
@@ -835,7 +887,7 @@ export function App() {
                 className={`hub-tab ${explorerMode === "combos" ? "active" : ""}`}
                 onClick={() => setExplorerMode("combos")}
               >
-                {presets.length} Bộ mẫu
+                {t("explorer.tabCombos", { n: presets.length })}
               </button>
               <button
                 type="button"
@@ -844,14 +896,14 @@ export function App() {
                 className={`hub-tab ${explorerMode === "directory" ? "active" : ""}`}
                 onClick={() => setExplorerMode("directory")}
               >
-                All {institutions.length} Schools (5 VN cities &amp; 7 countries)
+                {t("explorer.tabDirectory", { n: institutions.length })}
               </button>
             </div>
           </div>
 
           {explorerMode === "combos" ? (
             <>
-              <div className="region-pills explorer-subfilter" role="group" aria-label="Filter combos by scope">
+              <div className="region-pills explorer-subfilter" role="group" aria-label={t("explorer.scopeAria")}>
                 {(["ALL", "VN", "GLOBAL"] as const).map((r) => (
                   <button
                     key={r}
@@ -861,10 +913,10 @@ export function App() {
                     onClick={() => setPresetRegionFilter(r)}
                   >
                     {r === "ALL"
-                      ? `All ${presets.length} combos`
+                      ? t("explorer.allCombos", { n: presets.length })
                       : r === "VN"
-                        ? `Việt Nam (${presets.filter((p) => p.region === "VN").length})`
-                        : `Global (${presets.filter((p) => p.region !== "VN").length})`}
+                        ? t("explorer.vnCombos", { n: presets.filter((p) => p.region === "VN").length })
+                        : t("explorer.globalCombos", { n: presets.filter((p) => p.region !== "VN").length })}
                   </button>
                 ))}
                 <button
@@ -872,13 +924,14 @@ export function App() {
                   className="region-pill region-pill-cta"
                   onClick={() => setExplorerMode("directory")}
                 >
-                  + Xem đủ {institutions.length} trường
+                  {t("explorer.seeAll", { n: institutions.length })}
                 </button>
               </div>
 
               <div className="preset-grid">
                 {filteredPresets.map((preset) => {
                   const isActive = preset.id === activePresetId;
+                  const copy = PRESET_COPY_I18N[locale][preset.id];
                   return (
                     <button
                       key={preset.id}
@@ -888,12 +941,12 @@ export function App() {
                       onClick={() => applyPreset(preset)}
                     >
                       <div className="preset-card-top">
-                        <span className="preset-card-title">{preset.label}</span>
+                        <span className="preset-card-title">{copy?.label ?? preset.label}</span>
                         <span className={`preset-region-tag region-${preset.region === "VN" ? "vn" : "us"}`}>
                           {preset.region}
                         </span>
                       </div>
-                      <span className="preset-card-desc">{preset.tagline}</span>
+                      <span className="preset-card-desc">{copy?.tagline ?? preset.tagline}</span>
                     </button>
                   );
                 })}
@@ -905,7 +958,7 @@ export function App() {
                 <input
                   type="search"
                   className="modal-search-input"
-                  placeholder="Tìm trường hoặc tỉnh/thành (Hà Nội, TP.HCM, Đà Nẵng, Huế, Cần Thơ, Tokyo, Munich...)"
+                  placeholder={t("explorer.searchPlaceholder")}
                   value={inlineQuery}
                   onChange={(e) => setInlineQuery(e.target.value)}
                 />
@@ -928,14 +981,16 @@ export function App() {
                         setInlineVnCity("ALL");
                       }}
                     >
-                      {r === "ALL" ? `All (${count})` : `${REGION_LABELS[r]} (${count})`}
+                      {r === "ALL"
+                        ? t("explorer.allCount", { n: count })
+                        : `${t(`region.${r}` as TKey)} (${count})`}
                     </button>
                   );
                 })}
               </div>
 
               {inlineRegion === "VN" && (
-                <div className="region-pills modal-sub-pills" aria-label="Filter Vietnam provinces/cities">
+                <div className="region-pills modal-sub-pills" aria-label={t("explorer.vnCitiesAria")}>
                   {VN_CITIES.map((city) => {
                     const count =
                       city === "ALL"
@@ -949,7 +1004,7 @@ export function App() {
                         className={`region-pill ${inlineVnCity === city ? "active" : ""}`}
                         onClick={() => setInlineVnCity(city)}
                       >
-                        {city === "ALL" ? `Tất cả VN (${count})` : `${city} (${count})`}
+                        {city === "ALL" ? t("explorer.allVn", { n: count }) : `${city} (${count})`}
                       </button>
                     );
                   })}
@@ -968,11 +1023,14 @@ export function App() {
                         </span>
                       </div>
                       <div className="catalog-numbers mono">
-                        Tuition: {money(inst.annualTuitionYears1To2)}/yr · Living: {money(inst.annualLivingCost)}/yr
+                        {t("catalog.tuitionLiving", {
+                          tuition: money(inst.annualTuitionYears1To2),
+                          living: money(inst.annualLivingCost),
+                        })}
                       </div>
                       <div className="catalog-meta-row">
-                        <span>{inst.totalDegreeCredits === 90 ? "3-Yr Degree" : "4-Yr Degree"}</span>
-                        <span>🎓 {scholCount} học bổng</span>
+                        <span>{inst.totalDegreeCredits === 90 ? t("catalog.deg3") : t("catalog.deg4")}</span>
+                        <span>🎓 {t("catalog.scholCount", { n: scholCount })}</span>
                       </div>
                       <div className="inline-slot-actions">
                         {options.map((opt, idx) => (
@@ -986,10 +1044,10 @@ export function App() {
                                   oIdx === idx ? institutionToSwapPatch(inst, o.id) : o,
                                 ),
                               );
-                              showNotice(`Đã đưa ${inst.shortName} vào Card #${idx + 1}.`);
+                              showNotice(t("notice.sentToCard", { school: inst.shortName, n: idx + 1 }));
                             }}
                           >
-                            → Card #{idx + 1}
+                            {t("catalog.toCard", { n: idx + 1 })}
                           </button>
                         ))}
                       </div>
@@ -997,7 +1055,7 @@ export function App() {
                   );
                 })}
                 {filteredInlineInstitutions.length === 0 && (
-                  <p className="empty-state">Không tìm thấy trường phù hợp.</p>
+                  <p className="empty-state">{t("catalog.empty")}</p>
                 )}
               </div>
             </div>
@@ -1006,7 +1064,7 @@ export function App() {
 
         {loadingInit ? (
           <div className="panel loading-panel">
-            Loading 28 verified universities &amp; scholarship intelligence...
+            {t("loading.init")}
           </div>
         ) : (
           summary &&
@@ -1022,15 +1080,15 @@ export function App() {
                 <div className="preset-bar-header">
                   <div>
                     <h2 id="scenarios-heading" className="section-heading">
-                      Side-by-side university comparison
+                      {t("scenarios.heading")}
                     </h2>
                     <p className="panel-subtitle">
-                      Click any school’s source link to verify published tuition, apply scholarships, or swap with any of the {institutions.length} verified universities.
+                      {t("scenarios.subtitle", { n: institutions.length })}
                     </p>
                   </div>
                   {simulating && (
                     <span className="sync-indicator mono" role="status">
-                      Recalculating...
+                      {t("scenarios.recalc")}
                     </span>
                   )}
                 </div>
@@ -1068,7 +1126,7 @@ export function App() {
                               setSwapQuery("");
                             }}
                           >
-                            Swap school
+                            {t("scenario.swap")}
                           </button>
                         </div>
 
@@ -1086,7 +1144,7 @@ export function App() {
                               rel="noopener noreferrer"
                               className="citation-link"
                             >
-                              {res.sourceLabel ?? "Official source"} ↗
+                              {res.sourceLabel ?? t("scenario.officialSource")} ↗
                             </a>
                           )}
                         </div>
@@ -1100,7 +1158,10 @@ export function App() {
                             <span>🎓 {res.activeScholarshipName}</span>
                             <button
                               type="button"
-                              aria-label={`Remove ${res.activeScholarshipName} from ${res.optionName}`}
+                              aria-label={t("scenario.removeSchol", {
+                                schol: res.activeScholarshipName,
+                                school: res.optionName,
+                              })}
                               onClick={() => handleClearScholarship(opt.id)}
                             >
                               ×
@@ -1113,33 +1174,29 @@ export function App() {
                         )}
 
                         <div className="badge-row">
-                          {isLowest && <span className="status-badge badge-emerald">Lowest debt</span>}
+                          {isLowest && <span className="status-badge badge-emerald">{t("badge.lowestDebt")}</span>}
                           {isBestEcon && (
-                            <span className="status-badge badge-cobalt">Best true cost</span>
+                            <span className="status-badge badge-cobalt">{t("badge.bestCost")}</span>
                           )}
                           {isFastest && res.calendarYearsToGraduate < 4 && (
                             <span className="status-badge badge-gold">
-                              Fast ({res.calendarYearsToGraduate.toFixed(1)} yrs)
+                              {t("badge.fast", { n: res.calendarYearsToGraduate.toFixed(1) })}
                             </span>
                           )}
                           <span className={`status-badge badge-risk-${res.riskLevel}`}>
-                            {res.riskLevel === "low"
-                              ? "Low risk"
-                              : res.riskLevel === "moderate"
-                                ? "Moderate risk"
-                                : "High risk"}
+                            {t(`risk.${res.riskLevel}` as TKey)}
                           </span>
                         </div>
 
                         <div className="debt-hero-box">
                           <div>
-                            <div className="debt-hero-label">Graduation debt</div>
+                            <div className="debt-hero-label">{t("scenario.gradDebt")}</div>
                             <div className="debt-hero-value mono">
                               {money(res.totalDebtAtGraduation)}
                             </div>
                           </div>
                           <div className="debt-hero-right">
-                            <div className="debt-hero-label">True economic cost</div>
+                            <div className="debt-hero-label">{t("scenario.trueCost")}</div>
                             <div className="debt-hero-econ mono">
                               {money(res.trueNetEconomicCostUsd)}
                             </div>
@@ -1148,27 +1205,27 @@ export function App() {
 
                         <dl className="metric-grid">
                           <div>
-                            <dt>Gross cost ({res.calendarYearsToGraduate.toFixed(1)}y)</dt>
+                            <dt>{t("metric.gross", { n: res.calendarYearsToGraduate.toFixed(1) })}</dt>
                             <dd className="mono">{money(res.totalGrossCost)}</dd>
                           </div>
                           <div>
-                            <dt>Total aid &amp; waivers</dt>
+                            <dt>{t("metric.aid")}</dt>
                             <dd className="mono text-emerald">{money(res.totalAid)}</dd>
                           </div>
                           <div>
-                            <dt>Monthly ({profile.loanTermYears}y loan)</dt>
-                            <dd className="mono">{money(res.monthlyLoanPayment)}/mo</dd>
+                            <dt>{t("metric.monthly", { n: profile.loanTermYears })}</dt>
+                            <dd className="mono">{t("unit.perMonth", { v: money(res.monthlyLoanPayment) })}</dd>
                           </div>
                           <div>
-                            <dt>Total interest</dt>
+                            <dt>{t("metric.interest")}</dt>
                             <dd className="mono">{money(res.totalLoanInterest)}</dd>
                           </div>
                           <div>
-                            <dt>Break-even ROI</dt>
-                            <dd className="mono">{res.breakEvenRoiYears.toFixed(1)} yrs</dd>
+                            <dt>{t("metric.breakEven")}</dt>
+                            <dd className="mono">{t("unit.yrs", { n: res.breakEvenRoiYears.toFixed(1) })}</dd>
                           </div>
                           <div>
-                            <dt>Salary timing</dt>
+                            <dt>{t("metric.salaryTiming")}</dt>
                             <dd
                               className={`mono ${
                                 res.earlyOrDelayedSalaryImpactUsd > 0
@@ -1192,8 +1249,8 @@ export function App() {
                                 className={`alert-item alert-${alert.severity}`}
                               >
                                 <span className="alert-title">
-                                  {ALERT_LABELS[alert.code]}
-                                  {alert.year ? ` · Year ${alert.year}` : ""}
+                                  {t(`alert.${alert.code}` as TKey)}
+                                  {alert.year ? t("alert.yearSuffix", { n: alert.year }) : ""}
                                 </span>
                                 <span className="alert-text">{alert.message}</span>
                               </div>
@@ -1214,14 +1271,14 @@ export function App() {
                                 }))
                               }
                             >
-                              {editorOpen ? "Hide edit" : "Edit"}
+                              {editorOpen ? t("scenario.hideEdit") : t("scenario.edit")}
                             </button>
                             <button
                               type="button"
                               className="btn-link"
                               onClick={() => handleJumpToScholarships(opt.id)}
                             >
-                              Scholarships
+                              {t("scenario.scholarships")}
                             </button>
                           </div>
 
@@ -1231,7 +1288,7 @@ export function App() {
                             aria-pressed={isTarget}
                             onClick={() => setTargetOptionId(opt.id)}
                           >
-                            {isTarget ? "Optimizer target" : "Set target"}
+                            {isTarget ? t("scenario.target") : t("scenario.setTarget")}
                           </button>
                         </div>
 
@@ -1243,7 +1300,7 @@ export function App() {
                               </div>
                             )}
                             <label>
-                              <span>Tuition Y1–Y2 ($)</span>
+                              <span>{t("editor.tuition12")}</span>
                               <input
                                 type="number"
                                 min={0}
@@ -1256,7 +1313,7 @@ export function App() {
                               />
                             </label>
                             <label>
-                              <span>Tuition Y3+ ($)</span>
+                              <span>{t("editor.tuition34")}</span>
                               <input
                                 type="number"
                                 min={0}
@@ -1269,7 +1326,7 @@ export function App() {
                               />
                             </label>
                             <label>
-                              <span>Living / yr ($)</span>
+                              <span>{t("editor.living")}</span>
                               <input
                                 type="number"
                                 min={0}
@@ -1282,7 +1339,7 @@ export function App() {
                               />
                             </label>
                             <label>
-                              <span>Merit waiver (%)</span>
+                              <span>{t("editor.meritPct")}</span>
                               <input
                                 type="number"
                                 min={0}
@@ -1299,7 +1356,7 @@ export function App() {
                               />
                             </label>
                             <label>
-                              <span>Fixed merit / yr ($)</span>
+                              <span>{t("editor.meritFixed")}</span>
                               <input
                                 type="number"
                                 min={0}
@@ -1312,7 +1369,7 @@ export function App() {
                               />
                             </label>
                             <label>
-                              <span>Need grant / yr ($)</span>
+                              <span>{t("editor.need")}</span>
                               <input
                                 type="number"
                                 min={0}
@@ -1325,7 +1382,7 @@ export function App() {
                               />
                             </label>
                             <label>
-                              <span>Yr-1 only grant ($)</span>
+                              <span>{t("editor.yr1")}</span>
                               <input
                                 type="number"
                                 min={0}
@@ -1338,7 +1395,7 @@ export function App() {
                               />
                             </label>
                             <label>
-                              <span>Inflation (%)</span>
+                              <span>{t("editor.inflation")}</span>
                               <input
                                 type="number"
                                 min={MIN_INFLATION_INPUT}
@@ -1408,10 +1465,10 @@ export function App() {
                 <div className="panel-head-row">
                   <div>
                     <h2 id="saved-heading" className="panel-title">
-                      Saved plans
+                      {t("saved.heading")}
                     </h2>
                     <p className="panel-subtitle">
-                      Stored atomically on disk in <code>data/plans.json</code> with path-traversal protection and backup recovery.
+                      {t("saved.subtitleBefore")} <code>data/plans.json</code> {t("saved.subtitleAfter")}
                     </p>
                   </div>
                   <button
@@ -1419,13 +1476,13 @@ export function App() {
                     className="btn btn-secondary btn-sm"
                     onClick={refreshSavedPlans}
                   >
-                    Refresh
+                    {t("saved.refresh")}
                   </button>
                 </div>
 
                 {savedPlans.length === 0 ? (
                   <p className="empty-state">
-                    No saved plans yet. Click <strong>Save plan</strong> in the header to snapshot this comparison.
+                    {t("saved.empty")}
                   </p>
                 ) : (
                   <ul className="saved-list">
@@ -1438,28 +1495,30 @@ export function App() {
                           <div className="saved-info">
                             <span className="saved-title">{plan.title}</span>
                             <span className="saved-meta mono">
-                              {plan.profile.major} · Lowest debt:{" "}
-                              {winner?.optionName ?? "—"} (
-                              {money(winner?.totalDebtAtGraduation ?? 0)})
-                              {plan.whatIf?.loseMeritAfterYear1 ? " · Merit-loss test" : ""}
+                              {t("saved.meta", {
+                                major: plan.profile.major,
+                                school: winner?.optionName ?? "—",
+                                debt: money(winner?.totalDebtAtGraduation ?? 0),
+                              })}
+                              {plan.whatIf?.loseMeritAfterYear1 ? t("saved.meritLoss") : ""}
                             </span>
                           </div>
                           <div className="saved-actions">
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
-                              aria-label={`Load saved plan ${plan.title}`}
+                              aria-label={t("saved.loadAria", { title: plan.title })}
                               onClick={() => handleLoadPlan(plan)}
                             >
-                              Load
+                              {t("saved.load")}
                             </button>
                             <button
                               type="button"
                               className="btn btn-danger-outline btn-sm"
-                              aria-label={`Delete saved plan ${plan.title}`}
+                              aria-label={t("saved.deleteAria", { title: plan.title })}
                               onClick={() => handleDeletePlan(plan)}
                             >
-                              Delete
+                              {t("saved.delete")}
                             </button>
                           </div>
                         </li>
@@ -1485,16 +1544,16 @@ export function App() {
             <div className="modal-head">
               <div>
                 <h2 id="swap-modal-title" className="panel-title">
-                  Swap card #{swapSlotIndex + 1} with a verified university
+                  {t("swap.title", { n: swapSlotIndex + 1 })}
                 </h2>
                 <p className="panel-subtitle">
-                  {institutions.length} published schedules across 5 Vietnamese cities and 7 international destinations.
+                  {t("swap.subtitle", { n: institutions.length })}
                 </p>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Close catalog picker"
+                aria-label={t("swap.close")}
                 onClick={() => setSwapSlotIndex(null)}
               >
                 ×
@@ -1505,7 +1564,7 @@ export function App() {
               <input
                 type="search"
                 className="modal-search-input"
-                placeholder="Search by school name, province/city (Hà Nội, Đà Nẵng, Huế, Cần Thơ, Munich, Tokyo...)"
+                placeholder={t("swap.searchPlaceholder")}
                 value={swapQuery}
                 onChange={(e) => setSwapQuery(e.target.value)}
               />
@@ -1523,13 +1582,15 @@ export function App() {
                     setSwapVnCityFilter("ALL");
                   }}
                 >
-                  {r === "ALL" ? `All (${institutions.length})` : REGION_LABELS[r]}
+                  {r === "ALL"
+                    ? t("explorer.allCount", { n: institutions.length })
+                    : t(`region.${r}` as TKey)}
                 </button>
               ))}
             </div>
 
             {swapRegionFilter === "VN" && (
-              <div className="region-pills modal-sub-pills" aria-label="Filter Vietnam provinces/cities">
+              <div className="region-pills modal-sub-pills" aria-label={t("explorer.vnCitiesAria")}>
                 {VN_CITIES.map((city) => (
                   <button
                     key={city}
@@ -1538,7 +1599,7 @@ export function App() {
                     className={`region-pill ${swapVnCityFilter === city ? "active" : ""}`}
                     onClick={() => setSwapVnCityFilter(city)}
                   >
-                    {city === "ALL" ? "Tất cả tỉnh/thành" : city}
+                    {city === "ALL" ? t("swap.allCities") : city}
                   </button>
                 ))}
               </div>
@@ -1561,18 +1622,21 @@ export function App() {
                       </span>
                     </div>
                     <div className="catalog-numbers mono">
-                      Tuition: {money(inst.annualTuitionYears1To2)}/yr · Living: {money(inst.annualLivingCost)}/yr
+                      {t("catalog.tuitionLiving", {
+                        tuition: money(inst.annualTuitionYears1To2),
+                        living: money(inst.annualLivingCost),
+                      })}
                     </div>
                     <div className="catalog-meta-row">
-                      <span>{inst.totalDegreeCredits === 90 ? "3-Yr Degree" : "4-Yr Degree"}</span>
-                      <span>🎓 {scholCount} scholarship{scholCount === 1 ? "" : "s"}</span>
+                      <span>{inst.totalDegreeCredits === 90 ? t("catalog.deg3") : t("catalog.deg4")}</span>
+                      <span>🎓 {t("catalog.scholCount", { n: scholCount })}</span>
                     </div>
                     <div className="catalog-citation">{inst.citationNote}</div>
                   </button>
                 );
               })}
               {filteredSwapInstitutions.length === 0 && (
-                <p className="empty-state">No universities matched your search.</p>
+                <p className="empty-state">{t("catalog.empty")}</p>
               )}
             </div>
           </div>
@@ -1581,7 +1645,8 @@ export function App() {
 
       <footer className="app-footer">
         <p>
-          <strong>TuitionPath</strong> · Cosmo Hacks 2026 (College/University division) · {institutions.length} verified schools &amp; {scholarships.length} scholarships (1 USD ≈ 25,400 VND) · Zero runtime API keys required.
+          <strong>TuitionPath</strong> ·{" "}
+          {t("footer.text", { schools: institutions.length, scholarships: scholarships.length })}
         </p>
       </footer>
     </div>

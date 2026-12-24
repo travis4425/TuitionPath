@@ -1,39 +1,27 @@
 import type { DisplayCurrency, PlaybookAction } from "../../core/types";
 import { formatMoney } from "../format";
+import { useI18nTheme } from "../i18n";
 
 interface PlaybookPanelProps {
   actions: PlaybookAction[];
   currency: DisplayCurrency;
 }
 
-const CATEGORY_LABEL: Record<PlaybookAction["category"], string> = {
-  arbitrage: "Pathway Choice",
-  pacing: "Credit Pacing",
-  retake: "Retake Protection",
-  scholarship: "Aid Renewal",
-};
-
 export function PlaybookPanel({ actions, currency }: PlaybookPanelProps) {
+  const { t } = useI18nTheme();
   if (actions.length === 0) return null;
 
-  const formatImpact = (action: PlaybookAction) => {
-    const val = formatMoney(action.impactUsd, currency);
-    if (action.category === "arbitrage") return `Save ${val} debt`;
-    if (action.category === "pacing") return `+${val} net value`;
-    if (action.category === "retake") return `Risk ${val}`;
-    return `${val} at stake`;
-  };
+  const formatImpact = (action: PlaybookAction) =>
+    t(`impact.${action.category}`, { v: formatMoney(action.impactUsd, currency) });
 
   return (
     <section className="panel playbook-panel" aria-labelledby="playbook-heading">
       <div className="panel-head-row">
         <div>
           <h2 id="playbook-heading" className="panel-title">
-            Decision Playbook
+            {t("playbook.title")}
           </h2>
-          <p className="panel-subtitle">
-            Quantified next steps computed directly from your active schools, flat-rate credit windows, and GPA renewal rules.
-          </p>
+          <p className="panel-subtitle">{t("playbook.subtitle")}</p>
         </div>
       </div>
 
@@ -44,7 +32,7 @@ export function PlaybookPanel({ actions, currency }: PlaybookPanelProps) {
             className={`playbook-card ${action.priority === "high" ? "priority-high" : "priority-medium"}`}
           >
             <div className="playbook-card-top">
-              <span className="playbook-cat">{CATEGORY_LABEL[action.category]}</span>
+              <span className="playbook-cat">{t(`playcat.${action.category}`)}</span>
               <span className="playbook-impact mono">{formatImpact(action)}</span>
             </div>
             <h3 className="playbook-title">{action.title}</h3>

@@ -1,5 +1,6 @@
 import type { DisplayCurrency, StudentHunterProfile, StudentProfile } from "../../core/types";
 import { formatMoney } from "../format";
+import { useI18nTheme } from "../i18n";
 
 interface ProfileEditorBarProps {
   profile: StudentProfile;
@@ -20,18 +21,22 @@ export function ProfileEditorBar({
   onProfileChange,
   onHunterChange,
 }: ProfileEditorBarProps) {
+  const { t } = useI18nTheme();
   const vnGpa10 = Math.min(10, Math.round((hunter.gpaScale4 / 4) * 10 * 10) / 10);
 
   return (
-    <section className="panel profile-bar-panel" aria-label="Student profile and scholarship readiness">
+    <section className="panel profile-bar-panel" aria-label={t("profile.aria")}>
       <div className="profile-bar-top">
         <div className="profile-bar-summary">
-          <strong>Your profile &amp; scholarship readiness:</strong>{" "}
+          <strong>{t("profile.summaryLabel")}</strong>{" "}
           <span className="mono">
-            Family {formatMoney(profile.annualFamilyContribution, currency)}/yr · Salary{" "}
-            {formatMoney(profile.expectedStartingSalary, currency)}/yr · GPA{" "}
-            {hunter.gpaScale4.toFixed(2)}/4.0 (~{vnGpa10.toFixed(1)}/10) · IELTS{" "}
-            {hunter.ieltsScore.toFixed(1)}
+            {t("profile.summary", {
+              family: formatMoney(profile.annualFamilyContribution, currency),
+              salary: formatMoney(profile.expectedStartingSalary, currency),
+              gpa: hunter.gpaScale4.toFixed(2),
+              gpa10: vnGpa10.toFixed(1),
+              ielts: hunter.ieltsScore.toFixed(1),
+            })}
           </span>
         </div>
         <button
@@ -40,17 +45,17 @@ export function ProfileEditorBar({
           aria-expanded={open}
           onClick={onToggleOpen}
         >
-          {open ? "Hide profile editor" : "Edit my budget & GPA"}
+          {open ? t("profile.hide") : t("profile.edit")}
         </button>
       </div>
 
       {open && (
         <div className="profile-editor-grid">
           <div className="profile-group">
-            <div className="profile-group-title">Budget &amp; income assumptions (USD/yr)</div>
+            <div className="profile-group-title">{t("profile.budgetGroup")}</div>
             <div className="profile-fields">
               <label>
-                <span>Family contribution / yr ($)</span>
+                <span>{t("profile.family")}</span>
                 <input
                   type="number"
                   min={0}
@@ -64,7 +69,7 @@ export function ProfileEditorBar({
                 />
               </label>
               <label>
-                <span>Expected starting salary ($)</span>
+                <span>{t("profile.salary")}</span>
                 <input
                   type="number"
                   min={1_000}
@@ -78,7 +83,7 @@ export function ProfileEditorBar({
                 />
               </label>
               <label>
-                <span>Part-time hourly wage ($)</span>
+                <span>{t("profile.wage")}</span>
                 <input
                   type="number"
                   min={0}
@@ -95,10 +100,10 @@ export function ProfileEditorBar({
           </div>
 
           <div className="profile-group">
-            <div className="profile-group-title">Scholarship hunter profile (updates match scores live)</div>
+            <div className="profile-group-title">{t("profile.hunterGroup")}</div>
             <div className="profile-fields">
               <label>
-                <span>GPA (4.0 scale)</span>
+                <span>{t("profile.gpa4")}</span>
                 <input
                   type="number"
                   min={0}
@@ -112,7 +117,7 @@ export function ProfileEditorBar({
                 />
               </label>
               <label>
-                <span>Or VN 10-pt GPA</span>
+                <span>{t("profile.gpa10")}</span>
                 <input
                   type="number"
                   min={0}
@@ -129,7 +134,7 @@ export function ProfileEditorBar({
                 />
               </label>
               <label>
-                <span>IELTS score</span>
+                <span>{t("profile.ielts")}</span>
                 <input
                   type="number"
                   min={0}
@@ -153,7 +158,7 @@ export function ProfileEditorBar({
                     onHunterChange({ ...hunter, hasResearchOrOlympiad: e.target.checked })
                   }
                 />
-                <span>Olympiad / Research / Shipped project</span>
+                <span>{t("profile.research")}</span>
               </label>
               <label className="check-pill">
                 <input
@@ -163,7 +168,7 @@ export function ProfileEditorBar({
                     onHunterChange({ ...hunter, hasCommunityLeadership: e.target.checked })
                   }
                 />
-                <span>Leadership &amp; essay ready</span>
+                <span>{t("profile.leadership")}</span>
               </label>
               <label className="check-pill">
                 <input
@@ -173,7 +178,7 @@ export function ProfileEditorBar({
                     onHunterChange({ ...hunter, needsFinancialAid: e.target.checked })
                   }
                 />
-                <span>Eligible for need-based aid</span>
+                <span>{t("profile.needAid")}</span>
               </label>
             </div>
           </div>

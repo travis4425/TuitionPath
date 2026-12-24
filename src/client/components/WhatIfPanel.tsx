@@ -1,4 +1,5 @@
 import type { StudentProfile, WhatIfParams } from "../../core/types";
+import { useI18nTheme } from "../i18n";
 
 interface WhatIfPanelProps {
   profile: StudentProfile;
@@ -17,6 +18,7 @@ export function WhatIfPanel({
   onChange,
   onReset,
 }: WhatIfPanelProps) {
+  const { t } = useI18nTheme();
   const loseMerit = whatIf.loseMeritAfterYear1 ?? false;
   const aprValue = whatIf.loanAprPercentOverride ?? profile.defaultLoanAprPercent;
   const workHoursValue = whatIf.workHoursPerWeekOverride ?? profile.workHoursPerWeek;
@@ -40,15 +42,15 @@ export function WhatIfPanel({
       <div className="panel-header-compact">
         <div>
           <h2 id="whatif-heading" className="panel-title">
-            Stress Test &amp; Academic Pace Studio
+            {t("whatif.title")}
           </h2>
           <p className="panel-subtitle">
-            Test scholarship cliffs, credit overloads, AP transfer shortcuts, and failed-course retakes in real time.
+            {t("whatif.subtitle")}
           </p>
         </div>
         {hasActiveOverrides && (
           <span className="pill-warning" role="status">
-            Modified scenario
+            {t("whatif.modified")}
           </span>
         )}
       </div>
@@ -56,10 +58,10 @@ export function WhatIfPanel({
       <div className="whatif-toggle-card">
         <div className="whatif-toggle-copy">
           <label htmlFor="lose-merit-toggle" className="whatif-toggle-title">
-            Lose merit scholarship after Year 1
+            {t("whatif.loseMerit")}
           </label>
           <span className="whatif-toggle-desc">
-            Models missing a GPA renewal cutoff after Freshman year.
+            {t("whatif.loseMeritDesc")}
           </span>
         </div>
         <button
@@ -74,13 +76,14 @@ export function WhatIfPanel({
         </button>
       </div>
 
-      <div className="whatif-group-label">Academic trajectory (credits &amp; pacing)</div>
+      <div className="whatif-group-label">{t("whatif.academicGroup")}</div>
       <div className="whatif-sliders">
         <div className="slider-field">
           <div className="slider-label-row">
-            <label htmlFor="whatif-credits-sem">Credits per semester</label>
+            <label htmlFor="whatif-credits-sem">{t("whatif.creditsPerSem")}</label>
             <span className={`slider-value mono ${isAccelerated ? "val-good" : ""}`}>
-              {creditsPerSem} cr/sem {isAccelerated ? "· Fast" : ""}
+              {t("unit.crPerSem", { n: creditsPerSem })}
+              {isAccelerated ? t("whatif.fast") : ""}
             </span>
           </div>
           <input
@@ -95,16 +98,16 @@ export function WhatIfPanel({
             }
           />
           <div className="slider-hints">
-            <span>12 (min full-time)</span>
-            <span>Flat window ~18</span>
-            <span>21 (overload)</span>
+            <span>{t("hint.minFull")}</span>
+            <span>{t("hint.flat")}</span>
+            <span>{t("hint.overload")}</span>
           </div>
         </div>
 
         <div className="slider-field">
           <div className="slider-label-row">
-            <label htmlFor="whatif-ap">AP / transfer credits</label>
-            <span className="slider-value mono">{apCredits} cr</span>
+            <label htmlFor="whatif-ap">{t("whatif.ap")}</label>
+            <span className="slider-value mono">{t("unit.cr", { n: apCredits })}</span>
           </div>
           <input
             id="whatif-ap"
@@ -118,16 +121,16 @@ export function WhatIfPanel({
             }
           />
           <div className="slider-hints">
-            <span>0 cr</span>
-            <span>15 cr (1 sem)</span>
-            <span>45 cr</span>
+            <span>{t("unit.cr", { n: 0 })}</span>
+            <span>{t("hint.oneSem")}</span>
+            <span>{t("unit.cr", { n: 45 })}</span>
           </div>
         </div>
 
         <div className="slider-field">
           <div className="slider-label-row">
-            <label htmlFor="whatif-summer">Summer credits per year</label>
-            <span className="slider-value mono">{summerCredits} cr/yr</span>
+            <label htmlFor="whatif-summer">{t("whatif.summer")}</label>
+            <span className="slider-value mono">{t("unit.crPerYr", { n: summerCredits })}</span>
           </div>
           <input
             id="whatif-summer"
@@ -141,17 +144,18 @@ export function WhatIfPanel({
             }
           />
           <div className="slider-hints">
-            <span>0 cr</span>
-            <span>3 cr</span>
-            <span>9 cr/yr</span>
+            <span>{t("unit.cr", { n: 0 })}</span>
+            <span>{t("unit.cr", { n: 3 })}</span>
+            <span>{t("unit.crPerYr", { n: 9 })}</span>
           </div>
         </div>
 
         <div className="slider-field">
           <div className="slider-label-row">
-            <label htmlFor="whatif-retake">Failed / retaken credits</label>
+            <label htmlFor="whatif-retake">{t("whatif.retake")}</label>
             <span className={`slider-value mono ${failedCredits >= 9 || spillsPastCap ? "val-danger" : ""}`}>
-              {failedCredits} cr {spillsPastCap ? "· Sem 9+ cliff" : ""}
+              {t("unit.cr", { n: failedCredits })}
+              {spillsPastCap ? t("whatif.cliff") : ""}
             </span>
           </div>
           <input
@@ -166,18 +170,18 @@ export function WhatIfPanel({
             }
           />
           <div className="slider-hints">
-            <span>0 (on track)</span>
-            <span>9 cr (GPA risk)</span>
-            <span>24 cr</span>
+            <span>{t("hint.onTrack")}</span>
+            <span>{t("hint.gpaRisk")}</span>
+            <span>{t("unit.cr", { n: 24 })}</span>
           </div>
         </div>
       </div>
 
-      <div className="whatif-group-label">Financial assumptions</div>
+      <div className="whatif-group-label">{t("whatif.financialGroup")}</div>
       <div className="whatif-sliders">
         <div className="slider-field">
           <div className="slider-label-row">
-            <label htmlFor="whatif-apr">Loan APR</label>
+            <label htmlFor="whatif-apr">{t("whatif.apr")}</label>
             <span className="slider-value mono">{aprValue.toFixed(2)}%</span>
           </div>
           <input
@@ -193,15 +197,15 @@ export function WhatIfPanel({
           />
           <div className="slider-hints">
             <span>0%</span>
-            <span>Baseline {profile.defaultLoanAprPercent.toFixed(2)}%</span>
+            <span>{t("hint.baselinePct", { n: profile.defaultLoanAprPercent.toFixed(2) })}</span>
             <span>15%</span>
           </div>
         </div>
 
         <div className="slider-field">
           <div className="slider-label-row">
-            <label htmlFor="whatif-hours">Part-time work hours</label>
-            <span className="slider-value mono">{workHoursValue} hrs/wk</span>
+            <label htmlFor="whatif-hours">{t("whatif.hours")}</label>
+            <span className="slider-value mono">{t("unit.hrsWk", { n: workHoursValue })}</span>
           </div>
           <input
             id="whatif-hours"
@@ -215,15 +219,15 @@ export function WhatIfPanel({
             }
           />
           <div className="slider-hints">
-            <span>0 hrs</span>
-            <span>Baseline {profile.workHoursPerWeek} hrs</span>
-            <span>30 hrs</span>
+            <span>{t("unit.hrs", { n: 0 })}</span>
+            <span>{t("hint.baselineHrs", { n: profile.workHoursPerWeek })}</span>
+            <span>{t("unit.hrs", { n: 30 })}</span>
           </div>
         </div>
 
         <div className="slider-field">
           <div className="slider-label-row">
-            <label htmlFor="whatif-inflation">Tuition inflation override</label>
+            <label htmlFor="whatif-inflation">{t("whatif.inflation")}</label>
             <span className="slider-value mono">{inflationValue.toFixed(1)}%</span>
           </div>
           <input
@@ -238,8 +242,8 @@ export function WhatIfPanel({
             }
           />
           <div className="slider-hints">
-            <span>0% (frozen)</span>
-            <span>Avg ~{baselineInflationPercent.toFixed(1)}%</span>
+            <span>{t("hint.frozen")}</span>
+            <span>{t("hint.avg", { n: baselineInflationPercent.toFixed(1) })}</span>
             <span>12%</span>
           </div>
         </div>
@@ -251,7 +255,7 @@ export function WhatIfPanel({
         disabled={!hasActiveOverrides}
         onClick={onReset}
       >
-        Reset to preset baseline
+        {t("whatif.reset")}
       </button>
     </section>
   );
