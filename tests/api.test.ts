@@ -603,4 +603,47 @@ describe("TuitionPath API", () => {
       fs.rmSync(rlDir, { recursive: true, force: true });
     }
   });
+
+  it("POST /api/chat forwards whitelisted intent and POST /api/simulate validates includeLivingCosts", async () => {
+    const chatRes = await fetch(`${baseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: "歐洲年學費低於 1 萬美元的資訊科學大學有哪些？",
+        intent: "europe_cs_budget",
+        language: "zh-TW",
+        currency: "USD",
+      }),
+    });
+    assert.equal(chatRes.status, 200);
+    const chatBody = (await chatRes.json()) as { reply: string; citations: unknown[] };
+    assert.ok(chatBody.reply.includes("Europe"));
+    assert.ok(chatBody.citations.length > 0);
+
+    const preset = clonePreset(0);
+    const simOff = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: preset.profile,
+        options: preset.options,
+        whatIf: { includeLivingCosts: false },
+      }),
+    });
+    assert.equal(simOff.status, 200);
+    const simBody = (await simOff.json()) as { summary: ComparisonSummary };
+    assert.equal(simBody.summary.appliedWhatIf.includeLivingCosts, false);
+    assert.ok(simBody.summary.results.every((r) => r.years.every((y) => y.livingCost === 0)));
+
+    const simBad = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: preset.profile,
+        options: preset.options,
+        whatIf: { includeLivingCosts: "yes" },
+      }),
+    });
+    assert.equal(simBad.status, 400);
+  });
 });

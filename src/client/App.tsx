@@ -507,6 +507,7 @@ export function App() {
   const hasActiveOverrides = useMemo(() => {
     return (
       Boolean(whatIf.loseMeritAfterYear1) ||
+      whatIf.includeLivingCosts === false ||
       whatIf.loanAprPercentOverride !== undefined ||
       whatIf.workHoursPerWeekOverride !== undefined ||
       whatIf.tuitionInflationPercentOverride !== undefined ||

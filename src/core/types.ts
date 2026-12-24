@@ -238,6 +238,8 @@ export interface InstitutionScholarship {
   countryCode?: ScholarshipCountryCode;
   institutionIds: string[];
   regions: RegionCode[];
+  /** True for nationwide/regional government schemes available across all universities in `regions`. */
+  nationwide?: boolean;
   eligibleStage?: "incoming" | "current" | "both";
   tuitionPercentWaiver: number;
   annualFixedUsd: number;
@@ -335,6 +337,8 @@ export interface CollegeOption {
 
 export interface WhatIfParams {
   loseMeritAfterYear1?: boolean;
+  /** Whether to include estimated regional living costs in simulator totals (default true). */
+  includeLivingCosts?: boolean;
   loanAprPercentOverride?: number;
   workHoursPerWeekOverride?: number;
   tuitionInflationPercentOverride?: number;

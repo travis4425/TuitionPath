@@ -18,6 +18,12 @@ interface ChatMessage {
   citations?: ChatCitation[];
 }
 
+type ChatQuickIntent =
+  | "europe_cs_budget"
+  | "why_red"
+  | "compare_selected"
+  | "full_ride_profile";
+
 interface AssistantChatboxProps {
   language: string;
   currency: DisplayCurrency;
@@ -56,7 +62,7 @@ export function AssistantChatbox({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  const sendQuestion = async (rawText: string) => {
+  const sendQuestion = async (rawText: string, intent?: ChatQuickIntent) => {
     const trimmed = rawText.trim();
     if (!trimmed || sending) return;
 
@@ -75,6 +81,7 @@ export function AssistantChatbox({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmed,
+          ...(intent ? { intent } : {}),
           language,
           currency,
           profile,
@@ -119,7 +126,12 @@ export function AssistantChatbox({
     void sendQuestion(input);
   };
 
-  const quickPrompts = [t("chat.q1"), t("chat.q2"), t("chat.q3"), t("chat.q4")];
+  const quickPrompts: Array<{ text: string; intent: ChatQuickIntent }> = [
+    { text: t("chat.q1"), intent: "europe_cs_budget" },
+    { text: t("chat.q2"), intent: "why_red" },
+    { text: t("chat.q3"), intent: "compare_selected" },
+    { text: t("chat.q4"), intent: "full_ride_profile" },
+  ];
 
   return (
     <div className="chat-widget-root">
@@ -154,14 +166,14 @@ export function AssistantChatbox({
 
             {messages.length === 0 && (
               <div className="chat-quick-prompts">
-                {quickPrompts.map((q, idx) => (
+                {quickPrompts.map((q) => (
                   <button
-                    key={idx}
+                    key={q.intent}
                     type="button"
                     className="chat-quick-chip"
-                    onClick={() => void sendQuestion(q)}
+                    onClick={() => void sendQuestion(q.text, q.intent)}
                   >
-                    {q}
+                    {q.text}
                   </button>
                 ))}
               </div>

@@ -1,3 +1,4 @@
+import { VERIFIED_INSTITUTIONS } from "./institutions";
 import {
   REGION_TO_CONTINENT,
   type CollegeOption,
@@ -244,7 +245,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Priority Cycle: Nov–Dec | Spring: Mar–Apr",
-    officialUrl: "https://fulbright.edu.vn/vi/hoc-phi-va-ho-tro-tai-chinh/",
+    officialUrl: "https://fulbright.edu.vn/undergraduate-scholarships",
     coverageSummary: "Holistic merit awards (President 100%, Provost 80%, Dean 60%, 10%–50%) via essays, activities, and interview — no financial need proof required.",
     huntingTips: [
       "Demonstrate Fulbright's 3 core values: Intellectual Curiosity, Pioneering Spirit, and Care for Others.",
@@ -268,7 +269,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: true,
     deadlineWindow: "Priority Cycle: Nov–Dec | Spring: Mar–Apr",
-    officialUrl: "https://fulbright.edu.vn/vi/hoc-phi-va-ho-tro-tai-chinh/",
+    officialUrl: "https://fulbright.edu.vn/undergraduate-scholarships",
     coverageSummary: "10%–100% tuition support (and housing support for high-need households) based strictly on verified family financial documentation.",
     huntingTips: [
       "Requires transparent family income, asset, and dependent documentation — only for families demonstrating financial need.",
@@ -316,7 +317,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Early Action / Merit Deadline: Dec 1",
-    officialUrl: "https://admission.usc.edu/prospective-students/scholarships-and-financial-aid/",
+    officialUrl: "https://admission.usc.edu/cost-and-financial-aid/scholarships/",
     coverageSummary: "100% full tuition for 8 semesters (~$309,000+ total value over 4 years).",
     huntingTips: [
       "MUST apply by the December 1 Early Action deadline — Regular Decision applicants are NOT considered for Trustee/Presidential!",
@@ -339,7 +340,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Early Action / Merit Deadline: Dec 1",
-    officialUrl: "https://admission.usc.edu/prospective-students/scholarships-and-financial-aid/",
+    officialUrl: "https://admission.usc.edu/cost-and-financial-aid/scholarships/",
     coverageSummary: "50% tuition waiver scaling with annual tuition inflation (8 semesters max).",
     huntingTips: [
       "Because it's a 50% waiver, it automatically protects against future USC tuition hikes (~3.8%/yr).",
@@ -361,7 +362,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Early Action: Nov 1 (automatic consideration)",
-    officialUrl: "https://www.purdue.edu/dfa/types-of-aid/scholarships/",
+    officialUrl: "https://collegescorecard.ed.gov/school/?243780-Purdue-University-Main-Campus",
     coverageSummary: "$10,000–$16,000/yr renewable merit aid paired with Purdue's frozen tuition.",
     huntingTips: [
       "Submit Early Action by November 1 — Purdue fills almost all merit scholarship budget in the EA round.",
@@ -488,6 +489,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "mext-embassy-jp",
+    nationwide: true,
     name: "MEXT Japanese Government Scholarship (Embassy Track)",
     provider: "Government",
     institutionIds: ["utokyo-japan", "kyoto-jp", "osaka-jp", "tohoku-jp"],
@@ -605,7 +607,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresFinancialNeed: false,
     bondNote: "Pairs with MOE Tuition Grant (3-year work commitment in a Singapore-registered company after graduation).",
     deadlineWindow: "Admission cycle: Oct–Mar (ASEAN nationals)",
-    officialUrl: "https://www.ntu.edu.sg/admissions/undergraduate/financial-matters/asean-undergraduate-scholarship",
+    officialUrl: "https://www.ntu.edu.sg/admissions/undergraduate/scholarships-and-awards/scholarship-opportunities/detail/asean-undergraduate-scholarship",
     coverageSummary: "100% subsidized tuition + S$5,800/yr living allowance + S$3,000/yr accommodation allowance for ASEAN undergrads.",
     huntingTips: [
       "Submit your NTU undergraduate admission application first, then complete the online scholarship application and interview.",
@@ -614,6 +616,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "gks-korea-ug",
+    nationwide: true,
     name: "Global Korea Scholarship — GKS Undergraduate (South Korea)",
     provider: "Government",
     universityOrOrg: "NIIED · Ministry of Education (Korea)",
@@ -632,7 +635,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Embassy & University Tracks: Sep–Oct yearly",
-    officialUrl: "https://www.studyinkorea.go.kr/en/sub/gks/allnew_invite.do",
+    officialUrl: "https://www.studyinkorea.go.kr/ko/plan/scholarship.do",
     coverageSummary: "100% tuition + 1-year Korean language training + monthly stipend (~900k KRW/mo) + airfare + medical insurance.",
     huntingTips: [
       "Topik (Korean) or IELTS/TOEFL certificates earn extra points on the Embassy track.",
@@ -641,6 +644,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "csc-china-gov",
+    nationwide: true,
     name: "Chinese Government Scholarship — CSC (China)",
     provider: "Government",
     universityOrOrg: "China Scholarship Council (CSC)",
@@ -659,7 +663,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Jan–Apr yearly (Embassy Type A & University Type B)",
-    officialUrl: "https://www.campuschina.org/",
+    officialUrl: "https://english.www.gov.cn/services/studyinchina/",
     coverageSummary: "Full tuition waiver + free university dormitory + 2,500 CNY/mo undergraduate stipend + medical insurance across top Chinese universities (Tsinghua, Peking, SJTU, Fudan...).",
     huntingTips: [
       "Check both Type A (bilateral embassy quota via MOET Vietnam) and Type B (direct university nominations).",
@@ -687,7 +691,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
     deadlineWindow: "First Round Evaluation: Nov (automatic consideration)",
-    officialUrl: "https://admissions.hku.hk/fees/scholarships",
+    officialUrl: "https://admissions.hku.hk/fees-and-scholarships/scholarships",
     coverageSummary: "Up to 100% full tuition + hall accommodation + living allowance for top international incoming students.",
     huntingTips: [
       "Apply in HKU's First Round (November) — scholarship tiers are awarded automatically based on academic excellence (IB/A-Level/SAT/Olympiad).",
@@ -730,7 +734,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     universityOrOrg: "Cambridge Commonwealth, European & International Trust",
     continent: "EUROPE",
     countryCode: "UK",
-    institutionIds: ["oxford-uk"],
+    institutionIds: [],
     regions: ["UK"],
     eligibleStage: "incoming",
     tuitionPercentWaiver: 50,
@@ -743,7 +747,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: true,
     deadlineWindow: "UCAS Oct 15 → Financial assessment Feb–Mar",
-    officialUrl: "https://www.cambridgetrust.org/",
+    officialUrl: "https://www.christs.cam.ac.uk/international-students/financial-support",
     coverageSummary: "Partial to full funding (tuition + maintenance) for international offer-holders at the University of Cambridge based on academic merit & financial need.",
     huntingTips: [
       "All Cambridge Trust undergraduate awards require first holding a conditional admission offer from a Cambridge College.",
@@ -779,6 +783,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "nl-scholarship-netherlands",
+    nationwide: true,
     name: "NL Scholarship — Dutch Ministry of Education (Netherlands)",
     provider: "Government",
     universityOrOrg: "Study in NL / Nuffic (Netherlands)",
@@ -823,7 +828,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Nov 1–30 yearly (for MSc applicants / top 10% BSc grads)",
-    officialUrl: "https://ethz.ch/en/studies/financial/scholarships/excellence-scholarship.html",
+    officialUrl: "https://ethz.ch/students/en/studies/financial/scholarships/excellencescholarship.html",
     coverageSummary: "Full tuition waiver + CHF 12,000/semester living & study grant for top-10% Bachelor graduates entering ETH Zurich Master's programs.",
     huntingTips: [
       "For current university seniors planning a Master's in Europe: publish/complete a strong undergraduate thesis and research pre-proposal.",
@@ -832,6 +837,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "daad-germany-gov",
+    nationwide: true,
     name: "DAAD Scholarship Database — Germany (German Academic Exchange Service)",
     provider: "Government",
     universityOrOrg: "DAAD (Germany)",
@@ -878,7 +884,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: true,
     deadlineWindow: "Early Action: Nov 1 | Regular: Jan 5 (CSS Profile by Feb 15)",
-    officialUrl: "https://sfs.mit.edu/undergraduate-students/apply-for-aid/international-students/",
+    officialUrl: "https://sfs.mit.edu/undergraduate-students/apply-for-aid/international/",
     coverageSummary: "MIT is 100% need-blind for international applicants and meets 100% of demonstrated financial need (tuition + housing + dining) via grants with $0 loans.",
     huntingTips: [
       "Applying for aid does NOT hurt admission chances at MIT (one of only a handful of need-blind US universities for internationals).",
@@ -969,6 +975,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== OCEANIA (AU, NZ) ====================
   {
     id: "australia-awards-dfat",
+    nationwide: true,
     name: "Australia Awards Scholarships — Australian Government (DFAT)",
     provider: "Government",
     universityOrOrg: "Australian Dept. of Foreign Affairs & Trade (DFAT)",
@@ -1013,7 +1020,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Automatic consideration with unconditional offer",
-    officialUrl: "https://www.sydney.edu.au/scholarships/b/vice-chancellors-international-scholarships-scheme.html",
+    officialUrl: "https://www.sydney.edu.au/scholarships/e/vice-chancellor-international-scholarships-scheme.html",
     coverageSummary: "Up to AUD $40,000 (~$26,000 USD) paid in two installments during Year 1 for high-achieving international students.",
     huntingTips: [
       "No separate scholarship form — secure an unconditional offer before the seasonal round cutoff dates.",
@@ -1039,7 +1046,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Automatic on ANU admission application",
-    officialUrl: "https://www.anu.edu.au/study/scholarships/find-a-scholarship/anu-chancellor-s-international-scholarship",
+    officialUrl: "https://study.anu.edu.au/scholarships/find-scholarship/anu-chancellors-international-scholarship",
     coverageSummary: "25% or 50% tuition fee reduction across the full duration of eligible undergraduate & postgraduate programs at ANU.",
     huntingTips: [
       "Selection is purely based on academic score converted to ANU's ATAR equivalent — apply early for Semester 1/2.",
@@ -1047,6 +1054,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "manaaki-nz-gov",
+    nationwide: true,
     name: "Manaaki New Zealand Scholarships (New Zealand Government)",
     provider: "Government",
     universityOrOrg: "New Zealand Foreign Affairs & Trade (MFAT)",
@@ -1091,7 +1099,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Apr (Sem 2) & Oct (Sem 1)",
-    officialUrl: "https://www.auckland.ac.nz/en/study/scholarships-and-awards/find-a-scholarship/university-of-auckland-international-student-excellence-scholarship-844.html",
+    officialUrl: "https://www.auckland.ac.nz/en/study/scholarships-and-awards/find-a-scholarship.html",
     coverageSummary: "Up to NZ$10,000 (~$6,000 USD) toward tuition fees for new high-achieving international undergraduate and postgraduate students.",
     huntingTips: [
       "Apply for admission first so you receive your Auckland Student ID before the scholarship round closes.",
@@ -1144,7 +1152,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: true,
     deadlineWindow: "Varies by partner university (Oct–Mar)",
-    officialUrl: "https://mastercardfdn.org/all-programs/scholars-program/",
+    officialUrl: "https://mastercardfdn.org/en/what-we-do/our-programs/mastercard-foundation-scholars-program/",
     coverageSummary: "Comprehensive full funding (tuition, housing, books, travel, leadership mentoring) primarily supporting talented youth from Africa with financial need.",
     huntingTips: [
       "Apply directly through a participating Mastercard Foundation partner university listed on the official portal.",
@@ -1154,6 +1162,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== SOUTH AMERICA (BR) ====================
   {
     id: "pec-g-brazil-gov",
+    nationwide: true,
     name: "PEC-G Undergraduate Program — Government of Brazil (Itamaraty)",
     provider: "Government",
     universityOrOrg: "Ministry of Foreign Affairs & Education (Brazil)",
@@ -1181,6 +1190,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== WESTERN, NORTHERN, SOUTHERN & CENTRAL EUROPE (EXPANDED) ====================
   {
     id: "france-eiffel-campusfrance",
+    nationwide: true,
     name: "France Excellence Eiffel Scholarship (France)",
     provider: "Government",
     universityOrOrg: "Campus France / Ministry for Europe & Foreign Affairs",
@@ -1225,7 +1235,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Feb 15 (Science@Leuven & KU Leuven Master Mind)",
-    officialUrl: "https://www.kuleuven.be/english/scholarships",
+    officialUrl: "https://www.kuleuven.be/scholarships/year",
     coverageSummary: "Up to €10,000/year grant + full tuition fee waiver at Belgium's highest-ranked university (KU Leuven).",
     huntingTips: [
       "Check both Flemish Government Master Mind (€10,000 + waiver) and Faculty-specific Science@Leuven grants on the official KU Leuven portal.",
@@ -1234,6 +1244,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "ireland-goi-ies",
+    nationwide: true,
     name: "Government of Ireland International Education Scholarship (GOI-IES · Ireland)",
     provider: "Government",
     universityOrOrg: "Higher Education Authority (HEA Ireland)",
@@ -1251,7 +1262,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Jan–Mar yearly (must hold Irish university offer first)",
-    officialUrl: "https://hea.ie/policy/higher-education-authority/government-of-ireland-international-education-scholarships-goi-ies/",
+    officialUrl: "https://hea.ie/policy/internationalisation/goi-ies/",
     coverageSummary: "100% tuition fee waiver + €10,000 stipend for 1 year of study at eligible Irish universities (Trinity College Dublin, UCD, University of Galway...).",
     huntingTips: [
       "You must hold a conditional or final admission offer from an eligible Irish higher education institution before submitting your GOI-IES application.",
@@ -1259,6 +1270,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "austria-oead-grants",
+    nationwide: true,
     name: "OeAD Grants.at — Austrian Government & University Scholarships (Austria)",
     provider: "Government",
     universityOrOrg: "OeAD · Austria's Agency for Education & Internationalisation",
@@ -1284,6 +1296,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "italy-maeci-gov",
+    nationwide: true,
     name: "MAECI Italian Government Scholarships (Italy)",
     provider: "Government",
     universityOrOrg: "Ministry of Foreign Affairs & International Cooperation (Italy)",
@@ -1327,7 +1340,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Mar–May yearly (SAT / TOLC score required)",
-    officialUrl: "https://www.unibo.it/en/services-and-opportunities/sulphur-grants-and-subsidies/international-student-scholarships",
+    officialUrl: "https://www.unibo.it/en/study/study-grants-and-subsidies",
     coverageSummary: "Full tuition fee exemptions & study grants for high-scoring international Bachelor's & Master's applicants (evaluated via SAT/GRE/TOLC).",
     huntingTips: [
       "Take the SAT early — University of Bologna ranks international undergraduate scholarship candidates strictly by SAT score.",
@@ -1335,6 +1348,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "spain-fundacion-carolina",
+    nationwide: true,
     name: "Fundación Carolina & Spanish University Scholarships (Spain)",
     provider: "Government",
     universityOrOrg: "Fundación Carolina (Spain)",
@@ -1359,6 +1373,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "sweden-si-sisgp",
+    nationwide: true,
     name: "Swedish Institute Scholarships for Global Professionals (Sweden)",
     provider: "Government",
     universityOrOrg: "Swedish Institute (SI · Sweden)",
@@ -1402,7 +1417,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Feb (must rank Lund as #1 on UniversityAdmissions.se by Jan 15)",
-    officialUrl: "https://www.lunduniversity.lu.se/admissions/bachelors-and-masters-studies/scholarships-awards/lund-university-global-scholarship",
+    officialUrl: "https://www.lunduniversity.lu.se/study/admission-degree-studies/scholarships-and-awards",
     coverageSummary: "25%, 50%, 75%, or 100% tuition fee waiver for top non-EU/EEA Bachelor's and Master's students at Lund University.",
     huntingTips: [
       "You MUST list Lund University as your first-priority program on UniversityAdmissions.se before January 15 to qualify.",
@@ -1428,7 +1443,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Jan (submitted together with admission application)",
-    officialUrl: "https://www.helsinki.fi/en/admissions-and-education/apply-bachelors-and-masters-programmes/tuition-fees-and-scholarships",
+    officialUrl: "https://www.helsinki.fi/en/admissions-and-education/apply-bachelors-and-masters-programmes/tuition-fees-and-scholarship-programme",
     coverageSummary: "50% or 100% tuition fee waiver across eligible English-taught Bachelor's and Master's programs in Finland.",
     huntingTips: [
       "Apply inside the single Studyinfo.fi application form in January — no separate portal required.",
@@ -1436,6 +1451,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "denmark-gov-ku",
+    nationwide: true,
     name: "Danish Government Scholarships (University of Copenhagen · Denmark)",
     provider: "Government",
     universityOrOrg: "Danish Ministry of Higher Education / Univ. of Copenhagen",
@@ -1453,7 +1469,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Jan 15 (automatic consideration for non-EU Master's applicants)",
-    officialUrl: "https://www.ku.dk/english/admissions/bachelor-and-master/tuition-fees-and-scholarships/scholarships-for-full-degree-students/",
+    officialUrl: "https://www.ku.dk/studies/admission/scholarships-for-full-degree-students",
     coverageSummary: "Full or partial tuition fee waiver + living expense grant awarded automatically to top-ranked non-EU/EEA Master's admits in Denmark.",
     huntingTips: [
       "Selection is purely academic merit — make sure every transcript, grading scale, and syllabus is uploaded cleanly before January 15.",
@@ -1461,6 +1477,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "hungary-stipendium-hungaricum",
+    nationwide: true,
     name: "Stipendium Hungaricum (Government of Hungary · BSc/MSc/PhD)",
     provider: "Government",
     universityOrOrg: "Tempus Public Foundation (Hungary · Bilateral Agreement)",
@@ -1487,6 +1504,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "poland-nawa-banach",
+    nationwide: true,
     name: "NAWA Stefan Banach Scholarship (Government of Poland)",
     provider: "Government",
     universityOrOrg: "Polish National Agency for Academic Exchange (NAWA)",
@@ -1504,7 +1522,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Mar–Jun yearly (Vietnam eligible)",
-    officialUrl: "https://nawa.gov.pl/en/students/from-outside-the-eu/the-banach-scholarship-programme",
+    officialUrl: "https://bok.uw.edu.pl/stefan-banach-scholarship-programme/",
     coverageSummary: "100% tuition waiver at Polish public universities + monthly living stipend (PLN 1,800/mo) for STEM, Economics & Social Sciences Master's.",
     huntingTips: [
       "Vietnam is on NAWA's eligible developing-partner list — strong choice for affordable, high-quality EU engineering degrees.",
@@ -1514,6 +1532,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== ASIA, MIDDLE EAST & NORTH AMERICA (EXPANDED) ====================
   {
     id: "taiwan-moe-scholarship",
+    nationwide: true,
     name: "MOE Taiwan Scholarship (Government of Taiwan · BSc/MSc/PhD)",
     provider: "Government",
     universityOrOrg: "Ministry of Education (Taiwan)",
@@ -1540,6 +1559,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "india-iccr-scholarship",
+    nationwide: true,
     name: "ICCR Scholarship — Government of India (A2A Portal)",
     provider: "Government",
     universityOrOrg: "Indian Council for Cultural Relations (ICCR)",
@@ -1566,6 +1586,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "turkey-turkiye-burslari",
+    nationwide: true,
     name: "Türkiye Bursları — Government of Turkey (100% Full Ride)",
     provider: "Government",
     universityOrOrg: "Presidency for Turks Abroad (YTB · Türkiye)",
@@ -1619,6 +1640,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "mexico-amexcid-gov",
+    nationwide: true,
     name: "AMEXCID Mexican Government Excellence Scholarships (Mexico)",
     provider: "Government",
     universityOrOrg: "Mexican Agency for International Development Cooperation",
@@ -1645,6 +1667,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== 25%–100% UNIVERSITY MERIT & WAIVER SCHOLARSHIPS FOR TOP GLOBAL SCHOOLS ====================
   {
     id: "germany-deutschlandstipendium",
+    nationwide: true,
     name: "Deutschlandstipendium — Germany National Scholarship (€300/month)",
     provider: "Government",
     scholarshipType: "merit",
@@ -1718,7 +1741,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Dec 1 yearly (MSc applicants; BSc uses NL Scholarship €5,000)",
-    officialUrl: "https://www.tudelft.nl/en/education/practical-matters/scholarships/justus-louise-van-effen-excellence-scholarships",
+    officialUrl: "https://www.tudelft.nl/onderwijs/studievoorlichting/praktische-zaken/scholarships",
     coverageSummary: "Full MSc tuition waiver + living expense contribution (~€12,000+/yr) for top international engineering graduates at TU Delft.",
     huntingTips: [
       "Submit your complete TU Delft application before December 1 (strictly earlier than regular admission deadline).",
@@ -1745,7 +1768,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Jan 15 yearly (varies by UvA faculty)",
-    officialUrl: "https://www.uva.nl/en/education/fees-and-funding/scholarships-and-loans/amsterdam-merit-scholarship/amsterdam-merit-scholarship.html",
+    officialUrl: "https://www.uva.nl/en/education/fees-and-funding/bachelors-scholarships/amsterdam-merit-scholarship",
     coverageSummary: "Partial to full tuition scholarship (€6,000–€25,000 depending on faculty) for top 10% non-EU/EEA applicants at UvA.",
     huntingTips: [
       "Check your specific UvA faculty page (Economics, Science, Humanities) because award tiers and deadlines differ by faculty.",
@@ -1771,7 +1794,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "UCAS Jan + Imperial Scholarship Search Tool",
-    officialUrl: "https://www.imperial.ac.uk/study/fees-and-funding/undergraduate/bursaries-grants-and-scholarships/",
+    officialUrl: "https://www.imperial.ac.uk/study/fees-and-funding/undergraduate/bursaries-grants-scholarships/",
     coverageSummary: "Departmental & international merit awards (typically £5,000–£15,000/yr, ~15%–30% tuition relief) plus external Chevening/Commonwealth routes.",
     huntingTips: [
       "Use Imperial's official Scholarships Search Tool right after receiving your UCAS offer to filter awards open to Vietnamese nationals.",
@@ -1826,7 +1849,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Dec 1 – Jan 15 (must rank KTH #1 on UniversityAdmissions.se)",
-    officialUrl: "https://www.kth.se/en/studies/master/scholarships/kth-scholarship-1.72827",
+    officialUrl: "https://www.kth.se/en/studies/master/admissions/scholarships/kth-scholarship-1.72827",
     coverageSummary: "100% tuition fee waiver for full-degree programs at KTH (student covers living expenses or stacks external grants).",
     huntingTips: [
       "Rank your KTH program as #1 priority on UniversityAdmissions.se and highlight UN Sustainable Development Goals impact in your motivation text.",
@@ -1960,7 +1983,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: true,
     deadlineWindow: "Every semester (Apr / Oct via Kyoto Univ. Student Affairs)",
-    officialUrl: "https://www.kyoto-u.ac.jp/en/education-campus/tuition/exemption",
+    officialUrl: "https://www.kyoto-u.ac.jp/en/current/how-to/tuition/tuition-exemption",
     coverageSummary: "50% or 100% tuition exemption based on academic performance & financial need (plus MEXT University Recommendation track).",
     huntingTips: [
       "Pairs with Kyoto's already low national tuition (535,800 JPY/yr) and JASSO Honors stipend (48,000 JPY/mo).",
@@ -1987,7 +2010,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: true,
     deadlineWindow: "Jun–Aug yearly (DSU Call — requires legalized family income docs)",
-    officialUrl: "https://www.polimi.it/en/prospective-students/tuition-fees-scholarships-and-financial-aid/scholarships/dsu-scholarship",
+    officialUrl: "https://www.polimi.it/en/students/tuition-fees-scholarships-and-financial-aid",
     coverageSummary: "100% tuition waiver + free accommodation (or housing grant) + daily meal card + up to €7,000/yr cash stipend based on family ISEE income.",
     huntingTips: [
       "Start translating and consular-legalizing family income & property documents 3 months before July — DSU is one of Europe's best need-based packages for Vietnamese students.",
@@ -2016,7 +2039,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Dec 1 (Non-EU admission & exemption verification)",
-    officialUrl: "https://www.uio.no/english/studies/admission/tuition/exemptions/",
+    officialUrl: "https://www.uio.no/english/studies/admission/tuition/",
     coverageSummary: "100% tuition fee exemption for eligible bilateral exchange, partner-programme, and qualifying residence categories at Norway's flagship university.",
     huntingTips: [
       "Review UiO's official exemption categories and partner mobility agreements before applying by the December 1 non-EU deadline.",
@@ -2044,7 +2067,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Dec 1 (Non-EU admissions portal)",
-    officialUrl: "https://www.ntnu.edu/studies/financingandscholarships",
+    officialUrl: "https://www.ntnu.edu/studies/financing-and-scholarships",
     coverageSummary: "Full tuition exemption through NTNU institutional partner tracks (Erasmus Mundus Joint Degrees, NORPART, and Anglo-Norwegian/partner grants).",
     huntingTips: [
       "Check NTNU's Erasmus Mundus Joint Master programs, which include full tuition waivers plus monthly EU stipends.",
@@ -2053,6 +2076,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "norway-hkdir-norpart",
+    nationwide: true,
     name: "HK-dir NORPART & Norwegian Government Partner Scholarships (Norway)",
     provider: "Government",
     scholarshipType: "government",
@@ -2135,6 +2159,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "estonia-harno-dora",
+    nationwide: true,
     name: "Estonian National Scholarships — Harno (Government of Estonia)",
     provider: "Government",
     scholarshipType: "government",
@@ -2182,7 +2207,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Jul 15 (Winter) / Jan 15 (Summer)",
-    officialUrl: "https://www.intl.kit.edu/istudies/12977.php",
+    officialUrl: "https://www.intl.kit.edu/istudies/12606.php",
     coverageSummary: "Fee exemption for top 5% gifted non-EU students in Baden-Württemberg (€3,000/yr saved) plus STIPENDIUM mobility/merit grants.",
     huntingTips: [
       "Apply for Baden-Württemberg's gifted-student tuition exemption immediately upon receiving your KIT or Heidelberg admission.",
@@ -2237,7 +2262,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "May–Jun yearly via TU Berlin portal",
-    officialUrl: "https://www.tu.berlin/en/studying/financing-your-studies/scholarships",
+    officialUrl: "https://www.tu.berlin/en/studying",
     coverageSummary: "€300/month (~$3,890/yr) co-funded by German tech sponsors plus access to industry mentorship alongside €0 tuition at TU Berlin.",
     huntingTips: [
       "Combine €0 TU Berlin tuition with a Berlin Werkstudent software/engineering role (€16–€20/hr) to graduate debt-free.",
@@ -2265,7 +2290,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Jan (apply inside Studyinfo.fi application)",
-    officialUrl: "https://www.tuni.fi/en/study-with-us/how-to-apply/tuition-fees-and-scholarships",
+    officialUrl: "https://www.tuni.fi/en/tau/financial-matters/tuition-fees-and-scholarships",
     coverageSummary: "100% full tuition fee waiver (plus €1,500 early-bird discount option for fee-paying admits) across 3-year English Bachelor's degrees.",
     huntingTips: [
       "Check the scholarship box inside Studyinfo.fi during the January joint application; strong SAT scores boost Bachelor's STEM selection.",
@@ -2380,6 +2405,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "belgium-ghent-master-mind",
+    nationwide: true,
     name: "Ghent University Top-Up Grant & Flemish Master Mind (Belgium)",
     provider: "Government",
     scholarshipType: "government",
@@ -2399,7 +2425,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Mar 1 (Ghent University pre-selection for Master Mind)",
-    officialUrl: "https://www.ugent.be/en/facilities/scholarships",
+    officialUrl: "https://www.ugent.be/en/research/funding/globalsouth/master-mind",
     coverageSummary: "€10,000/year living grant + full tuition fee waiver (only ~€130 administrative fee) for outstanding international students at Ghent University.",
     huntingTips: [
       "Apply to Ghent University well before March 1 so the international office can include your file in their 20-candidate Master Mind nomination pool.",
@@ -2426,7 +2452,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Oct (after Year 1) & NAWA cycles (Mar–Jun)",
-    officialUrl: "https://welcome.uj.edu.pl/en_GB/admission/scholarships",
+    officialUrl: "https://welcome.uj.edu.pl/en-GB/",
     coverageSummary: "Monthly Rector's academic merit stipend plus partial tuition fee reductions for top 10% students in each Jagiellonian faculty.",
     huntingTips: [
       "Olympiad laureates and top-ranked students can apply directly for Rector's awards and pair them with Poland's low Kraków living costs.",
@@ -2453,7 +2479,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Admission round (May–Jul) & Annual Rector's call (Oct)",
-    officialUrl: "https://www.students.pw.edu.pl/index.php/Scholarships",
+    officialUrl: "https://www.students.pw.edu.pl/Resources/Students-Life/Scholarships",
     coverageSummary: "Partial tuition fee reductions and monthly Rector's merit scholarships for high-performing engineering and computer science students at WUT.",
     huntingTips: [
       "Strong math/physics scores or international science Olympiad certificates unlock tuition fee reductions right from Year 1.",
@@ -2481,7 +2507,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: true,
     deadlineWindow: "Rolling (apply immediately after IE admission offer)",
-    officialUrl: "https://www.ie.edu/university/admission/financial-aid/",
+    officialUrl: "https://www.ie.edu/financial-aid/",
     coverageSummary: "25% to 100% tuition fee scholarships across all 4 years (including Young Talented Leaders and IE Collaboration Fellowships).",
     huntingTips: [
       "Apply for admission by November–January while IE Foundation's highest 75%–100% scholarship tiers still have full allocation.",
@@ -2509,7 +2535,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Annual Community of Madrid Excellence Call (Jun–Sep)",
-    officialUrl: "https://www.uam.es/uam/en/estudios/becas-y-ayudas",
+    officialUrl: "https://www.uam.es/uam/en/estudios/becas-ayudas",
     coverageSummary: "Community of Madrid Excellence Scholarships (€2,100/yr) + UAM tuition fee waivers paired with Spain's low public ECTS tuition.",
     huntingTips: [
       "Maintain strong Year 1 marks to qualify for the annual Becas de Excelencia de la Comunidad de Madrid.",
@@ -2648,7 +2674,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Jan 15 (UniversityAdmissions.se) -> Scholarship form Feb 1",
-    officialUrl: "https://www.uu.se/en/study/scholarships",
+    officialUrl: "https://www.uu.se/en/study/masters-studies/scholarships",
     coverageSummary: "100% full tuition fee waiver for fee-paying non-EU/EEA students admitted to Uppsala University (must rank Uppsala as Priority #1).",
     huntingTips: [
       "You must rank an Uppsala University program as #1 on UniversityAdmissions.se before January 15 to be eligible for the Global Scholarship.",
@@ -2894,7 +2920,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Jan (FGL English Undergraduate Application)",
-    officialUrl: "https://www.insc.tohoku.ac.jp/english/degree/undergraduate-english/scholarships/",
+    officialUrl: "https://www.insc.tohoku.ac.jp/english/scholarships-for-international-students-tohoku-university-international-excellence-scholarship/",
     coverageSummary: "Full tuition exemption plus monthly stipend support for top admitted international students in Tohoku's 100% English FGL STEM degrees.",
     huntingTips: [
       "Apply to Tohoku's Future Global Leadership (FGL) program in January — no Japanese language proficiency is required at entry.",
@@ -2976,7 +3002,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Advance Offer: Nov 14 | Regular: Jan 9 (automatic consideration)",
-    officialUrl: "https://admission.cuhk.edu.hk/international/fees-and-scholarships/",
+    officialUrl: "https://admission.cuhk.edu.hk/fees-financing-your-studies/scholarships/admission-scholarships-for-undergraduates-only/",
     coverageSummary: "50% tuition waiver up to 100% full tuition + HKD $45,000/yr (~$5,800 USD) living allowance renewable for 4 years with GPA >= 3.0.",
     huntingTips: [
       "CUHK has one of Asia's most generous renewal thresholds (GPA 3.0/4.0) — apply in the November Advance Offer round!",
@@ -3088,7 +3114,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: false,
     requiresFinancialNeed: false,
     deadlineWindow: "SAT Track: Jan–Feb & Apr–May yearly",
-    officialUrl: "https://admissions.kfupm.edu.sa/",
+    officialUrl: "https://www.moe.gov.sa/en/education/higher-education",
     coverageSummary: "100% tuition waiver + free furnished campus housing + textbooks + monthly living stipend + annual return airfare via KFUPM's SAT Track.",
     huntingTips: [
       "Target SAT 1450+ (especially 770+ Math) for KFUPM's streamlined international SAT Track — one of the highest-ROI full-ride engineering degrees.",
@@ -3174,14 +3200,35 @@ export function getScholarshipsForInstitution(
   institutionId?: string,
   region?: RegionCode,
 ): InstitutionScholarship[] {
-  if (institutionId) {
-    const direct = INSTITUTION_SCHOLARSHIPS.filter((s) =>
-      s.institutionIds.includes(institutionId),
-    );
-    if (direct.length > 0) return direct;
+  const effectiveRegion =
+    region ??
+    (institutionId
+      ? VERIFIED_INSTITUTIONS.find((i) => i.id === institutionId)?.region
+      : undefined);
+
+  const direct = institutionId
+    ? INSTITUTION_SCHOLARSHIPS.filter((s) => s.institutionIds.includes(institutionId))
+    : [];
+  const nationwide = effectiveRegion
+    ? INSTITUTION_SCHOLARSHIPS.filter(
+        (s) => s.nationwide === true && s.regions.includes(effectiveRegion),
+      )
+    : [];
+
+  if (direct.length > 0 || nationwide.length > 0) {
+    const merged: InstitutionScholarship[] = [];
+    const seen = new Set<string>();
+    for (const s of [...direct, ...nationwide]) {
+      if (!seen.has(s.id)) {
+        seen.add(s.id);
+        merged.push(s);
+      }
+    }
+    return merged;
   }
-  if (region) {
-    return INSTITUTION_SCHOLARSHIPS.filter((s) => s.regions.includes(region));
+
+  if (effectiveRegion) {
+    return INSTITUTION_SCHOLARSHIPS.filter((s) => s.regions.includes(effectiveRegion));
   }
   return [];
 }
@@ -3293,7 +3340,7 @@ export function evaluateScholarshipReadiness(
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const tier: ScholarshipMatchResult["tier"] = eligible
     ? "strong_match"
-    : clamped >= 45
+    : blockingReasons.length === 1
       ? "stretch"
       : "gap";
 
@@ -3314,6 +3361,9 @@ export function applyScholarshipToOption(
   option: CollegeOption,
   scholarship: InstitutionScholarship,
 ): CollegeOption {
+  const baseInst = option.institutionId
+    ? VERIFIED_INSTITUTIONS.find((i) => i.id === option.institutionId)
+    : undefined;
   return {
     ...option,
     activeScholarshipId: scholarship.id,
@@ -3322,17 +3372,34 @@ export function applyScholarshipToOption(
     annualMeritScholarship: scholarship.annualFixedUsd,
     oneTimeEntryGrantUsd: scholarship.oneTimeUsd,
     maxScholarshipSemesters: scholarship.maxSemesters,
-    scholarshipRenewalGpa: scholarship.renewalGpa ?? option.scholarshipRenewalGpa,
-    bondWarning: scholarship.bondNote ?? option.bondWarning,
+    scholarshipRenewalGpa: scholarship.renewalGpa ?? baseInst?.scholarshipRenewalGpa,
+    bondWarning: scholarship.bondNote ?? baseInst?.bondWarning,
   };
 }
 
 export function clearScholarshipFromOption(option: CollegeOption): CollegeOption {
-  const { activeScholarshipId: _id, activeScholarshipName: _name, ...rest } = option;
+  const baseInst = option.institutionId
+    ? VERIFIED_INSTITUTIONS.find((i) => i.id === option.institutionId)
+    : undefined;
+  const {
+    activeScholarshipId: _id,
+    activeScholarshipName: _name,
+    bondWarning: _bond,
+    scholarshipRenewalGpa: _gpa,
+    maxScholarshipSemesters: _maxSem,
+    ...rest
+  } = option;
   return {
     ...rest,
     tuitionPercentScholarship: 0,
     annualMeritScholarship: 0,
     oneTimeEntryGrantUsd: 0,
+    ...(baseInst?.bondWarning !== undefined ? { bondWarning: baseInst.bondWarning } : {}),
+    ...(baseInst?.scholarshipRenewalGpa !== undefined
+      ? { scholarshipRenewalGpa: baseInst.scholarshipRenewalGpa }
+      : {}),
+    ...(baseInst?.maxScholarshipSemesters !== undefined
+      ? { maxScholarshipSemesters: baseInst.maxScholarshipSemesters }
+      : {}),
   };
 }

@@ -225,4 +225,93 @@ describe("v3 global 6-continent catalog (105+ schools) & typed scholarships (110
       assert.ok(s.huntingTips.length >= 1, `Missing hunting tips on ${s.id}`);
     }
   });
+
+  it("aligns readiness tier strictly with blockingReasons count across all 116 scholarships", () => {
+    const defaultHunter: StudentHunterProfile = {
+      gpaScale4: 3.5,
+      ieltsScore: 6.5,
+      studentStage: "incoming",
+      hasResearchOrOlympiad: false,
+      hasCommunityLeadership: false,
+      needsFinancialAid: false,
+    };
+    for (const s of INSTITUTION_SCHOLARSHIPS) {
+      const m = evaluateScholarshipReadiness(s, defaultHunter);
+      const expectedTier = m.eligible
+        ? "strong_match"
+        : m.blockingReasons.length === 1
+          ? "stretch"
+          : "gap";
+      assert.equal(
+        m.tier,
+        expectedTier,
+        `Tier mismatch on ${s.id}: blockingReasons=${m.blockingReasons.length}, got ${m.tier}, expected ${expectedTier}`,
+      );
+    }
+  });
+
+  it("does not leak bondWarning, renewalGpa, or maxSemesters when clearing or swapping scholarships", () => {
+    const melbInst = VERIFIED_INSTITUTIONS.find((i) => i.id === "unimelb-au")!;
+    const dfatAward = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "australia-awards-dfat")!;
+    const melbMerit = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "unimelb-intl-50")!;
+    const delftInst = VERIFIED_INSTITUTIONS.find((i) => i.id === "tu-delft-nl")!;
+    const nlAward = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "nl-scholarship-netherlands")!;
+
+    const baseMelb = institutionToCollegeOption(melbInst, "test-melb");
+    const withDfat = applyScholarshipToOption(baseMelb, dfatAward);
+    assert.ok(withDfat.bondWarning, "DFAT should attach a bond warning");
+
+    // Swapping to an unbonded award must NOT keep DFAT's bond warning
+    const swapped = applyScholarshipToOption(withDfat, melbMerit);
+    assert.equal(swapped.bondWarning, melbInst.bondWarning);
+
+    // Clearing must restore original institution fields cleanly
+    const clearedMelb = clearScholarshipFromOption(withDfat);
+    assert.equal(clearedMelb.bondWarning, melbInst.bondWarning);
+    assert.equal(clearedMelb.scholarshipRenewalGpa, melbInst.scholarshipRenewalGpa);
+    assert.equal(clearedMelb.maxScholarshipSemesters, melbInst.maxScholarshipSemesters);
+
+    // Clearing NL Scholarship (maxSemesters: 2) must restore TU Delft's original maxScholarshipSemesters
+    const baseDelft = institutionToCollegeOption(delftInst, "test-delft");
+    const withNl = applyScholarshipToOption(baseDelft, nlAward);
+    assert.equal(withNl.maxScholarshipSemesters, 2);
+    const clearedDelft = clearScholarshipFromOption(withNl);
+    assert.equal(clearedDelft.maxScholarshipSemesters, delftInst.maxScholarshipSemesters);
+  });
+
+  it("merges nationwide government awards with direct school awards without leaking regional grants or mis-mapping Cambridge", () => {
+    const polyFrIds = getScholarshipsForInstitution("polytechnique-fr", "FR").map((s) => s.id);
+    assert.ok(polyFrIds.includes("france-polytechnique-bachelor"));
+    assert.ok(polyFrIds.includes("france-eiffel-campusfrance"), "polytechnique-fr should include nationwide Eiffel award");
+
+    const uamEsIds = getScholarshipsForInstitution("uam-madrid-es", "ES").map((s) => s.id);
+    assert.ok(uamEsIds.includes("spain-uam-excellence"));
+    assert.ok(uamEsIds.includes("spain-fundacion-carolina"), "uam-madrid-es should include nationwide Fundación Carolina");
+
+    const kuLeuvenIds = getScholarshipsForInstitution("ku-leuven-be", "BE").map((s) => s.id);
+    assert.ok(kuLeuvenIds.includes("belgium-kuleuven-scholarships"));
+    assert.ok(kuLeuvenIds.includes("belgium-ghent-master-mind"), "ku-leuven-be should include Flemish Master Mind");
+
+    // State / city / school-specific grants must NOT leak to unrelated schools
+    const mitIds = getScholarshipsForInstitution("mit-us", "US").map((s) => s.id);
+    assert.ok(!mitIds.includes("uc-blue-and-gold"), "California UC Blue & Gold must not attach to MIT");
+
+    const tuBerlinIds = getScholarshipsForInstitution("tu-berlin-de", "DE").map((s) => s.id);
+    assert.ok(!tuBerlinIds.includes("tum-intl-waiver"), "Bavarian TUM waiver must not attach to TU Berlin");
+    assert.ok(tuBerlinIds.includes("daad-germany-gov"), "Nationwide DAAD should attach to TU Berlin");
+
+    const bolognaIds = getScholarshipsForInstitution("bologna-it", "IT").map((s) => s.id);
+    assert.ok(!bolognaIds.includes("italy-polimi-dsu"), "PoliMi DSU must not attach to Bologna");
+    assert.ok(!bolognaIds.includes("italy-sapienza-laziodisco"), "Sapienza LazioDiSCo must not attach to Bologna");
+    assert.ok(bolognaIds.includes("italy-maeci-gov"), "Nationwide MAECI should attach to Bologna");
+
+    const tsinghuaIds = getScholarshipsForInstitution("tsinghua-cn", "CN").map((s) => s.id);
+    assert.ok(!tsinghuaIds.includes("china-fudan-shanghai-gov"), "Shanghai SGS must not attach to Tsinghua");
+    assert.ok(tsinghuaIds.includes("csc-china-gov"), "Nationwide CSC should attach to Tsinghua");
+
+    // Cambridge Trust must NOT be mapped to Oxford
+    const oxfordIds = getScholarshipsForInstitution("oxford-uk", "UK").map((s) => s.id);
+    assert.ok(oxfordIds.includes("reach-oxford-uk"));
+    assert.ok(!oxfordIds.includes("cambridge-trust-uk"), "cambridge-trust-uk must NOT map to oxford-uk");
+  });
 });

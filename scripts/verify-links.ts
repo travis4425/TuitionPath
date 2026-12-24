@@ -34,46 +34,74 @@ function collectUniqueUrls(): AuditEntry[] {
   return [...map.entries()].map(([url, refs]) => ({ url, refs }));
 }
 
-async function checkUrl(entry: AuditEntry): Promise<AuditResult> {
+async function fetchWithTimeout(url: string, method: "HEAD" | "GET", timeoutMs = 18_000): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 9_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(entry.url, {
-      method: "HEAD",
+    return await fetch(url, {
+      method,
       redirect: "follow",
       signal: controller.signal,
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; UniAtlasLinkAudit/1.0)" },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      },
     });
-    if (res.status === 405 || res.status === 501) {
-      const getRes = await fetch(entry.url, {
-        method: "GET",
-        redirect: "follow",
-        signal: controller.signal,
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; UniAtlasLinkAudit/1.0)" },
-      });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function classifyStatus(status: number): "ok" | "bot-walled" | "broken" {
+  if (status >= 200 && status < 300) return "ok";
+  if (status === 403 || status === 429) return "bot-walled";
+  return "broken";
+}
+
+async function checkUrl(entry: AuditEntry): Promise<AuditResult> {
+  const retryOnHeadStatuses = new Set([400, 404, 405, 412, 501]);
+  try {
+    const res = await fetchWithTimeout(entry.url, "HEAD");
+    if (!retryOnHeadStatuses.has(res.status)) {
+      return {
+        url: entry.url,
+        refs: entry.refs,
+        status: res.status,
+        note: classifyStatus(res.status),
+      };
+    }
+  } catch {
+    // Some servers reset connections on HEAD; fall back to GET below.
+  }
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const getRes = await fetchWithTimeout(entry.url, "GET", 18_000);
+      await getRes.body?.cancel().catch(() => undefined);
       return {
         url: entry.url,
         refs: entry.refs,
         status: getRes.status,
-        note: getRes.ok ? "ok" : getRes.status === 403 || getRes.status === 429 ? "bot-walled" : "broken",
+        note: classifyStatus(getRes.status),
       };
+    } catch (err) {
+      if (attempt === 1) {
+        return {
+          url: entry.url,
+          refs: entry.refs,
+          status: "ERR",
+          note: err instanceof Error ? err.message : "network error",
+        };
+      }
     }
-    return {
-      url: entry.url,
-      refs: entry.refs,
-      status: res.status,
-      note: res.ok ? "ok" : res.status === 403 || res.status === 429 ? "bot-walled" : "broken",
-    };
-  } catch (err) {
-    return {
-      url: entry.url,
-      refs: entry.refs,
-      status: "ERR",
-      note: err instanceof Error ? err.message : "network error",
-    };
-  } finally {
-    clearTimeout(timer);
   }
+
+  return {
+    url: entry.url,
+    refs: entry.refs,
+    status: "ERR",
+    note: "network error",
+  };
 }
 
 async function main() {

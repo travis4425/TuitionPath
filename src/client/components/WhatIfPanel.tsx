@@ -20,6 +20,7 @@ export function WhatIfPanel({
 }: WhatIfPanelProps) {
   const { t } = useI18nTheme();
   const loseMerit = whatIf.loseMeritAfterYear1 ?? false;
+  const includeLiving = whatIf.includeLivingCosts ?? true;
   const aprValue = whatIf.loanAprPercentOverride ?? profile.defaultLoanAprPercent;
   const workHoursValue = whatIf.workHoursPerWeekOverride ?? profile.workHoursPerWeek;
   const inflationValue = whatIf.tuitionInflationPercentOverride ?? baselineInflationPercent;
@@ -71,6 +72,27 @@ export function WhatIfPanel({
           aria-checked={loseMerit}
           className={`switch-btn ${loseMerit ? "is-on" : ""}`}
           onClick={() => onChange({ ...whatIf, loseMeritAfterYear1: !loseMerit })}
+        >
+          <span className="switch-thumb" />
+        </button>
+      </div>
+
+      <div className="whatif-toggle-card">
+        <div className="whatif-toggle-copy">
+          <label htmlFor="include-living-toggle" className="whatif-toggle-title">
+            {t("whatif.includeLiving")}
+          </label>
+          <span className="whatif-toggle-desc">
+            {t("whatif.includeLivingDesc")}
+          </span>
+        </div>
+        <button
+          id="include-living-toggle"
+          type="button"
+          role="switch"
+          aria-checked={includeLiving}
+          className={`switch-btn ${includeLiving ? "is-on" : ""}`}
+          onClick={() => onChange({ ...whatIf, includeLivingCosts: !includeLiving })}
         >
           <span className="switch-thumb" />
         </button>

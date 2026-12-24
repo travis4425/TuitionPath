@@ -405,3 +405,54 @@ describe("STUDENT_PRESETS", () => {
     }
   });
 });
+
+describe("3-year per_credit billing & includeLivingCosts toggle", () => {
+  it("charges exact published annual tuition for 3-year per_credit degrees (90 cr @ 15 cr/sem, 96 cr @ 16 cr/sem)", () => {
+    const threeYr90: CollegeOption = {
+      ...BASE_OPTION,
+      id: "eu-3yr-90",
+      billingModel: "per_credit",
+      totalDegreeCredits: 90,
+      annualTuitionYears1To2: 12_000,
+      annualTuitionYears3To4: 12_000,
+      tuitionInflationPercent: 0,
+      annualMeritScholarship: 0,
+      annualNeedGrant: 0,
+    };
+    const res90 = simulateCollegeOption(threeYr90, { ...BASE_PROFILE, creditsPerSemester: 15 });
+    assert.equal(res90.years.length, 3);
+    assert.equal(res90.years[0].tuition, 12_000);
+    assert.equal(res90.years[1].tuition, 12_000);
+    assert.equal(res90.years[2].tuition, 12_000);
+
+    const threeYr96: CollegeOption = {
+      ...threeYr90,
+      id: "eu-3yr-96",
+      totalDegreeCredits: 96,
+    };
+    const res96 = simulateCollegeOption(threeYr96, { ...BASE_PROFILE, creditsPerSemester: 16 });
+    assert.equal(res96.years.length, 3);
+    assert.equal(res96.years[0].tuition, 12_000);
+    assert.equal(res96.years[1].tuition, 12_000);
+    assert.equal(res96.years[2].tuition, 12_000);
+  });
+
+  it("excludes living costs across study, summer, and co-op semesters when includeLivingCosts is false", () => {
+    const withLiving = simulateCollegeOption(
+      { ...BASE_OPTION, coopSemestersCount: 1, coopNetEarningsPerTermUsd: 5_000 },
+      BASE_PROFILE,
+      { summerCreditsPerYearOverride: 3, includeLivingCosts: true },
+    );
+    const tuitionOnly = simulateCollegeOption(
+      { ...BASE_OPTION, coopSemestersCount: 1, coopNetEarningsPerTermUsd: 5_000 },
+      BASE_PROFILE,
+      { summerCreditsPerYearOverride: 3, includeLivingCosts: false },
+    );
+
+    assert.ok(withLiving.semesters.some((s) => s.livingCost > 0));
+    assert.ok(tuitionOnly.semesters.every((s) => s.livingCost === 0));
+    assert.ok(tuitionOnly.years.every((y) => y.livingCost === 0));
+    assert.ok(tuitionOnly.totalGrossCost < withLiving.totalGrossCost);
+    assert.ok(tuitionOnly.totalDebtAtGraduation <= withLiving.totalDebtAtGraduation);
+  });
+});

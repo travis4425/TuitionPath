@@ -491,6 +491,13 @@ function validateWhatIf(raw: unknown): ValidationResult<WhatIfParams> {
     value.loseMeritAfterYear1 = raw.loseMeritAfterYear1;
   }
 
+  if (raw.includeLivingCosts !== undefined) {
+    if (typeof raw.includeLivingCosts !== "boolean") {
+      return { ok: false, error: "whatIf.includeLivingCosts must be a boolean" };
+    }
+    value.includeLivingCosts = raw.includeLivingCosts;
+  }
+
   if (raw.loanAprPercentOverride !== undefined) {
     const apr = validateFiniteNumber(raw.loanAprPercentOverride, "whatIf.loanAprPercentOverride", {
       min: 0,

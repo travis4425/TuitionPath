@@ -22,8 +22,15 @@ import {
   type StudentProfile,
 } from "../core/types";
 
+export type ChatQuickIntent =
+  | "europe_cs_budget"
+  | "why_red"
+  | "compare_selected"
+  | "full_ride_profile";
+
 export interface ChatRequestPayload {
   message: string;
+  intent?: ChatQuickIntent;
   language?: string;
   currency?: DisplayCurrency;
   profile?: Partial<StudentProfile>;
@@ -133,12 +140,53 @@ const COUNTRY_KEYWORDS: Array<{ code: RegionCode; patterns: string[] }> = [
 ];
 
 const CONTINENT_KEYWORDS: Array<{ code: ContinentCode; patterns: string[] }> = [
-  { code: "EUROPE", patterns: ["europe", "european", "châu âu", "âu châu", "européen"] },
-  { code: "ASIA", patterns: ["asia", "asian", "châu á", "asie"] },
-  { code: "NORTH_AMERICA", patterns: ["north america", "bắc mỹ", "amérique du nord"] },
-  { code: "OCEANIA", patterns: ["oceania", "châu đại dương", "châu úc", "océanie"] },
-  { code: "MIDDLE_EAST_AFRICA", patterns: ["middle east", "africa", "trung đông", "châu phi", "moyen-orient", "afrique"] },
-  { code: "SOUTH_AMERICA", patterns: ["south america", "latin america", "nam mỹ", "amérique du sud"] },
+  {
+    code: "EUROPE",
+    patterns: [
+      "europe", "european", "châu âu", "âu châu", "européen", "europa", "europä",
+      "أوروبا", "أوروبي", "eropa", "欧州", "ヨーロッパ", "유럽", "欧洲", "歐洲",
+      "европ", "ยุโรป",
+    ],
+  },
+  {
+    code: "ASIA",
+    patterns: [
+      "asia", "asian", "châu á", "asie", "asien", "ásia", "آسيا", "アジア",
+      "아시아", "亚洲", "亞洲", "ази", "เอเชีย",
+    ],
+  },
+  {
+    code: "NORTH_AMERICA",
+    patterns: [
+      "north america", "bắc mỹ", "amérique du nord", "nordamerika", "américa del norte",
+      "américa do norte", "nord america", "أمريكا الشمالية", "amerika utara",
+      "北米", "북미", "北美", "северн", "อเมริกาเหนือ",
+    ],
+  },
+  {
+    code: "OCEANIA",
+    patterns: [
+      "oceania", "châu đại dương", "châu úc", "océanie", "ozeanien", "oceanía",
+      "أوقيانوسيا", "oseania", "オセアニア", "오세아니아", "大洋洲", "океани", "โอเชียเนีย",
+    ],
+  },
+  {
+    code: "MIDDLE_EAST_AFRICA",
+    patterns: [
+      "middle east", "africa", "trung đông", "châu phi", "moyen-orient", "afrique",
+      "naher osten", "afrika", "medio oriente", "áfrica", "الشرق الأوسط", "أفريقيا",
+      "timur tengah", "中東", "アフリカ", "중동", "아프리카", "中东", "非洲", "中東",
+      "ближн", "африк", "ตะวันออกกลาง", "แอฟริกา",
+    ],
+  },
+  {
+    code: "SOUTH_AMERICA",
+    patterns: [
+      "south america", "latin america", "nam mỹ", "amérique du sud", "südamerika",
+      "américa del sur", "américa do sul", "sud america", "أمريكا الجنوبية",
+      "amerika selatan", "南米", "남미", "南美", "южн", "อเมริกาใต้",
+    ],
+  },
 ];
 
 const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
@@ -155,6 +203,25 @@ const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
       "phần mềm",
       "data science",
       "informatique",
+      "informatik",
+      "informática",
+      "informatica",
+      "computação",
+      "computacao",
+      "علوم الحاسوب",
+      "حاسوب",
+      "ilmu komputer",
+      "komputer",
+      "コンピュータ",
+      "情報科学",
+      "컴퓨터공학",
+      "컴퓨터",
+      "计算机",
+      "資訊科學",
+      "資訊工程",
+      "информатик",
+      "компьютер",
+      "คอมพิวเตอร์",
       "machine learning",
       " cs ",
       " ai ",
@@ -170,6 +237,17 @@ const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
       "robotics",
       "robot",
       "ingénierie",
+      "ingenieur",
+      "ingeniería",
+      "engenharia",
+      "ingegneria",
+      "هندسة",
+      "teknik",
+      "工学",
+      "공학",
+      "工程",
+      "инженер",
+      "วิศวกรรม",
       "bách khoa",
       "civil",
       "aerospace",
@@ -190,6 +268,22 @@ const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
       "quản trị",
       "marketing",
       "accounting",
+      "wirtschaft",
+      "negocios",
+      "negócios",
+      "economia",
+      "أعمال",
+      "مالية",
+      "bisnis",
+      "経営",
+      "経済",
+      "경영",
+      "경제",
+      "商科",
+      "金融",
+      "бизнес",
+      "экономик",
+      "บริหารธุรกิจ",
     ],
   },
   {
@@ -204,6 +298,16 @@ const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
       "biomed",
       "pharma",
       "médecine",
+      "medizin",
+      "medicina",
+      "طب",
+      "kedokteran",
+      "医学",
+      "의학",
+      "医学",
+      "醫學",
+      "медицин",
+      "แพทย",
       "nursing",
       "life sciences",
     ],
@@ -222,6 +326,14 @@ const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
       "biology",
       "sinh học",
       "sciences naturelles",
+      "naturwissenschaft",
+      "ciencias naturales",
+      "علوم طبيعية",
+      "自然科学",
+      "자연과학",
+      "自然科學",
+      "естествен",
+      "วิทยาศาสตร์",
     ],
   },
   {
@@ -235,6 +347,21 @@ const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
       "urban",
       "industrial design",
       "fashion",
+      "architektur",
+      "arquitectura",
+      "architettura",
+      "تصميم",
+      "عمارة",
+      "デザイン",
+      "建築",
+      "디자인",
+      "건축",
+      "设计",
+      "設計",
+      "дизайн",
+      "архитектур",
+      "ออกแบบ",
+      "สถาปัตยกรรม",
     ],
   },
   {
@@ -249,6 +376,17 @@ const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
       "droit",
       "political",
       "chính trị",
+      "recht",
+      "derecho",
+      "direito",
+      "giurisprudenza",
+      "قانون",
+      "hukum",
+      "法学",
+      "법학",
+      "法律",
+      "право",
+      "นิติศาสตร์",
     ],
   },
   {
@@ -265,6 +403,13 @@ const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
       "psychology",
       "tâm lý",
       "media",
+      "geisteswissenschaft",
+      "humanidades",
+      "إنسانيات",
+      "人文",
+      "인문",
+      "гуманитар",
+      "มนุษยศาสตร์",
     ],
   },
 ];
@@ -308,19 +453,28 @@ function parseMaxAnnualBudgetUsd(text: string): number | null {
     if (Number.isFinite(val) && val > 0) return Math.round((val * 1_000_000) / USD_TO_VND_RATE);
   }
 
-  // Check USD k ("$15k", "15k usd", "15k$")
-  const kMatch = lower.match(/(?:\$\s*(\d+(?:[.,]\d+)?)\s*k\b)|(\d+(?:[.,]\d+)?)\s*k\s*(?:\$|usd)/);
+  // Check CJK ten-thousand USD/EUR units ("1万ドル", "1万美元", "1 萬美元", "1만 달러")
+  const wanMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:万|萬|만)\s*(?:ドル|美元|美金|달러|usd|\$|€|ユーロ|欧元|歐元)?/);
+  if (wanMatch) {
+    const val = Number(wanMatch[1].replace(",", "."));
+    if (Number.isFinite(val) && val > 0 && val <= 50) return Math.round(val * 10_000);
+  }
+
+  // Check USD/EUR k ("$15k", "15k usd", "15k$", "€10k", "10k€")
+  const kMatch = lower.match(/(?:[$€]\s*(\d+(?:[.,]\d+)?)\s*k(?![a-z]))|(\d+(?:[.,]\d+)?)\s*k\s*(?:[$€]|usd|eur)/);
   if (kMatch) {
     const raw = kMatch[1] ?? kMatch[2];
     const val = Number(raw.replace(",", "."));
     if (Number.isFinite(val) && val > 0) return Math.round(val * 1_000);
   }
 
-  // Check USD plain ("$15,000", "15000 usd", "15,000$")
-  const usdMatch = lower.match(/(?:\$\s*(\d[\d,.]*))|(?:(\d[\d,.]*)\s*(?:usd|\$))/);
+  // Check USD/EUR plain ("$15,000", "15000 usd", "10 000 $", "10.000 €", "€10,000")
+  const usdMatch = lower.match(/(?:[$€]\s*(\d[\d,.\s]*\d))|(?:(\d[\d,.\s]*\d)\s*(?:usd|eur|[$€]))/);
   if (usdMatch) {
-    const raw = (usdMatch[1] ?? usdMatch[2]).replace(/,/g, "");
-    const val = Number(raw);
+    const raw = (usdMatch[1] ?? usdMatch[2]).trim().replace(/\s+/g, "");
+    // Handle European dot-thousand separator (e.g. "10.000") vs decimal
+    const normalized = /^\d{1,3}(?:\.\d{3})+$/.test(raw) ? raw.replace(/\./g, "") : raw.replace(/,/g, "");
+    const val = Number(normalized);
     if (Number.isFinite(val) && val >= 500) return Math.round(val);
   }
 
@@ -364,6 +518,10 @@ function detectMajor(text: string): MajorField | null {
     if (entry.patterns.some((p) => lower.includes(p))) {
       return entry.field;
     }
+  }
+  // Standalone CS / AI tokens even when adjacent to CJK/punctuation (e.g. "のCS大学")
+  if (/(?:^|[^a-z])(?:cs|ai)(?:$|[^a-z])/i.test(text)) {
+    return "cs_ai";
   }
   return null;
 }
@@ -441,26 +599,46 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
   const lower = message.toLowerCase();
 
   const countries = detectCountries(message);
-  const continents = detectContinents(message);
-  const major = detectMajor(message);
-  const maxBudgetUsd = parseMaxAnnualBudgetUsd(message);
+  let continents = detectContinents(message);
+  let major = detectMajor(message);
+  let maxBudgetUsd = parseMaxAnnualBudgetUsd(message);
   const mentionedInsts = detectInstitutions(message);
 
-  const isWhyRedQuery =
-    /(?:tại sao|vì sao|why|pourquoi).*(?:đỏ|red|rouge|không đủ|ineligible|thiếu|fail|rớt|trượt|blocked|không apply|chưa đủ)/i.test(
-      lower,
-    ) ||
-    /(?:học bổng.*(?:đỏ|không đủ|thiếu)|scholarship.*(?:red|ineligible)|improve.*profile|cải thiện hồ sơ|đủ điều kiện|how to qualify|bourses.*(?:rouge|inéligible))/i.test(
+  const hasWhyCue =
+    /(?:tại sao|vì sao|why|pourquoi|لماذا|mengapa|kenapa|理由|なぜ|이유|왜|为什么|為什麼|warum|por qué|por que|perché|почему|waarom|ทำไม)/i.test(
       lower,
     );
+  const hasRedOrIneligibleCue =
+    /(?:đỏ|\bred\b|rouge|أحمر|الأحمر|merah|赤|빨간|빨강|红|紅|\brot\b|rojo|vermelho|ross[aei]|красн|rood|สีแดง|แดง|không đủ|ineligible|thiếu|\bfail\b|rớt|trượt|blocked|không apply|chưa đủ|inéligible)/i.test(
+      lower,
+    );
+  const isWhyRedQuery =
+    payload.intent === "why_red" ||
+    (payload.intent === undefined &&
+      ((hasWhyCue && hasRedOrIneligibleCue) ||
+        /(?:học bổng.*(?:đỏ|không đủ|thiếu)|scholarship.*(?:red|ineligible)|improve.*profile|cải thiện hồ sơ|đủ điều kiện|how to qualify|bourses.*(?:rouge|inéligible))/i.test(
+          lower,
+        )));
 
   const isCompareQuery =
-    /(?:so sánh|compare|comparer|versus|\bvs\b|khác nhau|đã chọn|selected|sélection)/i.test(lower);
+    payload.intent === "compare_selected" ||
+    (payload.intent === undefined &&
+      /(?:so sánh|compare|comparer|versus|\bvs\b|khác nhau|đã chọn|selected|sélection|قارن|اخترتها|bandingkan|比較|選んで|비교|선택한|对比|比较|比較|vergleichen|gewählten|comparar|seleccionadas|selecionadas|confronta|selezionate|сравни|выбранные|vergelijk|geselecteerde|เปรียบเทียบ|เลือกไว้)/i.test(
+        lower,
+      ));
 
   const isScholarshipQuery =
-    /(?:học bổng|scholarship|bourse|full[- ]?ride|toàn phần|waiver|miễn giảm|merit|need[- ]?based|grant)/i.test(
-      lower,
-    );
+    payload.intent === "full_ride_profile" ||
+    (payload.intent === undefined &&
+      /(?:học bổng|scholarship|bourse|full[- ]?ride|toàn phần|waiver|miễn giảm|merit|need[- ]?based|grant|منح|منحة|beasiswa|奨学金|장학금|奖学金|獎學金|stipendi|beca|bolsa|bors[ae]|стипенди|beurs|beurzen|ทุน)/i.test(
+        lower,
+      ));
+
+  if (payload.intent === "europe_cs_budget") {
+    continents = ["EUROPE"];
+    major = "cs_ai";
+    maxBudgetUsd = 10_000;
+  }
 
   // 1. WHY SCHOLARSHIPS ARE RED / PROFILE ELIGIBILITY DIAGNOSIS
   if (isWhyRedQuery) {
@@ -640,15 +818,15 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
 
       if (lang === "vi") {
         lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}): Học phí ${tuitionStr}/năm · Sinh hoạt ~${livingStr}/năm · ${years} năm · ${schols.length} học bổng (tối đa ${maxWaiver}%, hồ sơ bạn đạt ${eligibleCount} suất).`,
+          `• ${inst.name} (${REGION_LABELS[inst.region]}): Học phí công bố ${tuitionStr}/năm · Sinh hoạt ước tính (tùy chọn) ~${livingStr}/năm · ${years} năm · ${schols.length} học bổng (tối đa ${maxWaiver}%, hồ sơ bạn đạt ${eligibleCount} suất).`,
         );
       } else if (lang === "fr") {
         lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}) : Frais ${tuitionStr}/an · Vie ~${livingStr}/an · ${years} ans · ${schols.length} bourses (max ${maxWaiver} %, ${eligibleCount} éligible(s)).`,
+          `• ${inst.name} (${REGION_LABELS[inst.region]}) : Frais publiés ${tuitionStr}/an · Vie estimée (optionnel) ~${livingStr}/an · ${years} ans · ${schols.length} bourses (max ${maxWaiver} %, ${eligibleCount} éligible(s)).`,
         );
       } else {
         lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}): Tuition ${tuitionStr}/yr · Living ~${livingStr}/yr · ${years} yrs · ${schols.length} verified scholarships (up to ${maxWaiver}% waiver, ${eligibleCount} eligible for your profile).`,
+          `• ${inst.name} (${REGION_LABELS[inst.region]}): Published tuition ${tuitionStr}/yr · Est. living (optional) ~${livingStr}/yr · ${years} yrs · ${schols.length} verified scholarships (up to ${maxWaiver}% waiver, ${eligibleCount} eligible for your profile).`,
         );
       }
       addCitation(citations, seenUrls, `${inst.shortName} (${inst.sourceLabel})`, inst.officialSourceUrl);
@@ -670,7 +848,7 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
   }
 
   // 3. SPECIFIC UNIVERSITY DEEP-DIVE (1–2 named schools)
-  if (mentionedInsts.length >= 1 && mentionedInsts.length <= 3) {
+  if (payload.intent === undefined && mentionedInsts.length >= 1 && mentionedInsts.length <= 3) {
     const lines: string[] = [];
     for (const inst of mentionedInsts) {
       const schols = getScholarshipsForInstitution(inst.id, inst.region);
@@ -681,17 +859,17 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       if (lang === "vi") {
         lines.push(`**${inst.name}** (${inst.cityOrProvince}, ${REGION_LABELS[inst.region]}):`);
         lines.push(`• Học phí công bố: ${tuitionStr}/năm${inst.localCurrencyNote ? ` (${inst.localCurrencyNote})` : ""}`);
-        lines.push(`• Chi phí sinh hoạt ước tính: ${livingStr}/năm`);
+        lines.push(`• Chi phí sinh hoạt ước tính (tùy chọn trong Mô phỏng): ~${livingStr}/năm`);
         if (majorList) lines.push(`• Ngành nổi bật: ${majorList}`);
       } else if (lang === "fr") {
         lines.push(`**${inst.name}** (${inst.cityOrProvince}, ${REGION_LABELS[inst.region]}) :`);
         lines.push(`• Frais publiés : ${tuitionStr}/an${inst.localCurrencyNote ? ` (${inst.localCurrencyNote})` : ""}`);
-        lines.push(`• Coût de la vie estimé : ${livingStr}/an`);
+        lines.push(`• Coût de la vie estimé (optionnel dans le simulateur) : ~${livingStr}/an`);
         if (majorList) lines.push(`• Filières clés : ${majorList}`);
       } else {
         lines.push(`**${inst.name}** (${inst.cityOrProvince}, ${REGION_LABELS[inst.region]}):`);
         lines.push(`• Published tuition: ${tuitionStr}/yr${inst.localCurrencyNote ? ` (${inst.localCurrencyNote})` : ""}`);
-        lines.push(`• Est. living cost: ${livingStr}/yr`);
+        lines.push(`• Est. living cost (optional regional estimate): ~${livingStr}/yr`);
         if (majorList) lines.push(`• Key majors: ${majorList}`);
       }
       addCitation(citations, seenUrls, `${inst.shortName} (${inst.sourceLabel})`, inst.officialSourceUrl);
@@ -714,7 +892,11 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
 
   // 4. SCHOLARSHIP SEARCH (when user asks specifically about scholarships / full-ride)
   if (isScholarshipQuery && maxBudgetUsd === null) {
-    const fullRide = /(?:100%|full[- ]?ride|toàn phần|intégrale|complète)/i.test(lower);
+    const fullRide =
+      payload.intent === "full_ride_profile" ||
+      /(?:100\s*%|full[- ]?ride|toàn phần|intégrale|complète|التغطية الكاملة|كاملة|penuh|全額|全额|vollstipendi|integrai|integral|полн|volledige|เต็มจำนวน)/i.test(
+        lower,
+      );
     let matches = INSTITUTION_SCHOLARSHIPS.filter((s) => {
       if (countries.length > 0 && !countries.includes(getScholarshipCountry(s))) return false;
       if (continents.length > 0 && !continents.includes(getScholarshipContinent(s))) return false;

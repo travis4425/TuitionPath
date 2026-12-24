@@ -119,6 +119,7 @@ export function simulateCollegeOption(
   whatIf?: WhatIfParams,
 ): SimulationResult {
   const loseMeritAfterYear1 = whatIf?.loseMeritAfterYear1 ?? false;
+  const includeLivingCosts = whatIf?.includeLivingCosts ?? true;
   const aprPercent = whatIf?.loanAprPercentOverride ?? profile.defaultLoanAprPercent;
   const workHours = whatIf?.workHoursPerWeekOverride ?? profile.workHoursPerWeek;
   const inflationPercent = whatIf?.tuitionInflationPercentOverride ?? option.tuitionInflationPercent;
@@ -164,7 +165,7 @@ export function simulateCollegeOption(
   const annualWorkIncome = round2(workHours * profile.hourlyWage * profile.weeksPerYear);
   const semesterWorkIncome = round2(annualWorkIncome / 2);
   const semesterFamilyContribution = round2(profile.annualFamilyContribution / 2);
-  const semesterLivingCost = round2(option.annualLivingCost / 2);
+  const semesterLivingCost = includeLivingCosts ? round2(option.annualLivingCost / 2) : 0;
 
   let remainingCredits = totalCreditsRequiredOnCampus;
   let studySemIndex = 0;
@@ -277,7 +278,8 @@ export function simulateCollegeOption(
 
     if (billingModel === "per_credit") {
       // Pay strictly for the credits of the courses enrolled this semester (e.g., 1 course = 2–4 cr).
-      const standardSemCredits = Math.max(12, Math.round(totalDegreeCredits / 8));
+      const standardSemesters = totalDegreeCredits <= 96 ? 6 : 8;
+      const standardSemCredits = Math.max(12, Math.round(totalDegreeCredits / standardSemesters));
       const semPerCredit = inflatedAnnualTuition / (standardSemCredits * 2);
       tuitionBase = round2(creditsTaken * semPerCredit);
       overloadTuition = 0;
@@ -374,7 +376,7 @@ export function simulateCollegeOption(
       remainingCredits = Math.max(0, remainingCredits - sumCredits);
       const sumTuition = round2(sumCredits * inflatedPerCredit);
       overloadAndRetakeExtraTuitionUsd = round2(overloadAndRetakeExtraTuitionUsd + sumTuition);
-      const sumLiving = round2(option.annualLivingCost * 0.12);
+      const sumLiving = includeLivingCosts ? round2(option.annualLivingCost * 0.12) : 0;
       const sumGross = round2(sumTuition + sumLiving);
       const sumLoan = round2(Math.max(0, sumGross - cashCarryForward));
       const sumCarryUsed = round2(Math.min(cashCarryForward, sumGross));
@@ -744,6 +746,9 @@ export function compareOptions(
 
   const appliedWhatIf: ComparisonSummary["appliedWhatIf"] = {
     loseMeritAfterYear1: whatIf?.loseMeritAfterYear1 ?? false,
+    ...(whatIf?.includeLivingCosts !== undefined
+      ? { includeLivingCosts: whatIf.includeLivingCosts }
+      : {}),
     ...(whatIf?.loanAprPercentOverride !== undefined
       ? { loanAprPercentOverride: whatIf.loanAprPercentOverride }
       : {}),

@@ -9,7 +9,7 @@ import { STUDENT_PRESETS } from "../core/presets";
 import { VERIFIED_INSTITUTIONS } from "../core/institutions";
 import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/scholarships";
 import type { SavedPlan } from "../core/types";
-import { answerStudyAbroadQuestion, type ChatRequestPayload } from "./chat";
+import { answerStudyAbroadQuestion, type ChatQuickIntent, type ChatRequestPayload } from "./chat";
 import { getOrTranslateBundle } from "./i18n-translator";
 import { createPlanStore } from "./store";
 import {
@@ -25,6 +25,13 @@ export interface AppOptions {
   /** Max requests per minute per IP for chat & mutating plan endpoints (default: 60). */
   rateLimitMax?: number;
 }
+
+const VALID_CHAT_INTENTS: ReadonlySet<ChatQuickIntent> = new Set([
+  "europe_cs_budget",
+  "why_red",
+  "compare_selected",
+  "full_ride_profile",
+]);
 
 const SESSION_ID_REGEX = /^[a-zA-Z0-9_-]{12,64}$/;
 
@@ -159,8 +166,15 @@ export function createApp(options: AppOptions = {}): express.Express {
       return;
     }
 
+    const rawIntent = typeof body.intent === "string" ? body.intent : undefined;
+    const intent =
+      rawIntent && VALID_CHAT_INTENTS.has(rawIntent as ChatQuickIntent)
+        ? (rawIntent as ChatQuickIntent)
+        : undefined;
+
     const payload: ChatRequestPayload = {
       message: trimmed,
+      intent,
       language: typeof body.language === "string" ? body.language : "en",
       currency: body.currency === "USD" ? "USD" : "VND",
       profile:
