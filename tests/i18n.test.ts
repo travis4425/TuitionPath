@@ -73,12 +73,16 @@ describe("i18n dictionary", () => {
     }
   });
 
-  it("covers all 8 region codes", () => {
+  it("covers all 33 region codes and all 5 scholarship type labels", () => {
     const regions = Object.keys(REGION_LABELS);
-    assert.equal(regions.length, 8);
+    assert.equal(regions.length, 33);
     for (const locale of LOCALES) {
       for (const region of regions) {
         const key = `region.${region}` as TKey;
+        assert.ok(TRANSLATIONS[locale][key], `${locale} missing ${key}`);
+      }
+      for (const st of ["merit", "need_based", "government", "tuition_waiver", "corporate"]) {
+        const key = `stype.${st}` as TKey;
         assert.ok(TRANSLATIONS[locale][key], `${locale} missing ${key}`);
       }
     }

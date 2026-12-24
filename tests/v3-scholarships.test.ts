@@ -9,18 +9,31 @@ import {
   evaluateScholarshipReadiness,
   getScholarshipContinent,
   getScholarshipCountry,
+  getScholarshipType,
   getScholarshipsForInstitution,
 } from "../src/core/scholarships";
 import { compareOptions } from "../src/core/finance";
 import { STUDENT_PRESETS } from "../src/core/presets";
-import { CONTINENT_CODES, type RegionCode, type StudentHunterProfile } from "../src/core/types";
+import { CONTINENT_CODES, REGION_TO_CONTINENT, type RegionCode, type StudentHunterProfile } from "../src/core/types";
 
-describe("v3 multi-province Vietnam + 8-country global catalog & scholarships", () => {
-  it("covers all 8 countries and 5 distinct Vietnamese cities/provinces", () => {
+describe("v3 global 6-continent catalog (65+ schools) & typed scholarships (75+)", () => {
+  it("covers all 6 continents, 30+ countries (incl. DE>=4, FI>=2, NL>=2, UK>=3, FR>=2) and 5 VN cities", () => {
     const regions = new Set<RegionCode>(VERIFIED_INSTITUTIONS.map((i) => i.region));
-    for (const r of ["VN", "US", "CA", "AU", "SG", "DE", "JP", "KR"] as RegionCode[]) {
+    assert.ok(regions.size >= 30, `Expected >=30 countries in catalog, got ${regions.size}`);
+    for (const r of ["VN", "US", "CA", "AU", "SG", "DE", "JP", "KR", "UK", "FR", "NL", "FI", "SE", "CH", "IT"] as RegionCode[]) {
       assert.ok(regions.has(r), `Missing region ${r}`);
     }
+
+    const instContinents = new Set(VERIFIED_INSTITUTIONS.map((i) => REGION_TO_CONTINENT[i.region]));
+    for (const c of CONTINENT_CODES) {
+      assert.ok(instContinents.has(c), `Missing continent ${c} in university catalog`);
+    }
+
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "DE").length >= 4, "Expected >=4 German universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "FI").length >= 2, "Expected >=2 Finnish universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "NL").length >= 2, "Expected >=2 Dutch universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "UK").length >= 3, "Expected >=3 UK universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "FR").length >= 2, "Expected >=2 French universities");
 
     const vnCities = new Set(
       VERIFIED_INSTITUTIONS.filter((i) => i.region === "VN").map((i) => i.cityOrProvince),
@@ -28,18 +41,20 @@ describe("v3 multi-province Vietnam + 8-country global catalog & scholarships", 
     for (const city of ["Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ"]) {
       assert.ok(vnCities.has(city), `Missing Vietnam city ${city}`);
     }
-    assert.ok(VERIFIED_INSTITUTIONS.length >= 26);
+    assert.ok(VERIFIED_INSTITUTIONS.length >= 60, `Expected >=60 verified universities, got ${VERIFIED_INSTITUTIONS.length}`);
   });
 
-  it("maps at least one verified scholarship with hunting tips to EVERY institution", () => {
-    assert.ok(INSTITUTION_SCHOLARSHIPS.length >= 20);
+  it("maps at least one verified typed HTTPS scholarship with hunting tips to EVERY institution", () => {
+    assert.ok(INSTITUTION_SCHOLARSHIPS.length >= 75, `Expected >=75 scholarships, got ${INSTITUTION_SCHOLARSHIPS.length}`);
     assert.equal(SCHOLARSHIP_HUNTING_PLAYBOOK.length, 5);
+    const validTypes = new Set(["merit", "need_based", "government", "tuition_waiver", "corporate"]);
     for (const inst of VERIFIED_INSTITUTIONS) {
       const list = getScholarshipsForInstitution(inst.id, inst.region);
       assert.ok(list.length >= 1, `No scholarship mapped for ${inst.id}`);
       for (const s of list) {
         assert.match(s.officialUrl, /^https:\/\//);
         assert.ok(s.huntingTips.length >= 1);
+        assert.ok(validTypes.has(getScholarshipType(s)), `Invalid scholarship type on ${s.id}`);
       }
     }
   });

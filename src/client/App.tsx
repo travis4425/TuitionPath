@@ -2,13 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import {
   applyScholarshipToOption,
   clearScholarshipFromOption,
+  getScholarshipType,
   getScholarshipsForInstitution,
 } from "../core/scholarships";
 import {
+  CONTINENT_CODES,
   REGION_LABELS,
+  REGION_TO_CONTINENT,
   type AidItem,
   type CollegeOption,
   type ComparisonSummary,
+  type ContinentCode,
   type HuntingRoadmapStage,
   type InstitutionBenchmark,
   type InstitutionScholarship,
@@ -35,7 +39,6 @@ const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#
 const DEFAULT_MAX_WEEKLY_HOURS = 14;
 const MAX_COMPARE_SCHOOLS = 5;
 const VN_CITIES = ["ALL", "Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ"] as const;
-const ALL_REGIONS: Array<"ALL" | RegionCode> = ["ALL", "VN", "US", "SG", "KR", "JP", "AU", "CA", "DE"];
 
 type AppPage = "tuition" | "scholarships" | "simulator";
 
@@ -132,6 +135,7 @@ export function App() {
   const [institutions, setInstitutions] = useState<InstitutionBenchmark[]>([]);
   const [scholarships, setScholarships] = useState<InstitutionScholarship[]>([]);
   const [huntingPlaybook, setHuntingPlaybook] = useState<HuntingRoadmapStage[]>([]);
+  const [inlineContinent, setInlineContinent] = useState<"ALL" | ContinentCode>("ALL");
   const [inlineRegion, setInlineRegion] = useState<"ALL" | RegionCode>("ALL");
   const [inlineVnCity, setInlineVnCity] = useState<(typeof VN_CITIES)[number]>("ALL");
   const [inlineQuery, setInlineQuery] = useState("");
@@ -195,22 +199,54 @@ export function App() {
     [options],
   );
 
+  const instContinentCounts = useMemo(() => {
+    const counts: Record<ContinentCode, number> = {
+      ASIA: 0,
+      EUROPE: 0,
+      NORTH_AMERICA: 0,
+      OCEANIA: 0,
+      MIDDLE_EAST_AFRICA: 0,
+      SOUTH_AMERICA: 0,
+    };
+    for (const inst of institutions) {
+      const c = REGION_TO_CONTINENT[inst.region];
+      if (c) counts[c] += 1;
+    }
+    return counts;
+  }, [institutions]);
+
+  const availableInstRegions = useMemo(() => {
+    const set = new Set<RegionCode>();
+    for (const inst of institutions) {
+      if (inlineContinent !== "ALL" && REGION_TO_CONTINENT[inst.region] !== inlineContinent) {
+        continue;
+      }
+      set.add(inst.region);
+    }
+    return Array.from(set);
+  }, [institutions, inlineContinent]);
+
   const filteredInlineInstitutions = useMemo(() => {
     const q = inlineQuery.trim().toLowerCase();
     return institutions.filter((inst) => {
+      if (inlineContinent !== "ALL" && REGION_TO_CONTINENT[inst.region] !== inlineContinent) {
+        return false;
+      }
       if (inlineRegion !== "ALL" && inst.region !== inlineRegion) return false;
       if (inlineRegion === "VN" && inlineVnCity !== "ALL" && inst.cityOrProvince !== inlineVnCity) {
         return false;
       }
       if (!q) return true;
+      const cont = REGION_TO_CONTINENT[inst.region];
       return (
         inst.name.toLowerCase().includes(q) ||
         inst.cityOrProvince.toLowerCase().includes(q) ||
         REGION_LABELS[inst.region].toLowerCase().includes(q) ||
-        t(`region.${inst.region}` as TKey).toLowerCase().includes(q)
+        t(`region.${inst.region}` as TKey).toLowerCase().includes(q) ||
+        (cont ? t(`continent.${cont}` as TKey).toLowerCase().includes(q) : false)
       );
     });
-  }, [institutions, inlineRegion, inlineVnCity, inlineQuery, t]);
+  }, [institutions, inlineContinent, inlineRegion, inlineVnCity, inlineQuery, t]);
 
   const colorByOptionId = useMemo(() => {
     const map: Record<string, string> = {};
@@ -972,12 +1008,50 @@ export function App() {
                       />
                     </div>
 
-                    <div className="region-pills modal-pills">
-                      {ALL_REGIONS.map((r) => {
-                        const count =
-                          r === "ALL"
-                            ? institutions.length
-                            : institutions.filter((i) => i.region === r).length;
+                    <div className="region-pills modal-pills" role="group" aria-label={t("hub.continentAria")}>
+                      <button
+                        type="button"
+                        aria-pressed={inlineContinent === "ALL"}
+                        className={`region-pill ${inlineContinent === "ALL" ? "active" : ""}`}
+                        onClick={() => {
+                          setInlineContinent("ALL");
+                          setInlineRegion("ALL");
+                          setInlineVnCity("ALL");
+                        }}
+                      >
+                        {t("continent.ALL")} ({institutions.length})
+                      </button>
+                      {CONTINENT_CODES.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          aria-pressed={inlineContinent === c}
+                          className={`region-pill ${inlineContinent === c ? "active" : ""}`}
+                          onClick={() => {
+                            setInlineContinent(c);
+                            setInlineRegion("ALL");
+                            setInlineVnCity("ALL");
+                          }}
+                        >
+                          {t(`continent.${c}` as TKey)} ({instContinentCounts[c]})
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="region-pills modal-sub-pills" role="group" aria-label={t("hub.countryAria")}>
+                      <button
+                        type="button"
+                        aria-pressed={inlineRegion === "ALL"}
+                        className={`region-pill ${inlineRegion === "ALL" ? "active" : ""}`}
+                        onClick={() => {
+                          setInlineRegion("ALL");
+                          setInlineVnCity("ALL");
+                        }}
+                      >
+                        {t("common.all")}
+                      </button>
+                      {availableInstRegions.map((r) => {
+                        const count = institutions.filter((i) => i.region === r).length;
                         return (
                           <button
                             key={r}
@@ -989,9 +1063,7 @@ export function App() {
                               setInlineVnCity("ALL");
                             }}
                           >
-                            {r === "ALL"
-                              ? t("explorer.allCount", { n: count })
-                              : `${t(`region.${r}` as TKey)} (${count})`}
+                            {t(`region.${r}` as TKey)} ({count})
                           </button>
                         );
                       })}
@@ -1021,7 +1093,19 @@ export function App() {
 
                     <div className="catalog-grid">
                       {filteredInlineInstitutions.map((inst) => {
-                        const scholCount = getScholarshipsForInstitution(inst.id, inst.region).length;
+                        const instSchols = getScholarshipsForInstitution(inst.id, inst.region);
+                        const scholTypes = Array.from(
+                          new Set(instSchols.map((s) => t(`stype.${getScholarshipType(s)}` as TKey))),
+                        );
+                        const waivers = instSchols
+                          .map((s) => s.tuitionPercentWaiver)
+                          .filter((w) => w > 0);
+                        const waiverRange =
+                          waivers.length > 0
+                            ? Math.min(...waivers) === Math.max(...waivers)
+                              ? `${Math.max(...waivers)}%`
+                              : `${Math.min(...waivers)}%–${Math.max(...waivers)}%`
+                            : "";
                         const isSelected = selectedInstitutionIds.has(inst.id);
                         const atMax = !isSelected && options.length >= MAX_COMPARE_SCHOOLS;
                         return (
@@ -1032,7 +1116,7 @@ export function App() {
                             <div className="catalog-item-top">
                               <span className="catalog-name">{inst.name}</span>
                               <span className={`preset-region-tag region-${inst.region === "VN" ? "vn" : "us"}`}>
-                                {inst.cityOrProvince}
+                                {t(`region.${inst.region}` as TKey)} · {inst.cityOrProvince}
                               </span>
                             </div>
                             <div className="catalog-numbers mono">
@@ -1054,6 +1138,14 @@ export function App() {
                                 {inst.sourceLabel} ↗
                               </a>
                             </div>
+                            {scholTypes.length > 0 && (
+                              <div className="picker-schol-types">
+                                <span>
+                                  {t("picker.scholTypes")} {scholTypes.join(" · ")}
+                                  {waiverRange ? ` (${waiverRange})` : ""}
+                                </span>
+                              </div>
+                            )}
                             <div className="picker-card-actions">
                               <button
                                 type="button"
@@ -1069,7 +1161,7 @@ export function App() {
                                     : t("picker.add")}
                               </button>
                               <span className="picker-schol-hint">
-                                {t("catalog.scholCount", { n: scholCount })}
+                                {t("catalog.scholCount", { n: instSchols.length })}
                               </span>
                             </div>
                           </div>

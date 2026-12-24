@@ -3,6 +3,7 @@ import {
   evaluateScholarshipReadiness,
   getScholarshipContinent,
   getScholarshipCountry,
+  getScholarshipType,
   getScholarshipsForInstitution,
 } from "../../core/scholarships";
 import {
@@ -252,6 +253,12 @@ export function ScholarshipHubPanel({
                         </span>
                         <span className="schol-stage-tag">{t(stageKey)}</span>
                       </div>
+                      <div className="schol-geo-line">
+                        <span className="schol-type-pill">
+                          {t(`stype.${getScholarshipType(s)}` as TKey)}
+                          {s.tuitionPercentWaiver > 0 ? ` · ${s.tuitionPercentWaiver}%` : ""}
+                        </span>
+                      </div>
                       <h4 className="schol-name">{s.name}</h4>
                       <p className="schol-coverage">{s.coverageSummary}</p>
                       <div className="schol-meta mono">
@@ -465,6 +472,10 @@ export function ScholarshipHubPanel({
                     <span className="schol-stage-tag">{t(stageKey)}</span>
                   </div>
                   <div className="schol-geo-line">
+                    <span className="schol-type-pill">
+                      {t(`stype.${getScholarshipType(s)}` as TKey)}
+                      {s.tuitionPercentWaiver > 0 ? ` · ${s.tuitionPercentWaiver}%` : ""}
+                    </span>
                     <span>{t(`continent.${continent}` as TKey)}</span>
                     <span>·</span>
                     <span>{t(`region.${country}` as TKey)}</span>

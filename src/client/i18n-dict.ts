@@ -14,7 +14,7 @@ export const LOCALE_LABELS: Record<Locale, { short: string; name: string }> = {
 const en = {
   // Header
   "brand.subtitle":
-    "{schools} verified universities across 5 Vietnamese cities & 7 countries — scholarships, credits, co-ops, and 10-year ROI",
+    "{schools} verified universities across 6 continents & 31 countries — published tuition & verified scholarships",
   "header.currencyAria": "Display currency",
   "header.languageAria": "Interface language",
   "header.themeToDark": "Switch to dark mode",
@@ -31,7 +31,13 @@ const en = {
   "tuition.staticNote":
     "Citation-first rule: Every figure shown in Tuition Comparison is strictly published university tuition with a direct official source link (2025–2027 schedules). Uncited living-cost estimates have been removed.",
   "picker.heading": "Choose universities to compare ({n} / 5 selected)",
-  "picker.subtitle": "Browse all {total} verified universities across 5 Vietnamese cities & 7 countries. Pick up to 5 schools to compare published tuition side-by-side.",
+  "picker.subtitle": "Browse all {total} verified universities across 6 continents & 31 countries (including Western/Northern/Southern/Central Europe). Pick up to 5 schools to compare published tuition side-by-side.",
+  "picker.scholTypes": "Scholarships:",
+  "stype.merit": "Merit",
+  "stype.need_based": "Need-Based",
+  "stype.government": "Government",
+  "stype.tuition_waiver": "Tuition Waiver",
+  "stype.corporate": "Corporate",
   "picker.clearAll": "Clear all",
   "picker.add": "+ Compare",
   "picker.added": "Selected ✓",
@@ -423,7 +429,7 @@ export type Dictionary = Record<TKey, string>;
 
 const fr: Dictionary = {
   "brand.subtitle":
-    "{schools} universités vérifiées dans 5 villes du Viêt Nam et 7 pays — bourses, crédits, alternance co-op et ROI sur 10 ans",
+    "{schools} universités vérifiées sur 6 continents et 31 pays — frais publiés et bourses vérifiées",
   "header.currencyAria": "Devise d’affichage",
   "header.languageAria": "Langue de l’interface",
   "header.themeToDark": "Passer en mode sombre",
@@ -440,7 +446,13 @@ const fr: Dictionary = {
   "tuition.staticNote":
     "Règle de citation stricte : chaque chiffre affiché dans la comparaison correspond uniquement aux frais de scolarité officiellement publiés (2025–2027) avec lien source direct. Les estimations non sourcées du coût de la vie ont été retirées.",
   "picker.heading": "Choisir les universités à comparer ({n} / 5 sélectionnées)",
-  "picker.subtitle": "Parcourez les {total} universités vérifiées dans 5 villes du Viêt Nam et 7 pays. Sélectionnez jusqu’à 5 écoles pour comparer leurs frais publiés côte à côte.",
+  "picker.subtitle": "Parcourez les {total} universités vérifiées sur 6 continents et 31 pays (y compris l’Europe de l’Ouest, du Nord, du Sud et centrale). Sélectionnez jusqu’à 5 écoles pour comparer leurs frais publiés.",
+  "picker.scholTypes": "Bourses :",
+  "stype.merit": "Mérite",
+  "stype.need_based": "Critères sociaux",
+  "stype.government": "Gouvernement",
+  "stype.tuition_waiver": "Exonération",
+  "stype.corporate": "Entreprise",
   "picker.clearAll": "Tout effacer",
   "picker.add": "+ Comparer",
   "picker.added": "Sélectionnée ✓",
@@ -815,7 +827,7 @@ const fr: Dictionary = {
 
 const vi: Dictionary = {
   "brand.subtitle":
-    "{schools} trường đại học đã xác minh tại 5 thành phố Việt Nam & 7 quốc gia — học bổng, tín chỉ, co-op và ROI 10 năm",
+    "{schools} trường đại học đã xác minh trên 6 châu lục & 31 quốc gia — học phí công bố & học bổng có dẫn chứng",
   "header.currencyAria": "Đơn vị tiền tệ hiển thị",
   "header.languageAria": "Ngôn ngữ giao diện",
   "header.themeToDark": "Chuyển sang giao diện tối",
@@ -832,7 +844,13 @@ const vi: Dictionary = {
   "tuition.staticNote":
     "Nguyên tắc dẫn chứng bắt buộc: Mọi con số ở phần So sánh học phí đều là học phí công bố chính thức kèm đường dẫn nguồn (niên khóa 2025–2027). Các con số ước tính sinh hoạt phí không có nguồn chuẩn đã được gỡ bỏ hoàn toàn.",
   "picker.heading": "Chọn trường muốn so sánh ({n} / 5 trường)",
-  "picker.subtitle": "Tự do tìm và chọn tối đa 5 trường từ danh mục {total} trường tại 5 thành phố Việt Nam & 7 quốc gia để so sánh học phí công bố song song.",
+  "picker.subtitle": "Tự do tìm theo châu lục & quốc gia trong {total} trường trên 6 châu lục và 31 nước (đủ Tây Âu, Bắc Âu, Nam Âu, Trung Âu, châu Á, châu Mỹ, châu Đại Dương, Trung Đông & châu Phi). Chọn tối đa 5 trường để so sánh học phí.",
+  "picker.scholTypes": "Các loại học bổng:",
+  "stype.merit": "Thành tích",
+  "stype.need_based": "Hoàn cảnh",
+  "stype.government": "Chính phủ",
+  "stype.tuition_waiver": "Miễn giảm HP",
+  "stype.corporate": "Doanh nghiệp",
   "picker.clearAll": "Bỏ chọn tất cả",
   "picker.add": "+ Chọn so sánh",
   "picker.added": "Đang so sánh ✓",

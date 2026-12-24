@@ -1,15 +1,12 @@
-export type RegionCode = "VN" | "US" | "CA" | "AU" | "SG" | "DE" | "JP" | "KR";
-
-export type ContinentCode =
-  | "ASIA"
-  | "EUROPE"
-  | "NORTH_AMERICA"
-  | "OCEANIA"
-  | "MIDDLE_EAST_AFRICA"
-  | "SOUTH_AMERICA";
-
-export type ScholarshipCountryCode =
-  | RegionCode
+export type RegionCode =
+  | "VN"
+  | "US"
+  | "CA"
+  | "AU"
+  | "SG"
+  | "DE"
+  | "JP"
+  | "KR"
   | "UK"
   | "FR"
   | "NL"
@@ -35,6 +32,23 @@ export type ScholarshipCountryCode =
   | "ZA"
   | "BR"
   | "MX";
+
+export type ContinentCode =
+  | "ASIA"
+  | "EUROPE"
+  | "NORTH_AMERICA"
+  | "OCEANIA"
+  | "MIDDLE_EAST_AFRICA"
+  | "SOUTH_AMERICA";
+
+export type ScholarshipCountryCode = RegionCode;
+
+export type ScholarshipType =
+  | "merit"
+  | "need_based"
+  | "government"
+  | "tuition_waiver"
+  | "corporate";
 
 export const CONTINENT_CODES: readonly ContinentCode[] = [
   "ASIA",
@@ -102,6 +116,31 @@ export const REGION_LABELS: Record<RegionCode, string> = {
   DE: "Germany",
   JP: "Japan",
   KR: "South Korea",
+  UK: "United Kingdom",
+  FR: "France",
+  NL: "Netherlands",
+  BE: "Belgium",
+  IE: "Ireland",
+  CH: "Switzerland",
+  AT: "Austria",
+  IT: "Italy",
+  ES: "Spain",
+  SE: "Sweden",
+  FI: "Finland",
+  DK: "Denmark",
+  HU: "Hungary",
+  PL: "Poland",
+  CN: "China",
+  HK: "Hong Kong",
+  TW: "Taiwan",
+  IN: "India",
+  NZ: "New Zealand",
+  AE: "UAE",
+  TR: "Türkiye",
+  SA: "Saudi Arabia",
+  ZA: "South Africa / Africa",
+  BR: "Brazil",
+  MX: "Mexico",
 };
 
 export interface InstitutionBenchmark {
@@ -154,6 +193,7 @@ export interface InstitutionScholarship {
   id: string;
   name: string;
   provider: "University" | "Government" | "Corporate";
+  scholarshipType?: ScholarshipType;
   universityOrOrg?: string;
   continent?: ContinentCode;
   countryCode?: ScholarshipCountryCode;

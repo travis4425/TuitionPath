@@ -1,8 +1,9 @@
-import type {
-  AidItem,
-  CollegeOption,
-  StudentProfile,
-  WhatIfParams,
+import {
+  REGION_LABELS,
+  type AidItem,
+  type CollegeOption,
+  type StudentProfile,
+  type WhatIfParams,
 } from "../core/types";
 
 export const PLAN_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -32,16 +33,7 @@ const BILLING_MODELS: ReadonlySet<string> = new Set([
   "flat_rate_band",
 ]);
 
-const REGION_CODES: ReadonlySet<string> = new Set([
-  "VN",
-  "US",
-  "CA",
-  "AU",
-  "SG",
-  "DE",
-  "JP",
-  "KR",
-]);
+const REGION_CODES: ReadonlySet<string> = new Set(Object.keys(REGION_LABELS));
 
 const MAX_OPTIONS = 10;
 const MAX_AID_ITEMS = 50;
