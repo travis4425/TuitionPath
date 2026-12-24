@@ -110,7 +110,6 @@ export function LanguagePicker() {
                     <span className="lang-opt-en">{lang.englishName}</span>
                   </span>
                   <span className="lang-opt-meta">
-                    {lang.fullUi && <span className="lang-opt-full">100%</span>}
                     <span className="lang-opt-code mono">{lang.code.toUpperCase()}</span>
                   </span>
                 </button>

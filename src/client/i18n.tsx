@@ -11,14 +11,12 @@ import type {
   DisplayCurrency,
   HuntingRoadmapStage,
   InstitutionScholarship,
-  RegionCode,
 } from "../core/types";
 import {
   HUNTING_STAGES_I18N,
   TRANSLATIONS,
   isLocale,
   isThemeMode,
-  translate,
   type Dictionary,
   type Locale,
   type ThemeMode,
@@ -34,44 +32,58 @@ import {
   HUNTING_STAGES_KO,
   HUNTING_STAGES_ZH_CN,
 } from "./i18n-pack-cjk";
-import {
-  EXTRA_LANGUAGE_OVERRIDES,
-  getLocalizedRegionName,
-  getWorldLanguage,
-  isWorldLanguageCode,
-} from "./world-languages";
+import { zhTW, th, HUNTING_STAGES_ZH_TW, HUNTING_STAGES_TH } from "./i18n-pack-zh-tw-th";
+import { pt, it, HUNTING_STAGES_PT, HUNTING_STAGES_IT } from "./i18n-pack-pt-it";
+import { ru, nl, HUNTING_STAGES_RU, HUNTING_STAGES_NL } from "./i18n-pack-ru-nl";
+import { ar, id, HUNTING_STAGES_AR, HUNTING_STAGES_ID } from "./i18n-pack-ar-id";
+import { getWorldLanguage, isWorldLanguageCode } from "./world-languages";
 
 export * from "./i18n-dict";
 
 export const LOCALE_STORAGE_KEY = "uniatlas_locale";
 export const THEME_STORAGE_KEY = "uniatlas_theme";
 export const CURRENCY_STORAGE_KEY = "uniatlas_currency";
-const BUNDLE_STORAGE_PREFIX = "uniatlas_i18n_v6_";
 
 /**
- * 8 complete 100%-offline bundled UI dictionaries (0ms switch, zero network calls,
- * zero rate-limit / HTTP 429 risk, zero English fallback leaks).
+ * All 16 supported languages are 100%-complete offline bundles:
+ * 0ms instant switching, zero runtime translation API calls, zero HTTP 429 failures.
  */
 export const STATIC_FULL_DICTIONARIES: Record<string, Dictionary> = {
+  vi: TRANSLATIONS.vi,
   en: TRANSLATIONS.en,
   fr: TRANSLATIONS.fr,
-  vi: TRANSLATIONS.vi,
   de,
   es,
   ja,
   ko,
   "zh-CN": zhCN,
+  "zh-TW": zhTW,
+  pt,
+  it,
+  ru,
+  ar,
+  th,
+  id,
+  nl,
 };
 
 export const STATIC_HUNTING_STAGES: Record<string, HuntingRoadmapStage[]> = {
+  vi: HUNTING_STAGES_I18N.vi,
   en: HUNTING_STAGES_I18N.en,
   fr: HUNTING_STAGES_I18N.fr,
-  vi: HUNTING_STAGES_I18N.vi,
   de: HUNTING_STAGES_DE,
   es: HUNTING_STAGES_ES,
   ja: HUNTING_STAGES_JA,
   ko: HUNTING_STAGES_KO,
   "zh-CN": HUNTING_STAGES_ZH_CN,
+  "zh-TW": HUNTING_STAGES_ZH_TW,
+  pt: HUNTING_STAGES_PT,
+  it: HUNTING_STAGES_IT,
+  ru: HUNTING_STAGES_RU,
+  ar: HUNTING_STAGES_AR,
+  th: HUNTING_STAGES_TH,
+  id: HUNTING_STAGES_ID,
+  nl: HUNTING_STAGES_NL,
 };
 
 export function isStaticFullLanguage(code: string): boolean {
@@ -80,8 +92,8 @@ export function isStaticFullLanguage(code: string): boolean {
 
 /**
  * Natural Vietnamese copy for Vietnam domestic scholarships so `src/core/scholarships.ts`
- * stays 100% clean English canonically (zero Vietnamese text leaking into EN/FR/DE/JA/KO/ES/ZH),
- * while Vietnamese users still see authentic Vietnamese labels and tips when language === "vi".
+ * stays 100% clean English canonically (zero Vietnamese text leaking into non-VN languages),
+ * while Vietnamese users see authentic Vietnamese labels and tips when language === "vi".
  */
 const VI_SCHOLARSHIP_COPY: Record<string, LocalizedScholarshipCopy> = {
   "vn-kkht-top": {
@@ -213,18 +225,11 @@ export interface LocalizedScholarshipCopy {
   huntingTips: string[];
 }
 
-interface DynamicBundle {
-  dict: Record<string, string>;
-  huntingStages: HuntingRoadmapStage[];
-  scholarships?: Record<string, LocalizedScholarshipCopy>;
-  partial?: boolean;
-}
-
 interface I18nThemeContextValue {
   /** Base dictionary locale ("en" | "fr" | "vi") */
   locale: Locale;
   setLocale: (next: Locale) => void;
-  /** Full BCP-47 / ISO 639-1 language selected from WORLD_LANGUAGES */
+  /** Verified offline language selected from WORLD_LANGUAGES */
   language: string;
   setLanguage: (nextCode: string) => void;
   translating: boolean;
@@ -259,42 +264,10 @@ function writeStored(key: string, value: string): void {
   }
 }
 
-function readStoredBundle(lang: string): DynamicBundle | null {
-  if (typeof window === "undefined" || isStaticFullLanguage(lang)) return null;
-  try {
-    const raw = window.localStorage.getItem(`${BUNDLE_STORAGE_PREFIX}${lang}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<DynamicBundle>;
-    if (
-      parsed &&
-      !parsed.partial &&
-      typeof parsed.dict === "object" &&
-      parsed.dict !== null &&
-      Array.isArray(parsed.huntingStages)
-    ) {
-      return {
-        dict: parsed.dict,
-        huntingStages: parsed.huntingStages,
-        scholarships: parsed.scholarships,
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export function I18nThemeProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<string>(() =>
     readStored(LOCALE_STORAGE_KEY, isWorldLanguageCode, "vi"),
   );
-  const [dynamicBundles, setDynamicBundles] = useState<Record<string, DynamicBundle>>(() => {
-    const initialLang = readStored(LOCALE_STORAGE_KEY, isWorldLanguageCode, "vi");
-    const cached = readStoredBundle(initialLang);
-    return cached ? { [initialLang]: cached } : {};
-  });
-  const [translating, setTranslating] = useState(false);
-
   const [theme, setThemeState] = useState<ThemeMode>(() =>
     readStored(THEME_STORAGE_KEY, isThemeMode, "light"),
   );
@@ -311,71 +284,6 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dir = meta.rtl ? "rtl" : "ltr";
     writeStored(LOCALE_STORAGE_KEY, language);
   }, [language]);
-
-  useEffect(() => {
-    // All 8 bundled full languages (vi, en, fr, de, es, ja, ko, zh-CN) switch in 0ms offline!
-    if (isStaticFullLanguage(language)) {
-      setTranslating(false);
-      return;
-    }
-
-    if (dynamicBundles[language]) {
-      setTranslating(false);
-      return;
-    }
-
-    const local = readStoredBundle(language);
-    if (local) {
-      setDynamicBundles((prev) => ({ ...prev, [language]: local }));
-      setTranslating(false);
-      return;
-    }
-
-    let cancelled = false;
-    const controller = new AbortController();
-    setTranslating(true);
-
-    // UI-only fetch (no `?scholarships=1`) keeps payload tiny and avoids upstream 429 bursts.
-    fetch(`/api/i18n/${encodeURIComponent(language)}`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return (await res.json()) as {
-          dict?: Record<string, string>;
-          huntingStages?: HuntingRoadmapStage[];
-          scholarships?: Record<string, LocalizedScholarshipCopy>;
-          partial?: boolean;
-        };
-      })
-      .then((data) => {
-        if (cancelled || !data.dict) return;
-        const bundle: DynamicBundle = {
-          dict: data.dict,
-          huntingStages: Array.isArray(data.huntingStages)
-            ? data.huntingStages
-            : HUNTING_STAGES_I18N.en,
-          scholarships: data.scholarships,
-          partial: Boolean(data.partial),
-        };
-        setDynamicBundles((prev) => ({ ...prev, [language]: bundle }));
-        // Never poison localStorage with partial/rate-limited fallback bundles!
-        if (!bundle.partial) {
-          writeStored(`${BUNDLE_STORAGE_PREFIX}${language}`, JSON.stringify(bundle));
-        }
-      })
-      .catch(() => {
-        // Keep graceful offline fallback (EXTRA_LANGUAGE_OVERRIDES + Intl.DisplayNames + EN).
-      })
-      .finally(() => {
-        if (!cancelled) setTranslating(false);
-      });
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [language, dynamicBundles]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -402,62 +310,22 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
   );
   const setCurrency = useCallback((next: DisplayCurrency) => setCurrencyState(next), []);
 
-  const activeDynamic = dynamicBundles[language];
-
   const t = useCallback(
     (key: TKey, vars?: TranslateVars) => {
-      // 1. Instant 100%-complete offline dictionaries (en, fr, vi, de, es, ja, ko, zh-CN).
-      const staticDict = STATIC_FULL_DICTIONARIES[language];
-      if (staticDict) {
-        return interpolate(staticDict[key] ?? TRANSLATIONS.en[key], vars);
-      }
-
-      const enRaw = TRANSLATIONS.en[key];
-      const dynVal = activeDynamic?.dict[key];
-
-      // 2. For region.* in the other 108 languages, prefer genuinely translated server value,
-      //    else Intl.DisplayNames (guarded so OS Vietnamese never leaks), else English.
-      if (key.startsWith("region.")) {
-        if (dynVal && dynVal !== enRaw) {
-          return interpolate(dynVal, vars);
-        }
-        const region = key.slice("region.".length) as RegionCode;
-        const localized = getLocalizedRegionName(language, region, enRaw);
-        const viRaw = TRANSLATIONS.vi[key];
-        if (language !== "vi" && localized === viRaw && viRaw !== enRaw) {
-          return interpolate(enRaw, vars);
-        }
-        return localized;
-      }
-
-      // 3. Hand-curated core overrides (pt, it, ru, ar, th, id, zh-TW) beat untranslated fallback.
-      const override = EXTRA_LANGUAGE_OVERRIDES[language]?.[key];
-      if (dynVal && dynVal !== enRaw) {
-        return interpolate(dynVal, vars);
-      }
-      if (override) {
-        return interpolate(override, vars);
-      }
-      if (dynVal) {
-        return interpolate(dynVal, vars);
-      }
-      return translate("en", key, vars);
+      const staticDict = STATIC_FULL_DICTIONARIES[language] ?? TRANSLATIONS.en;
+      return interpolate(staticDict[key] ?? TRANSLATIONS.en[key], vars);
     },
-    [language, activeDynamic],
+    [language],
   );
 
   const huntingStages = useMemo<HuntingRoadmapStage[]>(() => {
-    const staticStages = STATIC_HUNTING_STAGES[language];
-    if (staticStages) return staticStages;
-    return activeDynamic?.huntingStages ?? HUNTING_STAGES_I18N.en;
-  }, [language, activeDynamic]);
+    return STATIC_HUNTING_STAGES[language] ?? HUNTING_STAGES_I18N.en;
+  }, [language]);
 
   const localizeScholarship = useCallback(
     (s: InstitutionScholarship): InstitutionScholarship => {
-      const tr =
-        language === "vi"
-          ? VI_SCHOLARSHIP_COPY[s.id] ?? activeDynamic?.scholarships?.[s.id]
-          : activeDynamic?.scholarships?.[s.id];
+      if (language !== "vi") return s;
+      const tr = VI_SCHOLARSHIP_COPY[s.id];
       if (!tr) return s;
       return {
         ...s,
@@ -472,7 +340,7 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
             : s.huntingTips,
       };
     },
-    [language, activeDynamic],
+    [language],
   );
 
   const value = useMemo<I18nThemeContextValue>(
@@ -481,7 +349,7 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
       setLocale,
       language,
       setLanguage,
-      translating,
+      translating: false,
       huntingStages,
       localizeScholarship,
       theme,
@@ -496,7 +364,6 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
       setLocale,
       language,
       setLanguage,
-      translating,
       huntingStages,
       localizeScholarship,
       theme,

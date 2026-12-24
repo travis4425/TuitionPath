@@ -24,6 +24,10 @@ import {
   HUNTING_STAGES_KO,
   HUNTING_STAGES_ZH_CN,
 } from "../src/client/i18n-pack-cjk";
+import { zhTW, th, HUNTING_STAGES_ZH_TW, HUNTING_STAGES_TH } from "../src/client/i18n-pack-zh-tw-th";
+import { pt, it as itDict, HUNTING_STAGES_PT, HUNTING_STAGES_IT } from "../src/client/i18n-pack-pt-it";
+import { ru, nl, HUNTING_STAGES_RU, HUNTING_STAGES_NL } from "../src/client/i18n-pack-ru-nl";
+import { ar, id, HUNTING_STAGES_AR, HUNTING_STAGES_ID } from "../src/client/i18n-pack-ar-id";
 import { STATIC_FULL_DICTIONARIES, STATIC_HUNTING_STAGES } from "../src/client/i18n";
 import { STUDENT_PRESETS } from "../src/core/presets";
 import { SCHOLARSHIP_HUNTING_PLAYBOOK } from "../src/core/scholarships";
@@ -148,10 +152,16 @@ describe("i18n dictionary", () => {
     assert.ok(!isThemeMode("sepia"));
   });
 
-  it("provides 100+ world languages and dynamic Intl region localization", () => {
-    assert.ok(WORLD_LANGUAGES.length >= 100, `Expected >=100 world languages, got ${WORLD_LANGUAGES.length}`);
-    for (const code of ["vi", "en", "fr", "de", "es", "ja", "ko", "zh-CN", "ar", "hi", "th", "sw"]) {
-      assert.ok(isWorldLanguageCode(code), `Missing world language ${code}`);
+  it("exposes 16 verified 100%-complete offline languages and dynamic Intl region localization", () => {
+    assert.equal(WORLD_LANGUAGES.length, 16, `Expected 16 verified offline languages, got ${WORLD_LANGUAGES.length}`);
+    for (const code of [
+      "vi", "en", "fr", "de", "es", "ja", "ko", "zh-CN",
+      "zh-TW", "pt", "it", "ru", "ar", "th", "id", "nl",
+    ]) {
+      assert.ok(isWorldLanguageCode(code), `Missing verified language ${code}`);
+    }
+    for (const lang of WORLD_LANGUAGES) {
+      assert.equal(lang.fullUi, true, `${lang.code} must be fullUi: true`);
     }
     const deGermany = getLocalizedRegionName("de", "DE", "Germany");
     assert.equal(deGermany, "Deutschland");
@@ -206,13 +216,19 @@ describe("i18n hunting stages", () => {
     });
   });
 
-  it("bundles 8 complete offline full-UI languages (en, fr, vi, de, es, ja, ko, zh-CN) with 100% key and placeholder parity", () => {
-    const expectedLangs = ["en", "fr", "vi", "de", "es", "ja", "ko", "zh-CN"];
+  it("bundles all 16 verified offline full-UI languages with 100% key, placeholder, and 5-stage roadmap parity", () => {
+    const expectedLangs = [
+      "vi", "en", "fr", "de", "es", "ja", "ko", "zh-CN",
+      "zh-TW", "pt", "it", "ru", "ar", "th", "id", "nl",
+    ];
     assert.deepEqual(Object.keys(STATIC_FULL_DICTIONARIES).sort(), [...expectedLangs].sort());
     assert.deepEqual(Object.keys(STATIC_HUNTING_STAGES).sort(), [...expectedLangs].sort());
 
     const enKeys = Object.keys(TRANSLATIONS.en).sort();
-    const extraPacks: Record<string, typeof TRANSLATIONS.en> = { de, es, ja, ko, "zh-CN": zhCN };
+    const extraPacks: Record<string, typeof TRANSLATIONS.en> = {
+      de, es, ja, ko, "zh-CN": zhCN,
+      "zh-TW": zhTW, th, pt, it: itDict, ru, nl, ar, id,
+    };
     const coreCheckKeys: TKey[] = [
       "nav.tuition",
       "guide.title",
@@ -247,6 +263,14 @@ describe("i18n hunting stages", () => {
       ja: HUNTING_STAGES_JA,
       ko: HUNTING_STAGES_KO,
       "zh-CN": HUNTING_STAGES_ZH_CN,
+      "zh-TW": HUNTING_STAGES_ZH_TW,
+      th: HUNTING_STAGES_TH,
+      pt: HUNTING_STAGES_PT,
+      it: HUNTING_STAGES_IT,
+      ru: HUNTING_STAGES_RU,
+      nl: HUNTING_STAGES_NL,
+      ar: HUNTING_STAGES_AR,
+      id: HUNTING_STAGES_ID,
     })) {
       assert.equal(stages.length, 5, `${code} hunting stages count`);
       stages.forEach((stage, idx) => {
