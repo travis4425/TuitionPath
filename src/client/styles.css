@@ -3386,9 +3386,10 @@ a:focus-visible {
   text-align: left;
   cursor: pointer;
   color: inherit;
+  font: inherit;
 }
 
-.onboarding-step-link:hover .onboarding-step-title {
+.onboarding-step-link:hover {
   color: var(--cobalt);
   text-decoration: underline;
 }
