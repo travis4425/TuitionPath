@@ -1,4 +1,10 @@
-import type { DisplayCurrency, StudentHunterProfile, StudentProfile } from "../../core/types";
+import { useEffect, useState } from "react";
+import {
+  USD_TO_VND_RATE,
+  type DisplayCurrency,
+  type StudentHunterProfile,
+  type StudentProfile,
+} from "../../core/types";
 import { formatMoney } from "../format";
 import { useI18nTheme } from "../i18n";
 
@@ -12,6 +18,72 @@ interface ProfileEditorBarProps {
   onHunterChange: (next: StudentHunterProfile) => void;
 }
 
+interface CurrencyAmountInputProps {
+  currency: DisplayCurrency;
+  usdValue: number;
+  minUsd: number;
+  maxUsd: number;
+  usdStep: number;
+  vndRoundUnit: number;
+  vndStep: number;
+  onChangeUsd: (nextUsd: number) => void;
+}
+
+function toDisplayAmount(usd: number, currency: DisplayCurrency, vndRoundUnit: number): number {
+  if (currency === "USD") {
+    return Math.round(usd * 100) / 100;
+  }
+  const rawVnd = usd * USD_TO_VND_RATE;
+  return Math.round(rawVnd / vndRoundUnit) * vndRoundUnit;
+}
+
+function CurrencyAmountInput({
+  currency,
+  usdValue,
+  minUsd,
+  maxUsd,
+  usdStep,
+  vndRoundUnit,
+  vndStep,
+  onChangeUsd,
+}: CurrencyAmountInputProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft(null);
+  }, [currency]);
+
+  const isVnd = currency === "VND";
+  const displayVal = toDisplayAmount(usdValue, currency, vndRoundUnit);
+  const minVal = isVnd ? Math.round((minUsd * USD_TO_VND_RATE) / vndRoundUnit) * vndRoundUnit : minUsd;
+  const maxVal = isVnd ? Math.round((maxUsd * USD_TO_VND_RATE) / vndRoundUnit) * vndRoundUnit : maxUsd;
+  const stepVal = isVnd ? vndStep : usdStep;
+
+  return (
+    <input
+      type="number"
+      min={minVal}
+      max={maxVal}
+      step={stepVal}
+      value={draft !== null ? draft : displayVal}
+      onFocus={() => setDraft(String(displayVal))}
+      onBlur={() => setDraft(null)}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraft(raw);
+        const parsed = Number(raw);
+        if (!Number.isFinite(parsed)) return;
+        const nextUsdRaw = isVnd ? parsed / USD_TO_VND_RATE : parsed;
+        const clampedUsd = Math.max(minUsd, Math.min(maxUsd, nextUsdRaw));
+        const normalizedUsd = isVnd
+          ? Math.round(clampedUsd * 100) / 100
+          : Math.round(clampedUsd * 100) / 100;
+        onChangeUsd(normalizedUsd);
+      }}
+    />
+  );
+}
+
 export function ProfileEditorBar({
   profile,
   hunter,
@@ -23,6 +95,7 @@ export function ProfileEditorBar({
 }: ProfileEditorBarProps) {
   const { language, t } = useI18nTheme();
   const vnGpa10 = Math.min(10, Math.round((hunter.gpaScale4 / 4) * 10 * 10) / 10);
+  const currLabel = currency === "VND" ? "VNĐ" : "USD";
 
   return (
     <section className="panel profile-bar-panel" aria-label={t("profile.aria")}>
@@ -52,48 +125,51 @@ export function ProfileEditorBar({
       {open && (
         <div className="profile-editor-grid">
           <div className="profile-group">
-            <div className="profile-group-title">{t("profile.budgetGroup")}</div>
+            <div className="profile-group-title">
+              {t("profile.budgetGroupCurr", { curr: currLabel })}
+            </div>
             <div className="profile-fields profile-fields-3">
               <label>
-                <span>{t("profile.family")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={500_000}
-                  step={500}
-                  value={profile.annualFamilyContribution}
-                  onChange={(e) => {
-                    const v = Math.max(0, Math.min(500_000, Number(e.target.value) || 0));
-                    onProfileChange({ ...profile, annualFamilyContribution: v });
-                  }}
+                <span>{t("profile.familyCurr", { curr: currLabel })}</span>
+                <CurrencyAmountInput
+                  currency={currency}
+                  usdValue={profile.annualFamilyContribution}
+                  minUsd={0}
+                  maxUsd={500_000}
+                  usdStep={500}
+                  vndRoundUnit={1_000_000}
+                  vndStep={5_000_000}
+                  onChangeUsd={(v) =>
+                    onProfileChange({ ...profile, annualFamilyContribution: v })
+                  }
                 />
               </label>
               <label>
-                <span>{t("profile.salary")}</span>
-                <input
-                  type="number"
-                  min={1_000}
-                  max={1_000_000}
-                  step={1_000}
-                  value={profile.expectedStartingSalary}
-                  onChange={(e) => {
-                    const v = Math.max(1_000, Math.min(1_000_000, Number(e.target.value) || 1_000));
-                    onProfileChange({ ...profile, expectedStartingSalary: v });
-                  }}
+                <span>{t("profile.salaryCurr", { curr: currLabel })}</span>
+                <CurrencyAmountInput
+                  currency={currency}
+                  usdValue={profile.expectedStartingSalary}
+                  minUsd={1_000}
+                  maxUsd={1_000_000}
+                  usdStep={1_000}
+                  vndRoundUnit={1_000_000}
+                  vndStep={5_000_000}
+                  onChangeUsd={(v) =>
+                    onProfileChange({ ...profile, expectedStartingSalary: v })
+                  }
                 />
               </label>
               <label>
-                <span>{t("profile.wage")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={250}
-                  step={0.5}
-                  value={profile.hourlyWage}
-                  onChange={(e) => {
-                    const v = Math.max(0, Math.min(250, Number(e.target.value) || 0));
-                    onProfileChange({ ...profile, hourlyWage: v });
-                  }}
+                <span>{t("profile.wageCurr", { curr: currLabel })}</span>
+                <CurrencyAmountInput
+                  currency={currency}
+                  usdValue={profile.hourlyWage}
+                  minUsd={0}
+                  maxUsd={250}
+                  usdStep={0.5}
+                  vndRoundUnit={5_000}
+                  vndStep={10_000}
+                  onChangeUsd={(v) => onProfileChange({ ...profile, hourlyWage: v })}
                 />
               </label>
             </div>

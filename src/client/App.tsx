@@ -7,6 +7,7 @@ import {
 } from "../core/scholarships";
 import {
   CONTINENT_CODES,
+  MAJOR_FIELD_CODES,
   REGION_LABELS,
   REGION_TO_CONTINENT,
   type AidItem,
@@ -16,6 +17,7 @@ import {
   type HuntingRoadmapStage,
   type InstitutionBenchmark,
   type InstitutionScholarship,
+  type MajorField,
   type OptimizationResult,
   type RegionCode,
   type SavedPlan,
@@ -25,13 +27,16 @@ import {
   type StudentProfile,
   type WhatIfParams,
 } from "../core/types";
+import { AssistantChatbox } from "./components/AssistantChatbox";
 import { ComparisonChart } from "./components/ComparisonChart";
 import { DegreeTimelineRibbon } from "./components/DegreeTimelineRibbon";
 import { KnapsackPanel } from "./components/KnapsackPanel";
 import { LanguagePicker } from "./components/LanguagePicker";
+import { GUIDE_DISMISSED_STORAGE_KEY, OnboardingBanner } from "./components/OnboardingBanner";
 import { PlaybookPanel } from "./components/PlaybookPanel";
 import { ProfileEditorBar } from "./components/ProfileEditorBar";
 import { ScholarshipHubPanel } from "./components/ScholarshipHubPanel";
+import { UniAtlasLogo } from "./components/UniAtlasLogo";
 import { WhatIfPanel } from "./components/WhatIfPanel";
 import { formatMoney } from "./format";
 import { useI18nTheme, type TKey } from "./i18n";
@@ -138,8 +143,17 @@ export function App() {
   const [huntingPlaybook, setHuntingPlaybook] = useState<HuntingRoadmapStage[]>([]);
   const [inlineContinent, setInlineContinent] = useState<"ALL" | ContinentCode>("ALL");
   const [inlineRegion, setInlineRegion] = useState<"ALL" | RegionCode>("ALL");
+  const [inlineMajor, setInlineMajor] = useState<"ALL" | MajorField>("ALL");
   const [inlineVnCity, setInlineVnCity] = useState<(typeof VN_CITIES)[number]>("ALL");
   const [inlineQuery, setInlineQuery] = useState("");
+  const [guideOpen, setGuideOpen] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      return window.localStorage.getItem(GUIDE_DISMISSED_STORAGE_KEY) !== "1";
+    } catch {
+      return true;
+    }
+  });
 
   const [profile, setProfile] = useState<StudentProfile>(DEFAULT_PROFILE);
   const [hunter, setHunter] = useState<StudentHunterProfile>(DEFAULT_HUNTER);
@@ -234,6 +248,9 @@ export function App() {
         return false;
       }
       if (inlineRegion !== "ALL" && inst.region !== inlineRegion) return false;
+      if (inlineMajor !== "ALL" && !(inst.majors && inst.majors.includes(inlineMajor))) {
+        return false;
+      }
       if (inlineRegion === "VN" && inlineVnCity !== "ALL" && inst.cityOrProvince !== inlineVnCity) {
         return false;
       }
@@ -244,10 +261,11 @@ export function App() {
         inst.cityOrProvince.toLowerCase().includes(q) ||
         REGION_LABELS[inst.region].toLowerCase().includes(q) ||
         t(`region.${inst.region}` as TKey).toLowerCase().includes(q) ||
-        (cont ? t(`continent.${cont}` as TKey).toLowerCase().includes(q) : false)
+        (cont ? t(`continent.${cont}` as TKey).toLowerCase().includes(q) : false) ||
+        (inst.majors ?? []).some((m) => t(`major.${m}` as TKey).toLowerCase().includes(q))
       );
     });
-  }, [institutions, inlineContinent, inlineRegion, inlineVnCity, inlineQuery, t]);
+  }, [institutions, inlineContinent, inlineRegion, inlineMajor, inlineVnCity, inlineQuery, t]);
 
   const colorByOptionId = useMemo(() => {
     const map: Record<string, string> = {};
@@ -648,6 +666,17 @@ export function App() {
     showNotice(t("notice.loaded", { title: plan.title }));
   };
 
+  const handleDismissGuide = useCallback(() => {
+    setGuideOpen(false);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(GUIDE_DISMISSED_STORAGE_KEY, "1");
+      } catch {
+        // Ignore storage errors in private mode
+      }
+    }
+  }, []);
+
   return (
     <div className="app-shell">
       <header className="hero-header">
@@ -655,21 +684,12 @@ export function App() {
           <div className="hero-top-row">
             <div className="brand-lockup">
               <div className="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
-                  <path
-                    d="M4 21L10.5 14.5L15.5 18L24 8"
-                    stroke="#F59E0B"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="24" cy="8" r="2.6" fill="#10B981" />
-                </svg>
+                <UniAtlasLogo size={44} className="brand-logo-svg" />
               </div>
               <div>
-                <h1 className="brand-title">TuitionPath</h1>
+                <h1 className="brand-title">UniAtlas</h1>
                 <p className="brand-subtitle">
-                  {t("brand.subtitle", { schools: institutions.length || 28 })}
+                  {t("brand.subtitle", { schools: institutions.length || 105 })}
                 </p>
               </div>
             </div>
@@ -712,11 +732,11 @@ export function App() {
                   disabled={!markdownExport}
                   onClick={() => {
                     triggerDownload(
-                      "tuitionpath-comparison.md",
+                      "uniatlas-comparison.md",
                       markdownExport,
                       "text/markdown;charset=utf-8",
                     );
-                    showNotice(t("notice.downloaded", { file: "tuitionpath-comparison.md" }));
+                    showNotice(t("notice.downloaded", { file: "uniatlas-comparison.md" }));
                   }}
                 >
                   {t("action.markdown")}
@@ -727,11 +747,11 @@ export function App() {
                   disabled={!csvExport}
                   onClick={() => {
                     triggerDownload(
-                      "tuitionpath-comparison.csv",
+                      "uniatlas-comparison.csv",
                       csvExport,
                       "text/csv;charset=utf-8",
                     );
-                    showNotice(t("notice.downloaded", { file: "tuitionpath-comparison.csv" }));
+                    showNotice(t("notice.downloaded", { file: "uniatlas-comparison.csv" }));
                   }}
                 >
                   {t("action.csv")}
@@ -740,6 +760,18 @@ export function App() {
 
               <div className="hero-far-right">
                 <LanguagePicker />
+
+                <button
+                  type="button"
+                  className={`hero-guide-btn ${guideOpen ? "active" : ""}`}
+                  aria-pressed={guideOpen}
+                  aria-label={t("guide.toggle")}
+                  title={t("guide.toggle")}
+                  onClick={() => setGuideOpen((prev) => !prev)}
+                >
+                  <span className="guide-q-icon" aria-hidden="true">?</span>
+                  <span className="theme-toggle-label">{t("guide.toggle")}</span>
+                </button>
 
                 <button
                   type="button"
@@ -960,6 +992,12 @@ export function App() {
           <>
             {page === "tuition" && (
               <>
+                <OnboardingBanner
+                  visible={guideOpen}
+                  onDismiss={handleDismissGuide}
+                  onSelectStep={navigateTo}
+                />
+
                 <div className="static-data-note" role="note">
                   {t("tuition.staticNote")}
                 </div>
@@ -1062,6 +1100,22 @@ export function App() {
                         })}
                       </select>
 
+                      <select
+                        aria-label={t("filter.majorAria")}
+                        className="toolbar-select toolbar-select-sm"
+                        value={inlineMajor}
+                        onChange={(e) => setInlineMajor(e.target.value as "ALL" | MajorField)}
+                      >
+                        <option value="ALL">
+                          {t("filter.allMajors", { n: MAJOR_FIELD_CODES.length })}
+                        </option>
+                        {MAJOR_FIELD_CODES.map((m) => (
+                          <option key={m} value={m}>
+                            {t(`major.${m}` as TKey)}
+                          </option>
+                        ))}
+                      </select>
+
                       {inlineRegion === "VN" && (
                         <select
                           aria-label={t("explorer.vnCitiesAria")}
@@ -1091,6 +1145,7 @@ export function App() {
 
                       {(inlineContinent !== "ALL" ||
                         inlineRegion !== "ALL" ||
+                        inlineMajor !== "ALL" ||
                         inlineQuery.trim().length > 0) && (
                         <button
                           type="button"
@@ -1098,6 +1153,7 @@ export function App() {
                           onClick={() => {
                             setInlineContinent("ALL");
                             setInlineRegion("ALL");
+                            setInlineMajor("ALL");
                             setInlineVnCity("ALL");
                             setInlineQuery("");
                           }}
@@ -1124,6 +1180,13 @@ export function App() {
                             : "";
                         const isSelected = selectedInstitutionIds.has(inst.id);
                         const atMax = !isSelected && options.length >= MAX_COMPARE_SCHOOLS;
+                        const orderedMajors = inst.majors
+                          ? inlineMajor !== "ALL" && inst.majors.includes(inlineMajor)
+                            ? [inlineMajor, ...inst.majors.filter((m) => m !== inlineMajor)]
+                            : inst.majors
+                          : [];
+                        const visibleMajors = orderedMajors.slice(0, 3);
+                        const extraMajorsCount = Math.max(0, orderedMajors.length - 3);
                         return (
                           <div
                             key={inst.id}
@@ -1154,6 +1217,23 @@ export function App() {
                                 {inst.sourceLabel} ↗
                               </a>
                             </div>
+                            {visibleMajors.length > 0 && (
+                              <div className="catalog-majors-row" aria-label={t("catalog.majorsLabel")}>
+                                {visibleMajors.map((m) => (
+                                  <span
+                                    key={m}
+                                    className={`major-pill ${inlineMajor === m ? "is-highlighted" : ""}`}
+                                  >
+                                    {t(`major.${m}` as TKey)}
+                                  </span>
+                                ))}
+                                {extraMajorsCount > 0 && (
+                                  <span className="major-pill major-pill-more">
+                                    +{extraMajorsCount}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                             {scholTypes.length > 0 && (
                               <div className="picker-schol-types">
                                 <span>
@@ -1447,6 +1527,12 @@ export function App() {
 
             {page === "scholarships" && (
               <>
+                <OnboardingBanner
+                  visible={guideOpen}
+                  onDismiss={handleDismissGuide}
+                  onSelectStep={navigateTo}
+                />
+
                 <ProfileEditorBar
                   profile={profile}
                   hunter={hunter}
@@ -1475,6 +1561,12 @@ export function App() {
 
             {page === "simulator" && (
               <>
+                <OnboardingBanner
+                  visible={guideOpen}
+                  onDismiss={handleDismissGuide}
+                  onSelectStep={navigateTo}
+                />
+
                 <ProfileEditorBar
                   profile={profile}
                   hunter={hunter}
@@ -1609,10 +1701,18 @@ export function App() {
 
       <footer className="app-footer">
         <p>
-          <strong>TuitionPath</strong> ·{" "}
+          <strong>UniAtlas</strong> ·{" "}
           {t("footer.text", { schools: institutions.length, scholarships: scholarships.length })}
         </p>
       </footer>
+
+      <AssistantChatbox
+        language={language}
+        currency={currency}
+        profile={profile}
+        hunter={hunter}
+        selectedInstitutionIds={Array.from(selectedInstitutionIds)}
+      />
     </div>
   );
 }

@@ -17,7 +17,8 @@ import {
 } from "../src/client/world-languages";
 import { STUDENT_PRESETS } from "../src/core/presets";
 import { SCHOLARSHIP_HUNTING_PLAYBOOK } from "../src/core/scholarships";
-import { REGION_LABELS, type AlertCode } from "../src/core/types";
+import { MAJOR_FIELD_CODES, REGION_LABELS, type AlertCode } from "../src/core/types";
+import { formatMoney, formatMoneyCompact } from "../src/client/format";
 
 const ALERT_CODES: AlertCode[] = [
   "ANNUAL_LOAN_SPIKE",
@@ -78,12 +79,20 @@ describe("i18n dictionary", () => {
     }
   });
 
-  it("covers all 33 region codes and all 5 scholarship type labels", () => {
+  it("covers all 35 region codes, all 8 major codes, and all 5 scholarship type labels", () => {
     const regions = Object.keys(REGION_LABELS);
-    assert.equal(regions.length, 33);
+    assert.equal(regions.length, 35);
+    assert.ok(regions.includes("NO"));
+    assert.ok(regions.includes("EE"));
+    assert.equal(MAJOR_FIELD_CODES.length, 8);
     for (const locale of LOCALES) {
       for (const region of regions) {
         const key = `region.${region}` as TKey;
+        assert.ok(TRANSLATIONS[locale][key], `${locale} missing ${key}`);
+      }
+      assert.ok(TRANSLATIONS[locale]["major.ALL"], `${locale} missing major.ALL`);
+      for (const major of MAJOR_FIELD_CODES) {
+        const key = `major.${major}` as TKey;
         assert.ok(TRANSLATIONS[locale][key], `${locale} missing ${key}`);
       }
       for (const st of ["merit", "need_based", "government", "tuition_waiver", "corporate"]) {
@@ -91,6 +100,17 @@ describe("i18n dictionary", () => {
         assert.ok(TRANSLATIONS[locale][key], `${locale} missing ${key}`);
       }
     }
+  });
+
+  it("formats VND and USD cleanly per active language without Vietnamese suffixes leaking", () => {
+    assert.ok(formatMoney(10_000, "VND", "vi").includes("tr ₫"));
+    assert.ok(formatMoney(50_000, "VND", "vi").includes("tỷ ₫"));
+    const enVnd = formatMoney(10_000, "VND", "en");
+    assert.ok(!enVnd.includes("tr ₫") && !enVnd.includes("tỷ ₫") && enVnd.includes("₫"));
+    const frVnd = formatMoney(50_000, "VND", "fr");
+    assert.ok(!frVnd.includes("tr ₫") && !frVnd.includes("tỷ ₫") && frVnd.includes("₫"));
+    assert.ok(formatMoney(12_500, "USD", "en").includes("$12,500"));
+    assert.ok(formatMoneyCompact(12_500, "USD", "en").includes("$"));
   });
 
   it("covers all 7 alert codes", () => {
@@ -127,6 +147,10 @@ describe("i18n dictionary", () => {
     assert.equal(deGermany, "Deutschland");
     const jaFinland = getLocalizedRegionName("ja", "FI", "Finland");
     assert.ok(jaFinland.length > 0 && jaFinland !== "Finland");
+    const frNorway = getLocalizedRegionName("fr", "NO", "Norway");
+    assert.equal(frNorway, "Norvège");
+    const deEstonia = getLocalizedRegionName("de", "EE", "Estonia");
+    assert.equal(deEstonia, "Estland");
   });
 });
 

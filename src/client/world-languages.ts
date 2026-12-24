@@ -145,8 +145,9 @@ export function getWorldLanguage(code: string): WorldLanguage {
 const REGION_TO_ISO_ALPHA2: Record<RegionCode, string> = {
   VN: "VN", US: "US", CA: "CA", AU: "AU", SG: "SG", DE: "DE", JP: "JP", KR: "KR",
   UK: "GB", FR: "FR", NL: "NL", BE: "BE", IE: "IE", CH: "CH", AT: "AT", IT: "IT",
-  ES: "ES", SE: "SE", FI: "FI", DK: "DK", HU: "HU", PL: "PL", CN: "CN", HK: "HK",
-  TW: "TW", IN: "IN", NZ: "NZ", AE: "AE", TR: "TR", SA: "SA", ZA: "ZA", BR: "BR", MX: "MX",
+  ES: "ES", SE: "SE", FI: "FI", DK: "DK", HU: "HU", PL: "PL", NO: "NO", EE: "EE",
+  CN: "CN", HK: "HK", TW: "TW", IN: "IN", NZ: "NZ", AE: "AE", TR: "TR", SA: "SA",
+  ZA: "ZA", BR: "BR", MX: "MX",
 };
 
 const displayNamesCache = new Map<string, Intl.DisplayNames | null>();
@@ -178,7 +179,7 @@ export function getLocalizedRegionName(
 
 /**
  * Core UI overrides for major global study-abroad languages beyond our 3 complete dictionaries (en, fr, vi).
- * Any key not listed falls back cleanly to English, while all 33 country names localize automatically via Intl.DisplayNames.
+ * Any key not listed falls back cleanly to English, while all 35 country names localize automatically via Intl.DisplayNames.
  */
 export const EXTRA_LANGUAGE_OVERRIDES: Record<string, Record<string, string>> = {
   de: {

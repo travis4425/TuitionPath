@@ -1,13 +1,59 @@
 import { USD_TO_VND_RATE, type DisplayCurrency } from "../core/types";
 
-const usdExact = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
+const usdExactCache = new Map<string, Intl.NumberFormat>();
+const usdCompactCache = new Map<string, Intl.NumberFormat>();
 const compactCache = new Map<string, Intl.NumberFormat>();
 const integerCache = new Map<string, Intl.NumberFormat>();
+
+function getUsdExactFormatter(lang: string): Intl.NumberFormat {
+  let fmt = usdExactCache.get(lang);
+  if (!fmt) {
+    try {
+      fmt = new Intl.NumberFormat(lang, {
+        style: "currency",
+        currency: "USD",
+        currencyDisplay: "narrowSymbol",
+        maximumFractionDigits: 0,
+      });
+    } catch {
+      fmt = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        currencyDisplay: "narrowSymbol",
+        maximumFractionDigits: 0,
+      });
+    }
+    usdExactCache.set(lang, fmt);
+  }
+  return fmt;
+}
+
+function getUsdCompactFormatter(lang: string): Intl.NumberFormat {
+  let fmt = usdCompactCache.get(lang);
+  if (!fmt) {
+    try {
+      fmt = new Intl.NumberFormat(lang, {
+        style: "currency",
+        currency: "USD",
+        currencyDisplay: "narrowSymbol",
+        notation: "compact",
+        compactDisplay: "short",
+        maximumFractionDigits: 1,
+      });
+    } catch {
+      fmt = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        currencyDisplay: "narrowSymbol",
+        notation: "compact",
+        compactDisplay: "short",
+        maximumFractionDigits: 1,
+      });
+    }
+    usdCompactCache.set(lang, fmt);
+  }
+  return fmt;
+}
 
 function getCompactFormatter(lang: string): Intl.NumberFormat {
   let fmt = compactCache.get(lang);
@@ -50,7 +96,7 @@ export function formatMoney(
 ): string {
   const safe = Number.isFinite(usdValue) ? usdValue : 0;
   if (currency === "USD") {
-    return usdExact.format(safe);
+    return getUsdExactFormatter(lang).format(Math.round(safe));
   }
   const vnd = safe * USD_TO_VND_RATE;
   const abs = Math.abs(vnd);
@@ -79,14 +125,10 @@ export function formatMoneyCompact(
 ): string {
   const safe = Number.isFinite(usdValue) ? usdValue : 0;
   if (currency === "USD") {
-    const abs = Math.abs(safe);
-    const sign = safe < 0 ? "-" : "";
-    if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(1)}M`;
-    if (abs >= 1_000) {
-      const k = abs / 1_000;
-      return `${sign}$${k >= 100 ? Math.round(k) : Number(k.toFixed(1))}k`;
+    if (Math.abs(safe) >= 1_000) {
+      return getUsdCompactFormatter(lang).format(safe);
     }
-    return `${sign}$${Math.round(abs)}`;
+    return getUsdExactFormatter(lang).format(Math.round(safe));
   }
   return formatMoney(safe, "VND", lang);
 }

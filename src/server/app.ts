@@ -9,6 +9,7 @@ import { STUDENT_PRESETS } from "../core/presets";
 import { VERIFIED_INSTITUTIONS } from "../core/institutions";
 import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/scholarships";
 import type { SavedPlan } from "../core/types";
+import { answerStudyAbroadQuestion, type ChatRequestPayload } from "./chat";
 import { getOrTranslateBundle } from "./i18n-translator";
 import { createPlanStore } from "./store";
 import {
@@ -92,6 +93,39 @@ export function createApp(options: AppOptions = {}): express.Express {
         error: err instanceof Error ? err.message : "Translation service unavailable",
       });
     }
+  });
+
+  app.post("/api/chat", (req: Request, res: Response) => {
+    const body = req.body as Record<string, unknown> | null | undefined;
+    if (!body || typeof body !== "object" || typeof body.message !== "string") {
+      res.status(400).json({ error: "Field 'message' must be a non-empty string." });
+      return;
+    }
+    const trimmed = body.message.trim();
+    if (trimmed.length === 0 || trimmed.length > 1000) {
+      res.status(400).json({ error: "Message must be between 1 and 1000 characters." });
+      return;
+    }
+
+    const payload: ChatRequestPayload = {
+      message: trimmed,
+      language: typeof body.language === "string" ? body.language : "en",
+      currency: body.currency === "USD" ? "USD" : "VND",
+      profile:
+        body.profile && typeof body.profile === "object"
+          ? (body.profile as ChatRequestPayload["profile"])
+          : undefined,
+      hunter:
+        body.hunter && typeof body.hunter === "object"
+          ? (body.hunter as ChatRequestPayload["hunter"])
+          : undefined,
+      selectedInstitutionIds: Array.isArray(body.selectedInstitutionIds)
+        ? body.selectedInstitutionIds.filter((x): x is string => typeof x === "string").slice(0, 10)
+        : undefined,
+    };
+
+    const result = answerStudyAbroadQuestion(payload);
+    res.status(200).json(result);
   });
 
   app.post("/api/simulate", (req: Request, res: Response) => {

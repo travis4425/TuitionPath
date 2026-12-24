@@ -22,7 +22,7 @@ export interface TranslatedBundle {
   cached: boolean;
 }
 
-const CACHE_VERSION = 4;
+const CACHE_VERSION = 5;
 const NO_TRANSLATE_KEYS = new Set<string>(["action.markdown", "action.csv"]);
 const memoryCache = new Map<string, TranslatedBundle>();
 const inflight = new Map<string, Promise<TranslatedBundle>>();
@@ -52,7 +52,7 @@ interface ProtectedString {
 
 function protectPlaceholders(text: string): ProtectedString {
   const tokens: string[] = [];
-  const masked = text.replace(/\{(\w+)\}/g, (match) => {
+  const masked = text.replace(/\{(\w+)\}|\bUniAtlas\b/g, (match) => {
     const idx = tokens.length;
     tokens.push(match);
     return `XVAR${idx}X`;
@@ -92,7 +92,7 @@ async function translateBatchViaGtx(
       method: "GET",
       signal: controller.signal,
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; TuitionPath/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; UniAtlas/1.0)",
       },
     });
     if (!res.ok) {
@@ -323,7 +323,7 @@ export async function getOrTranslateBundle(
       const overrides = EXTRA_LANGUAGE_OVERRIDES[lang] ?? {};
       const dictItems: { key: keyof Dictionary; source: string; protected: ProtectedString }[] = [];
 
-      // Translate ALL keys including ALL 33 region.* keys so OS locale never leaks into country names!
+      // Translate ALL keys including ALL 35 region.* keys so OS locale never leaks into country names!
       for (const key of allKeys) {
         if (NO_TRANSLATE_KEYS.has(key)) continue;
         if (overrides[key]) continue;

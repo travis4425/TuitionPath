@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { VERIFIED_INSTITUTIONS, institutionToCollegeOption } from "../src/core/institutions";
+import { VERIFIED_INSTITUTIONS, getInstitutionMajors, institutionToCollegeOption } from "../src/core/institutions";
 import {
   INSTITUTION_SCHOLARSHIPS,
   SCHOLARSHIP_HUNTING_PLAYBOOK,
@@ -14,13 +14,13 @@ import {
 } from "../src/core/scholarships";
 import { compareOptions } from "../src/core/finance";
 import { STUDENT_PRESETS } from "../src/core/presets";
-import { CONTINENT_CODES, REGION_TO_CONTINENT, type RegionCode, type StudentHunterProfile } from "../src/core/types";
+import { CONTINENT_CODES, MAJOR_FIELD_CODES, REGION_TO_CONTINENT, type RegionCode, type StudentHunterProfile } from "../src/core/types";
 
-describe("v3 global 6-continent catalog (65+ schools) & typed scholarships (75+)", () => {
-  it("covers all 6 continents, 30+ countries (incl. DE>=4, FI>=2, NL>=2, UK>=3, FR>=2) and 5 VN cities", () => {
+describe("v3 global 6-continent catalog (105+ schools) & typed scholarships (110+)", () => {
+  it("covers all 6 continents, 34+ countries (incl. NO, EE, DE>=6, FI>=4, NL>=5, UK>=5, FR>=3) and 5 VN cities with majors", () => {
     const regions = new Set<RegionCode>(VERIFIED_INSTITUTIONS.map((i) => i.region));
-    assert.ok(regions.size >= 30, `Expected >=30 countries in catalog, got ${regions.size}`);
-    for (const r of ["VN", "US", "CA", "AU", "SG", "DE", "JP", "KR", "UK", "FR", "NL", "FI", "SE", "CH", "IT"] as RegionCode[]) {
+    assert.ok(regions.size >= 34, `Expected >=34 countries in catalog, got ${regions.size}`);
+    for (const r of ["VN", "US", "CA", "AU", "SG", "DE", "JP", "KR", "UK", "FR", "NL", "FI", "SE", "CH", "IT", "NO", "EE"] as RegionCode[]) {
       assert.ok(regions.has(r), `Missing region ${r}`);
     }
 
@@ -29,11 +29,13 @@ describe("v3 global 6-continent catalog (65+ schools) & typed scholarships (75+)
       assert.ok(instContinents.has(c), `Missing continent ${c} in university catalog`);
     }
 
-    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "DE").length >= 4, "Expected >=4 German universities");
-    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "FI").length >= 2, "Expected >=2 Finnish universities");
-    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "NL").length >= 2, "Expected >=2 Dutch universities");
-    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "UK").length >= 3, "Expected >=3 UK universities");
-    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "FR").length >= 2, "Expected >=2 French universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "NO").length >= 2, "Expected >=2 Norwegian universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "EE").length >= 2, "Expected >=2 Estonian universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "DE").length >= 6, "Expected >=6 German universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "FI").length >= 4, "Expected >=4 Finnish universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "NL").length >= 5, "Expected >=5 Dutch universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "UK").length >= 5, "Expected >=5 UK universities");
+    assert.ok(VERIFIED_INSTITUTIONS.filter((i) => i.region === "FR").length >= 3, "Expected >=3 French universities");
 
     const vnCities = new Set(
       VERIFIED_INSTITUTIONS.filter((i) => i.region === "VN").map((i) => i.cityOrProvince),
@@ -41,11 +43,21 @@ describe("v3 global 6-continent catalog (65+ schools) & typed scholarships (75+)
     for (const city of ["Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ"]) {
       assert.ok(vnCities.has(city), `Missing Vietnam city ${city}`);
     }
-    assert.ok(VERIFIED_INSTITUTIONS.length >= 60, `Expected >=60 verified universities, got ${VERIFIED_INSTITUTIONS.length}`);
+    assert.ok(VERIFIED_INSTITUTIONS.length >= 100, `Expected >=100 verified universities, got ${VERIFIED_INSTITUTIONS.length}`);
+
+    const validMajors = new Set(MAJOR_FIELD_CODES);
+    for (const inst of VERIFIED_INSTITUTIONS) {
+      assert.ok(inst.majors && inst.majors.length >= 1, `Missing majors on ${inst.id}`);
+      const resolved = getInstitutionMajors(inst);
+      assert.ok(resolved.length >= 1, `getInstitutionMajors empty for ${inst.id}`);
+      for (const m of inst.majors) {
+        assert.ok(validMajors.has(m), `Invalid major ${m} on ${inst.id}`);
+      }
+    }
   });
 
   it("maps at least one verified typed HTTPS scholarship with hunting tips to EVERY institution", () => {
-    assert.ok(INSTITUTION_SCHOLARSHIPS.length >= 75, `Expected >=75 scholarships, got ${INSTITUTION_SCHOLARSHIPS.length}`);
+    assert.ok(INSTITUTION_SCHOLARSHIPS.length >= 105, `Expected >=105 scholarships, got ${INSTITUTION_SCHOLARSHIPS.length}`);
     assert.equal(SCHOLARSHIP_HUNTING_PLAYBOOK.length, 5);
     const validTypes = new Set(["merit", "need_based", "government", "tuition_waiver", "corporate"]);
     for (const inst of VERIFIED_INSTITUTIONS) {
@@ -73,10 +85,14 @@ describe("v3 global 6-continent catalog (65+ schools) & typed scholarships (75+)
     const strongRes = evaluateScholarshipReadiness(uscTrustee, starApplicant);
     assert.equal(strongRes.tier, "strong_match");
     assert.equal(strongRes.gaps.length, 0);
+    assert.equal(strongRes.totalCriteria, 5);
+    assert.equal(strongRes.metCount, 5);
 
     const noNeedRes = evaluateScholarshipReadiness(fulbrightNeed, starApplicant);
     assert.notEqual(noNeedRes.tier, "strong_match");
     assert.ok(noNeedRes.gaps.some((g) => g.toLowerCase().includes("financial need")));
+    assert.equal(noNeedRes.totalCriteria, 5);
+    assert.equal(noNeedRes.metCount, 4);
 
     const lowerApplicant: StudentHunterProfile = {
       gpaScale4: 2.8,
@@ -88,6 +104,9 @@ describe("v3 global 6-continent catalog (65+ schools) & typed scholarships (75+)
     const gapRes = evaluateScholarshipReadiness(uscTrustee, lowerApplicant);
     assert.equal(gapRes.tier, "gap");
     assert.ok(gapRes.gaps.length >= 2);
+    assert.equal(gapRes.totalCriteria, 5);
+    assert.equal(gapRes.metCount, 1);
+    assert.equal(gapRes.totalCriteria! - gapRes.metCount!, gapRes.blockingReasons.length);
   });
 
   it("applies and clears scholarships cleanly and propagates NUS bond warnings", () => {
@@ -135,6 +154,8 @@ describe("v3 global 6-continent catalog (65+ schools) & typed scholarships (75+)
 
     const rmitRes = evaluateScholarshipReadiness(rmitCurrent, incomingAverage);
     assert.equal(rmitRes.eligible, false);
+    assert.equal(rmitRes.totalCriteria, 2);
+    assert.equal(rmitRes.metCount, 1);
     assert.ok(rmitRes.blockingReasons.some((r) => r.toLowerCase().includes("currently enrolled")));
 
     const needRes = evaluateScholarshipReadiness(fulbrightNeed, incomingAverage);
@@ -188,15 +209,15 @@ describe("v3 global 6-continent catalog (65+ schools) & typed scholarships (75+)
     assert.ok(hust.years[3].tuition > hust.years[0].tuition, "HUST tuition should rise across years");
   });
 
-  it("covers all 6 inhabited continents and Western/Northern/Southern/Central Europe with 60+ verified HTTPS scholarships", () => {
-    assert.ok(INSTITUTION_SCHOLARSHIPS.length >= 60, `Expected >=60 scholarships, got ${INSTITUTION_SCHOLARSHIPS.length}`);
+  it("covers all 6 inhabited continents and Western/Northern/Southern/Central Europe (incl. NO & EE) with 105+ verified HTTPS scholarships", () => {
+    assert.ok(INSTITUTION_SCHOLARSHIPS.length >= 105, `Expected >=105 scholarships, got ${INSTITUTION_SCHOLARSHIPS.length}`);
     const continents = new Set(INSTITUTION_SCHOLARSHIPS.map((s) => getScholarshipContinent(s)));
     for (const c of CONTINENT_CODES) {
       assert.ok(continents.has(c), `Missing continent ${c}`);
     }
     const countries = new Set(INSTITUTION_SCHOLARSHIPS.map((s) => getScholarshipCountry(s)));
-    assert.ok(countries.size >= 30, `Expected >=30 countries, got ${countries.size}`);
-    for (const euCountry of ["UK", "FR", "DE", "NL", "BE", "IE", "CH", "AT", "IT", "ES", "SE", "FI", "DK", "HU", "PL"] as const) {
+    assert.ok(countries.size >= 34, `Expected >=34 countries, got ${countries.size}`);
+    for (const euCountry of ["UK", "FR", "DE", "NL", "BE", "IE", "CH", "AT", "IT", "ES", "SE", "FI", "DK", "HU", "PL", "NO", "EE"] as const) {
       assert.ok(countries.has(euCountry), `Missing European country ${euCountry}`);
     }
     for (const s of INSTITUTION_SCHOLARSHIPS) {

@@ -32,10 +32,10 @@ import {
 
 export * from "./i18n-dict";
 
-export const LOCALE_STORAGE_KEY = "tuitionpath_locale";
-export const THEME_STORAGE_KEY = "tuitionpath_theme";
-export const CURRENCY_STORAGE_KEY = "tuitionpath_currency";
-const BUNDLE_STORAGE_PREFIX = "tuitionpath_i18n_v4_";
+export const LOCALE_STORAGE_KEY = "uniatlas_locale";
+export const THEME_STORAGE_KEY = "uniatlas_theme";
+export const CURRENCY_STORAGE_KEY = "uniatlas_currency";
+const BUNDLE_STORAGE_PREFIX = "uniatlas_i18n_v5_";
 
 export function isDisplayCurrency(value: unknown): value is DisplayCurrency {
   return value === "USD" || value === "VND";
@@ -242,7 +242,7 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
       if (isLocale(language)) {
         return translate(language, key, vars);
       }
-      // Prefer server-translated dictionary FIRST (including all 33 region.* keys!) so OS locale never leaks.
+      // Prefer server-translated dictionary FIRST (including all 35 region.* keys!) so OS locale never leaks.
       const dynVal = activeDynamic?.dict[key];
       if (dynVal) {
         return interpolate(dynVal, vars);
@@ -272,12 +272,15 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
       if (!tr) return s;
       return {
         ...s,
-        name: tr.name,
-        coverageSummary: tr.coverageSummary,
-        deadlineWindow: tr.deadlineWindow,
-        universityOrOrg: tr.universityOrOrg ?? s.universityOrOrg,
-        bondNote: tr.bondNote ?? s.bondNote,
-        huntingTips: tr.huntingTips.length > 0 ? tr.huntingTips : s.huntingTips,
+        name: tr.name || s.name,
+        coverageSummary: tr.coverageSummary || s.coverageSummary,
+        deadlineWindow: tr.deadlineWindow || s.deadlineWindow,
+        universityOrOrg: tr.universityOrOrg || s.universityOrOrg,
+        bondNote: tr.bondNote || s.bondNote,
+        huntingTips:
+          Array.isArray(tr.huntingTips) && tr.huntingTips.length > 0
+            ? tr.huntingTips
+            : s.huntingTips,
       };
     },
     [activeDynamic],

@@ -21,6 +21,8 @@ export type RegionCode =
   | "DK"
   | "HU"
   | "PL"
+  | "NO"
+  | "EE"
   | "CN"
   | "HK"
   | "TW"
@@ -49,6 +51,38 @@ export type ScholarshipType =
   | "government"
   | "tuition_waiver"
   | "corporate";
+
+export type MajorField =
+  | "cs_ai"
+  | "engineering"
+  | "business_finance"
+  | "medicine_health"
+  | "natural_sciences"
+  | "design_architecture"
+  | "law_policy"
+  | "humanities_media";
+
+export const MAJOR_FIELD_CODES: readonly MajorField[] = [
+  "cs_ai",
+  "engineering",
+  "business_finance",
+  "medicine_health",
+  "natural_sciences",
+  "design_architecture",
+  "law_policy",
+  "humanities_media",
+] as const;
+
+export const MAJOR_FIELD_LABELS: Record<MajorField, string> = {
+  cs_ai: "Computer Science & AI",
+  engineering: "Engineering & Robotics",
+  business_finance: "Business, Finance & Economics",
+  medicine_health: "Medicine & Life Sciences",
+  natural_sciences: "Natural Sciences & Math",
+  design_architecture: "Design, Media & Architecture",
+  law_policy: "Law, Policy & International Relations",
+  humanities_media: "Humanities & Social Sciences",
+};
 
 export const CONTINENT_CODES: readonly ContinentCode[] = [
   "ASIA",
@@ -83,6 +117,8 @@ export const REGION_TO_CONTINENT: Record<ScholarshipCountryCode, ContinentCode> 
   DK: "EUROPE",
   HU: "EUROPE",
   PL: "EUROPE",
+  NO: "EUROPE",
+  EE: "EUROPE",
   US: "NORTH_AMERICA",
   CA: "NORTH_AMERICA",
   MX: "NORTH_AMERICA",
@@ -130,6 +166,8 @@ export const REGION_LABELS: Record<RegionCode, string> = {
   DK: "Denmark",
   HU: "Hungary",
   PL: "Poland",
+  NO: "Norway",
+  EE: "Estonia",
   CN: "China",
   HK: "Hong Kong",
   TW: "Taiwan",
@@ -177,6 +215,7 @@ export interface InstitutionBenchmark {
   costPerCourseUsd?: number;
   tuitionStepSchedule?: number[];
   escalationNote?: string;
+  majors?: MajorField[];
 }
 
 export interface StudentHunterProfile {
@@ -215,6 +254,7 @@ export interface InstitutionScholarship {
   officialUrl: string;
   coverageSummary: string;
   huntingTips: string[];
+  eligibleMajors?: MajorField[];
 }
 
 export interface ScholarshipMatchResult {
@@ -222,6 +262,8 @@ export interface ScholarshipMatchResult {
   tier: "strong_match" | "stretch" | "gap";
   readinessScore: number;
   eligible: boolean;
+  metCount?: number;
+  totalCriteria?: number;
   blockingReasons: string[];
   gaps: string[];
   strengths: string[];

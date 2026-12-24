@@ -8,6 +8,7 @@ import {
 } from "../../core/scholarships";
 import {
   CONTINENT_CODES,
+  MAJOR_FIELD_CODES,
   REGION_TO_CONTINENT,
   type CollegeOption,
   type ContinentCode,
@@ -15,7 +16,9 @@ import {
   type HuntingRoadmapStage,
   type InstitutionBenchmark,
   type InstitutionScholarship,
+  type MajorField,
   type ScholarshipCountryCode,
+  type ScholarshipMatchResult,
   type StudentHunterProfile,
 } from "../../core/types";
 import { formatMoney } from "../format";
@@ -76,11 +79,26 @@ interface ScholarshipHubPanelProps {
 
 type HubTab = "compared" | "finder" | "roadmap";
 
-const TIER_CLASS = {
-  strong_match: "tier-strong",
-  stretch: "tier-stretch",
-  gap: "tier-gap",
-} as const;
+function getBadgeVisual(
+  match: ScholarshipMatchResult,
+  t: (key: TKey, vars?: Record<string, string | number>) => string,
+): { cls: string; label: string } {
+  const miss = match.blockingReasons.length;
+  const total =
+    match.totalCriteria !== undefined && match.totalCriteria > 0
+      ? match.totalCriteria
+      : Math.max(1, miss + match.strengths.length);
+  const met =
+    match.metCount !== undefined ? match.metCount : Math.max(0, total - miss);
+
+  if (match.eligible) {
+    return { cls: "tier-strong", label: t("tier.eligibleBadge", { met, total }) };
+  }
+  if (miss === 1) {
+    return { cls: "tier-stretch", label: t("tier.closeBadge", { met, total }) };
+  }
+  return { cls: "tier-gap", label: t("tier.missingBadge", { miss, met, total }) };
+}
 
 export function ScholarshipHubPanel({
   options,
@@ -99,6 +117,7 @@ export function ScholarshipHubPanel({
   const [tab, setTab] = useState<HubTab>(focusedOptionId ? "compared" : "finder");
   const [continentFilter, setContinentFilter] = useState<"ALL" | ContinentCode>("ALL");
   const [countryFilter, setCountryFilter] = useState<"ALL" | ScholarshipCountryCode>("ALL");
+  const [majorFilter, setMajorFilter] = useState<"ALL" | MajorField>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [fullRideOnly, setFullRideOnly] = useState(false);
   const [strongOnly, setStrongOnly] = useState(false);
@@ -148,6 +167,11 @@ export function ScholarshipHubPanel({
         continentFilter === "ALL" ? true : getScholarshipContinent(s) === continentFilter,
       )
       .filter((s) => (countryFilter === "ALL" ? true : getScholarshipCountry(s) === countryFilter))
+      .filter((s) =>
+        majorFilter === "ALL"
+          ? true
+          : !s.eligibleMajors || s.eligibleMajors.length === 0 || s.eligibleMajors.includes(majorFilter),
+      )
       .filter((s) => (fullRideOnly ? s.tuitionPercentWaiver >= 100 : true))
       .filter((s) => {
         if (!q) return true;
@@ -158,13 +182,14 @@ export function ScholarshipHubPanel({
           (s.universityOrOrg ?? "").toLowerCase().includes(q) ||
           s.coverageSummary.toLowerCase().includes(q) ||
           t(`region.${country}` as TKey).toLowerCase().includes(q) ||
-          t(`continent.${continent}` as TKey).toLowerCase().includes(q)
+          t(`continent.${continent}` as TKey).toLowerCase().includes(q) ||
+          (s.eligibleMajors ?? []).some((m) => t(`major.${m}` as TKey).toLowerCase().includes(q))
         );
       })
       .map((s) => evaluateScholarshipReadiness(s, hunter))
       .filter((m) => (strongOnly ? m.eligible : true))
       .sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.readinessScore - a.readinessScore);
-  }, [scholarships, continentFilter, countryFilter, searchQuery, fullRideOnly, strongOnly, hunter, t]);
+  }, [scholarships, continentFilter, countryFilter, majorFilter, searchQuery, fullRideOnly, strongOnly, hunter, t]);
 
   const localizedStages = huntingStages.length > 0 ? huntingStages : huntingPlaybook;
 
@@ -224,6 +249,21 @@ export function ScholarshipHubPanel({
         )}
       </div>
 
+      <div className="tier-legend" role="note">
+        <span className="tier-legend-item">
+          <span className="tier-dot tier-dot-strong" aria-hidden="true" />
+          <span>{t("tier.legendStrong")}</span>
+        </span>
+        <span className="tier-legend-item">
+          <span className="tier-dot tier-dot-stretch" aria-hidden="true" />
+          <span>{t("tier.legendStretch")}</span>
+        </span>
+        <span className="tier-legend-item">
+          <span className="tier-dot tier-dot-gap" aria-hidden="true" />
+          <span>{t("tier.legendGap")}</span>
+        </span>
+      </div>
+
       {tab === "compared" && (
         visibleOptions.length === 0 ? (
           <div className="empty-compare-box">
@@ -267,12 +307,15 @@ export function ScholarshipHubPanel({
                   const match = evaluateScholarshipReadiness(rawS, hunter);
                   const isActive = opt.activeScholarshipId === s.id;
                   const tipsOpen = Boolean(expandedTips[`${opt.id}-${s.id}`]);
-                  const tierCls = TIER_CLASS[match.tier];
-                  const tierLabel = t(`tier.${match.tier}` as TKey);
+                  const badge = getBadgeVisual(match, t);
                   const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
                   const localizedReasons = match.blockingReasons.map((r) =>
                     localizeBlockingReason(r, rawS, hunter, t),
                   );
+                  const majorsText =
+                    rawS.eligibleMajors && rawS.eligibleMajors.length > 0
+                      ? rawS.eligibleMajors.map((m) => t(`major.${m}` as TKey)).join(" · ")
+                      : t("hub.allMajors");
 
                   return (
                     <article
@@ -280,9 +323,7 @@ export function ScholarshipHubPanel({
                       className={`schol-card ${isActive ? "is-active" : ""} ${!match.eligible ? "is-ineligible" : ""}`}
                     >
                       <div className="schol-card-top">
-                        <span className={`tier-badge ${tierCls}`}>
-                          {tierLabel} · {match.readinessScore}%
-                        </span>
+                        <span className={`tier-badge ${badge.cls}`}>{badge.label}</span>
                         <span className="schol-stage-tag">{t(stageKey)}</span>
                       </div>
                       <div className="schol-geo-line">
@@ -291,8 +332,12 @@ export function ScholarshipHubPanel({
                           {s.tuitionPercentWaiver > 0 ? ` · ${s.tuitionPercentWaiver}%` : ""}
                         </span>
                       </div>
-                      <h3 className="schol-name">{s.name}</h3>
+                      <h4 className="schol-name">{s.name}</h4>
                       <p className="schol-coverage">{s.coverageSummary}</p>
+                      <div className="schol-majors-line">
+                        <span className="schol-majors-label">{t("catalog.majorsLabel")}:</span>{" "}
+                        <span>{majorsText}</span>
+                      </div>
                       <div className="schol-meta mono">
                         {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}
                         {s.minIelts ? ` · IELTS ${s.minIelts.toFixed(1)}` : ""}
@@ -456,8 +501,25 @@ export function ScholarshipHubPanel({
                 })}
               </select>
 
+              <select
+                aria-label={t("filter.majorAria")}
+                className="toolbar-select toolbar-select-sm"
+                value={majorFilter}
+                onChange={(e) => setMajorFilter(e.target.value as "ALL" | MajorField)}
+              >
+                <option value="ALL">
+                  {t("filter.allMajors", { n: MAJOR_FIELD_CODES.length })}
+                </option>
+                {MAJOR_FIELD_CODES.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`major.${m}` as TKey)}
+                  </option>
+                ))}
+              </select>
+
               {(continentFilter !== "ALL" ||
                 countryFilter !== "ALL" ||
+                majorFilter !== "ALL" ||
                 searchQuery.trim().length > 0) && (
                 <button
                   type="button"
@@ -465,6 +527,7 @@ export function ScholarshipHubPanel({
                   onClick={() => {
                     setContinentFilter("ALL");
                     setCountryFilter("ALL");
+                    setMajorFilter("ALL");
                     setSearchQuery("");
                   }}
                 >
@@ -515,8 +578,7 @@ export function ScholarshipHubPanel({
             {finderMatches.map((match) => {
               const rawS = match.scholarship;
               const s = localizeScholarship(rawS);
-              const tierCls = TIER_CLASS[match.tier];
-              const tierLabel = t(`tier.${match.tier}` as TKey);
+              const badge = getBadgeVisual(match, t);
               const primaryInst = institutions.find((i) => i.id === s.institutionIds[0]);
               const tipsOpen = Boolean(expandedTips[`finder-${s.id}`]);
               const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
@@ -525,13 +587,15 @@ export function ScholarshipHubPanel({
               const localizedReasons = match.blockingReasons.map((r) =>
                 localizeBlockingReason(r, rawS, hunter, t),
               );
+              const majorsText =
+                rawS.eligibleMajors && rawS.eligibleMajors.length > 0
+                  ? rawS.eligibleMajors.map((m) => t(`major.${m}` as TKey)).join(" · ")
+                  : t("hub.allMajors");
 
               return (
                 <article key={s.id} className={`schol-card ${!match.eligible ? "is-ineligible" : ""}`}>
                   <div className="schol-card-top">
-                    <span className={`tier-badge ${tierCls}`}>
-                      {tierLabel} · {match.readinessScore}%
-                    </span>
+                    <span className={`tier-badge ${badge.cls}`}>{badge.label}</span>
                     <span className="schol-stage-tag">{t(stageKey)}</span>
                   </div>
                   <div className="schol-geo-line">
@@ -551,6 +615,10 @@ export function ScholarshipHubPanel({
                   </div>
                   <h3 className="schol-name">{s.name}</h3>
                   <p className="schol-coverage">{s.coverageSummary}</p>
+                  <div className="schol-majors-line">
+                    <span className="schol-majors-label">{t("catalog.majorsLabel")}:</span>{" "}
+                    <span>{majorsText}</span>
+                  </div>
                   <div className="schol-meta mono">
                     {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}
                     {s.minIelts ? ` · IELTS ${s.minIelts.toFixed(1)}` : ""}
