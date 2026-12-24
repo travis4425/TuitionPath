@@ -1,47 +1,49 @@
-# TuitionPath — Global Degree Blueprint, Real Tuition & Scholarship Hunter
+# UniAtlas — Global University Tuition, Scholarship Intelligence & Degree Simulator
 
-[![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-0a1120)](https://cosmohacks.devpost.com/)
-[![GradBuddy Track](https://img.shields.io/badge/Track-GradBuddy%20Best%20Overall%20(%24200)-047857)](https://cosmohacks.devpost.com/#prizes)
-[![Zero API Keys](https://img.shields.io/badge/Runtime%20Cost-%240%20%7C%20No%20API%20Keys-b45309)](#quickstart)
-[![Tests](https://img.shields.io/badge/Tests-56%20passing-059669)](#verification--security)
+[![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-0B1F3A)](https://cosmohacks.devpost.com/)
+[![Zero API Keys](https://img.shields.io/badge/Runtime%20Cost-%240%20%7C%20100%25%20Offline%20Ready-F59E0B)](#quickstart)
+[![Languages](https://img.shields.io/badge/Languages-16%20Verified%20Offline-047857)](#16-verified-offline-languages)
+[![Tests](https://img.shields.io/badge/Tests-78%20passing-059669)](#verification--security)
 
 > **Cosmo Hacks 2026 Submission · Division: `College/University`**
-> Targeting both **College+ Main Division** ($400 / $200 / $100) and **GradBuddy — Best Overall Project** ($200 cash).
+> Helping students worldwide compare verified university tuition, check real scholarship eligibility criteria, and stress-test graduation timelines before committing to student debt.
 
-**TuitionPath** is a full-stack TypeScript degree finance planner, **semester-by-semester blueprint**, and **Scholarship Hunting Hub** covering **28 verified universities across 5 Vietnamese cities/provinces (`Hà Nội`, `TP.HCM`, `Đà Nẵng`, `Huế`, `Cần Thơ`) and 7 international destinations (`US`, `Canada`, `Australia`, `Singapore`, `Germany`, `Japan`, `South Korea`)**, mapped to **21 real university/government/corporate scholarships** with readiness scoring and tactical hunting guides.
+**UniAtlas** is a full-stack TypeScript global higher-education planner covering **111 verified universities across 35 countries and all 6 inhabited continents**, mapped to **8 major fields** and **116 verified HTTPS scholarships** — with **16 code-split 100%-offline languages (including RTL Arabic)**, live **`USD $` ⇄ `VND ₫`** switching, Light/Dark themes, and a **citation-grounded AI Study-Abroad Assistant**.
 
 ---
 
-## Core Capabilities (v3)
+## Core Capabilities
 
-1. **28 Verified Universities — Multi-Province Vietnam & 7 Global Countries (`src/core/institutions.ts`)**
-   - **Việt Nam (14 entries, 5 cities/provinces, USD eq. @ `25,400 VND`):**
-     - *Hà Nội:* ĐH Bách khoa Hà Nội (HUST Chuẩn & ELITECH/AI), ĐH Công nghệ — ĐHQG Hà Nội (VNU-UET), Đại học VinUni (sau hỗ trợ 35%).
-     - *TP.HCM:* ĐH Bách Khoa TP.HCM (Tiêu chuẩn & Tiên tiến/English), ĐH Kinh tế TP.HCM (UEH), Đại học FPT (TP.HCM/HN + OJT), RMIT University Vietnam (3-Yr), Fulbright University Vietnam.
-     - *Đà Nẵng:* ĐH Bách khoa — ĐH Đà Nẵng (DUT), Đại học FPT Đà Nẵng (ưu đãi vùng -30%).
-     - *Huế & Cần Thơ:* Đại học Huế, Đại học Cần Thơ (CTU).
-   - **International (14 entries, 7 countries):** De Anza CC, De Anza→UC Berkeley (2+2 TAG), UC Berkeley, Purdue (IN & OOS frozen), Georgia Tech, USC (2026–2027), Northeastern (Co-op `$0`), University of Waterloo (Co-op, CA), University of Melbourne (3-Yr, AU), NUS Singapore (MOE bond warning, SG), TU Munich (3-Yr non-EU BSc, DE), University of Tokyo (JP), KAIST (KR).
-   - **Live `USD $` ⇄ `VND ₫` toggle** across all KPIs, cards, scholarships, knapsack optimizer, and saved plans.
-2. **Scholarship Intelligence & Hunting Hub (`src/core/scholarships.ts` + `ScholarshipHubPanel.tsx`)**
-   - **Your 3 Schools tab:** Real scholarships mapped to each compared school with **1-click Apply/Remove**, GPA/IELTS readiness matching (`Strong match` / `Stretch` / `Needs prep` + exact gaps), **bond warnings** (e.g., NUS 3-year work obligation), expandable **"Cách săn" tactics**, and official links.
-   - **Global Finder tab:** Filter all **21 scholarships** by country, `100% Tuition only`, or `Strong matches only`, with **1-click `Swap & apply`** to test full-ride targets like **KAIST**, **MEXT (UTokyo)**, **NUS**, **VinUni 100%**, **FPT Nguyễn Văn Đạo 100%**, or **USC Trustee 100%**.
-   - **5-Stage Hunting Guide tab:** Complete 12-month timeline from GPA/IELTS preparation → project spike → Early/Embassy deadlines → interview & bond audit → freshman renewal protection.
-3. **Interactive Profile, Budget & `VN 10-pt → 4.0 GPA` Converter (`ProfileEditorBar.tsx`)**
-   - Edit family contribution, starting salary, hourly wage, GPA (4.0 or 10-point VN scale), IELTS, Olympiad/Research spike, leadership, and financial need — updating BOTH debt math and scholarship match scores live.
-4. **Semester-by-Semester Degree Blueprint Engine (`src/core/finance.ts`)**
-   - Models **early graduation ("học vượt")** via AP/transfer credits & flat-rate overloads, **3-year vs 4-year degrees** side by side (e.g. Melbourne/TUM/RMIT `90` cr vs US/VN `120–132` cr), **failed/retaken courses ("học lại môn")** spilling past Semester 8 where merit aid expires, **% tuition waivers** scaling with inflation, **Year-1 front-loaded bait grants**, and **paid Co-op/OJT `$0`-tuition semesters**.
-5. **Decision Playbook + 0/1 Knapsack Aid & Work Optimizer**
-   - Quantifies 3–4 dollar-backed next steps (`generateActionPlaybook`) and maximizes annual grant/scholarship/work-study funding within a study-safe weekly hour cap (`optimizeAidKnapsack`).
+1. **111 Verified Universities Across 6 Continents & 35 Countries (`src/core/institutions.ts`)**
+   - **Citation-First Tuition Policy:** Every tuition figure links directly to an official university or admissions page (published 2025–2026 / 2026–2027 schedules), with unverified living-cost guesses stripped from the comparison cards.
+   - **Multi-Region Coverage:** 14 Vietnamese universities across 5 cities (`Hà Nội`, `TP.HCM`, `Đà Nẵng`, `Huế`, `Cần Thơ`), 48 European universities (Western, Northern incl. `Finland`, `Sweden`, `Denmark`, `Norway`, `Estonia`, Southern & Central Europe), 18 North America, 32 Asia, 8 Oceania, 4 Middle East & Africa, and 1 South America.
+   - **8 Major Fields Filter & Free 0-to-5 Side-by-Side Comparison:** Filter by continent, country, major (`CS & AI`, `Engineering`, `Business & Finance`, `Medicine & Health`, `Natural Sciences`, `Design & Architecture`, `Law & Policy`, `Humanities & Media`), and compare up to 5 universities with real billing models (per-credit, per-course, per-semester block, and multi-year tuition step schedules).
+
+2. **Global Scholarship Hub & Strict Eligibility Gating (`src/core/scholarships.ts` + `ScholarshipHubPanel.tsx`)**
+   - **116 Verified HTTPS Scholarships** (university, government, corporate, need-based, and tuition waivers) mapped directly to institutions and majors.
+   - **Transparent Criteria-Count Badges:** Evaluates GPA (4.0 & VN 10-point converter), IELTS, incoming vs. current student stage, research/Olympiad portfolio, leadership/essays, and financial need — showing exact met/total counts (e.g., `Eligible · 3/3`, `1 gap · 2/3`, `Missing 2 · 2/4`), exact blocking reasons, and bond warnings (e.g., NUS 3-year work obligation).
+   - **3 Dedicated Views:** *Global Finder (116)*, *Your Compared Schools*, and *5-Stage Hunting Guide*.
+
+3. **Semester-by-Semester Degree Stress-Test & 0/1 Knapsack Optimizer (`src/core/finance.ts`)**
+   - Models accelerated graduation (AP/transfer credits & flat-rate overloads), 3-year vs. 4-year degrees side by side, failed/retaken credits spilling past Semester 8 where scholarships expire, inflation-scaled tuition waivers, and paid Co-op/OJT `$0`-tuition semesters.
+   - Runs an exact **0/1 Knapsack DP optimizer** (`POST /api/optimize`) to maximize annual grant/scholarship/work-study funding within a study-safe weekly hour cap.
+
+4. **16 Verified Offline Languages with Dynamic Code-Splitting (`src/client/i18n.tsx`)**
+   - `vi` (Tiếng Việt), `en` (English), `fr` (Français), `de` (Deutsch), `es` (Español), `ja` (日本語), `ko` (한국어), `zh-CN` (中文 简体), `zh-TW` (中文 繁體), `pt` (Português), `it` (Italiano), `ru` (Русский), `ar` (العربية · full `dir="rtl"`), `th` (ไทย), `id` (Bahasa Indonesia), `nl` (Nederlands).
+   - Every language covers 100% of all **434 UI keys** and the **5-stage hunting roadmap** with lazy-loaded Vite chunks — zero runtime translation API calls, zero HTTP 429 rate-limit failures, and fast initial page loads.
+
+5. **Citation-Grounded AI Study-Abroad Assistant (`src/server/chat.ts` + `AssistantChatbox.tsx`)**
+   - Answers budget, country, major, scholarship-eligibility, and side-by-side comparison questions strictly from verified catalog records — returning clickable official source URLs with every response and zero invented numbers.
 
 ---
 
 ## Screenshots
 
-### Editorial Hero, Currency Toggle, Presets & Degree Blueprint Timeline
-![TuitionPath v3 Dashboard Overview](docs/screenshots/dashboard-overview.png)
+### Page 1 — Global Tuition Explorer & 3-Step Onboarding (Desktop `1440×900`)
+![UniAtlas Global Tuition Explorer](docs/screenshots/dashboard-overview.png)
 
-### Scholarship Intelligence & Hunting Hub
-![TuitionPath v3 Scholarship Hunting Hub](docs/screenshots/what-if-optimizer.png)
+### Multilingual Deep Navy + Gold UI (`Deutsch` — 1 of 16 Verified Offline Languages)
+![UniAtlas Multilingual View](docs/screenshots/multilingual-de.png)
 
 ---
 
@@ -50,12 +52,14 @@
 | Method | Route | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Service health & `College/University` division metadata |
-| `GET` | `/api/institutions` | 28 verified universities across 5 VN cities & 7 countries |
-| `GET` | `/api/scholarships` | 21 verified scholarships + 5-stage hunting playbook |
-| `GET` | `/api/presets` | 5 curated presets (`vn-3-mien`, `vn-tech-pathways`, `global-full-ride`, `us-cs-pathways`, `accelerated-vs-retake`) |
+| `GET` | `/api/institutions` | 111 verified universities across 35 countries & 6 continents |
+| `GET` | `/api/scholarships` | 116 verified HTTPS scholarships + 5-stage hunting playbook |
+| `GET` | `/api/presets` | Curated baseline profile & aid catalog templates |
+| `GET` | `/api/i18n/:lang` | Serves any of the 16 verified offline language bundles |
+| `POST` | `/api/chat` | Citation-grounded study-abroad assistant (rate-limited) |
 | `POST` | `/api/simulate` | Semester-by-semester simulation, Playbook, Markdown & CSV exports |
 | `POST` | `/api/optimize` | Exact 0/1 knapsack DP aid & work-hour optimizer |
-| `GET` / `POST` / `DELETE` | `/api/plans` | Atomic JSON snapshots with corrupt-file backup & path-traversal blocking |
+| `GET` / `POST` / `DELETE` | `/api/plans` | Per-session isolated atomic JSON snapshots (`X-UniAtlas-Session`) |
 
 ---
 
@@ -68,21 +72,33 @@ npm run dev
 
 - **Frontend (Vite):** `http://127.0.0.1:5173` (proxies `/api` to `http://127.0.0.1:4177`)
 - **Single-port production serve:** `npm run build` then `npx tsx src/server/index.ts` → `http://127.0.0.1:4177`
+- **Catalog URL audit:** `npm run verify-links`
 
 ---
 
 ## Verification & Security
 
 ```bash
-npm run typecheck   # tsc --noEmit (strict mode) -> exit 0
-npm test            # 56/56 pass (11 suites: finance, v2 trajectory, v3 scholarships, export, API)
-npm run build       # Vite production bundle -> exit 0
+npm run typecheck    # tsc --noEmit (strict mode) -> exit 0
+npm test             # 78/78 pass (14 suites: finance, v2 trajectory, v3 catalog, i18n 16-lang parity, export, API & session isolation)
+npm run build        # Vite production bundle with lazy-loaded language chunks -> exit 0
 ```
 
-Zero hardcoded secrets; `x-powered-by` disabled; security headers (`nosniff` / `DENY` / `no-referrer`); `64kb` body cap; allowlist validation incl. `https:`/`http:` URL checks; `PLAN_ID_REGEX` traversal blocking; atomic writes with corrupt-file quarantine; formula-proof CSV & backslash-safe Markdown exports.
+- Zero hardcoded secrets; `x-powered-by` disabled; security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`).
+- `64kb` JSON payload cap; allowlist validation incl. `https:`/`http:` URL checks; `PLAN_ID_REGEX` & `SESSION_ID_REGEX` path-traversal blocking.
+- Per-browser `X-UniAtlas-Session` saved-plan isolation, sliding-window IP rate limiting (`429 Retry-After`) on chat and plan writes, atomic file writes with corrupt-file quarantine, and formula-proof CSV / escaped Markdown exports.
+
+---
+
+## Near-Future Roadmap
+
+- **Study-Abroad Partner Counselor Handoff:** Optional 1-click export of a student's GPA/IELTS readiness snapshot and shortlisted universities/scholarships to partner education advisors for 1-on-1 essay, visa, and admissions support.
+- **Live Multi-Currency FX & Major-Specific Tuition Tiers:** Store native school currencies (`EUR`, `GBP`, `JPY`, `KRW`, `AUD`, `VND`, `USD`) with cached daily FX rates and per-major tuition schedules (Medicine vs. Engineering vs. Business).
+- **Optional LLM-Backed Multilingual RAG:** Layer an optional LLM provider on top of the existing citation-grounded retriever for open-ended advising across all 16 languages.
+- **Full Scholarship Content Localization:** Pre-compile verified Vietnamese (and priority market) translations for all 116 international scholarship descriptions and tips at build time.
 
 ---
 
 ## AI Usage Disclosure
 
-Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript scaffolding, deterministic test authoring, editorial UI design, and security auditing. Tuition and scholarship figures are grounded in published 2025–2026 / 2026–2027 `.edu`, `.edu.vn`, and government sources linked directly in the app, and all financial formulas, API guards, and user flows are verified by 56 automated tests and live browser E2E checks.
+Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, multilingual dictionary authoring, automated test suites, UI/UX design refinement, and security auditing. Every tuition figure and scholarship entry links to its official university or government source, and all financial calculations, 16-language parity checks, security guards, and responsive user flows are verified by 78 automated tests and live browser QA.

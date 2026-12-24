@@ -43,6 +43,30 @@ import { useI18nTheme, type TKey } from "./i18n";
 
 const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#be123c"];
 const DEFAULT_MAX_WEEKLY_HOURS = 14;
+const SESSION_STORAGE_KEY = "uniatlas_session_id";
+
+function getClientSessionId(): string {
+  if (typeof window === "undefined") return "server-render-session";
+  try {
+    const existing = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    if (existing && /^[a-zA-Z0-9_-]{12,64}$/.test(existing)) return existing;
+    const bytes = new Uint8Array(12);
+    window.crypto.getRandomValues(bytes);
+    const generated =
+      "sess_" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    window.localStorage.setItem(SESSION_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return "ephemeral_session_01";
+  }
+}
+
+function planSessionHeaders(extra?: Record<string, string>): Record<string, string> {
+  return {
+    "X-UniAtlas-Session": getClientSessionId(),
+    ...extra,
+  };
+}
 const MAX_COMPARE_SCHOOLS = 5;
 const VN_CITIES = ["ALL", "Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ"] as const;
 
@@ -375,7 +399,7 @@ export function App() {
 
   const refreshSavedPlans = useCallback(async () => {
     try {
-      const res = await fetch("/api/plans");
+      const res = await fetch("/api/plans", { headers: planSessionHeaders() });
       if (!res.ok) return;
       const data = (await res.json()) as { plans: SavedPlan[] };
       setSavedPlans(data.plans ?? []);
@@ -392,7 +416,7 @@ export function App() {
           fetch("/api/presets"),
           fetch("/api/institutions"),
           fetch("/api/scholarships"),
-          fetch("/api/plans"),
+          fetch("/api/plans", { headers: planSessionHeaders() }),
         ]);
         const presetsData = presetsRes.ok
           ? ((await presetsRes.json()) as { presets: StudentPreset[] })
@@ -612,7 +636,7 @@ export function App() {
     try {
       const res = await fetch("/api/plans", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: planSessionHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ title: trimmed, profile, options, whatIf }),
       });
       const data = (await res.json()) as { plan?: SavedPlan; error?: string };
@@ -635,6 +659,7 @@ export function App() {
     try {
       const res = await fetch(`/api/plans/${encodeURIComponent(plan.id)}`, {
         method: "DELETE",
+        headers: planSessionHeaders(),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };

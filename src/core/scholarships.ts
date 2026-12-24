@@ -43,7 +43,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "End of each semester (current students)",
-    officialUrl: "https://hcmut.edu.vn",
+    officialUrl: "https://tuyensinh.hcmut.edu.vn/",
     coverageSummary: "Evaluated after each completed semester at public universities: 100% semester tuition (Excellent) or 50–70% (Very Good/Good).",
     huntingTips: [
       "Not granted before enrollment — maintain semester GPA >= 3.6/4.0 and conduct score >= 80–90 at Vietnam public universities.",
@@ -76,7 +76,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Aug–Oct annually (via Student Affairs Office)",
-    officialUrl: "https://hust.edu.vn",
+    officialUrl: "https://hust.edu.vn/vi/tuyen-sinh/",
     coverageSummary: "~20–25M VND/yr (~$900 USD) plus engineering internship / mentorship opportunities for enrolled STEM students.",
     huntingTips: [
       "Winning Hackathons, ICPC, or undergraduate research competitions stands out far beyond GPA alone.",
@@ -101,7 +101,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Admissions / Talent Panel: Mar–Jun annually",
-    officialUrl: "https://fpt.edu.vn",
+    officialUrl: "https://daihoc.fpt.edu.vn/hoc-bong/",
     coverageSummary: "100% tuition waiver across 9 major semesters (direct grant for National Olympiad medalists or via Digital Talent Panel). IELTS 6.5 not required (IELTS 6.0 only waives prep English).",
     huntingTips: [
       "Direct award for National/International Olympiad winners, or apply with a portfolio, video pitch, and panel interview.",
@@ -124,7 +124,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Mar–Jun annually",
-    officialUrl: "https://fpt.edu.vn",
+    officialUrl: "https://daihoc.fpt.edu.vn/hoc-bong/",
     coverageSummary: "50% major tuition waiver for the full degree (HCMC, Hanoi, and Da Nang campuses), evaluated via top high-school GPA + portfolio/interview.",
     huntingTips: [
       "Prepare top high-school transcripts, project portfolio, and a concise intro video for the Talent Panel.",
@@ -148,7 +148,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Early Admission: Nov–Dec | Regular: Jan–Mar",
-    officialUrl: "https://vinuni.edu.vn",
+    officialUrl: "https://vinuni.edu.vn/tuition-and-financial-aid/",
     coverageSummary: "100% net tuition waiver (~$20,880/yr after VinUni's standard 35% institutional tuition support).",
     huntingTips: [
       "Apply in Early Admission for first-round interview priority while the scholarship pool is largest.",
@@ -171,7 +171,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Early / Regular (Nov–Apr)",
-    officialUrl: "https://vinuni.edu.vn",
+    officialUrl: "https://vinuni.edu.vn/tuition-and-financial-aid/",
     coverageSummary: "75% net tuition waiver (calculated after Vingroup's standard 35% institutional tuition support).",
     huntingTips: [
       "Can be combined with Need-Based Financial Aid to reach 85–100% total tuition coverage if eligible.",
@@ -290,7 +290,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
     deadlineWindow: "Automatic on top admission scores (Aug)",
-    officialUrl: "https://www.ueh.edu.vn",
+    officialUrl: "https://tuyensinh.ueh.edu.vn/",
     coverageSummary: "50%–100% tuition waiver for the first 1–2 years for top-ranked incoming applicants.",
     huntingTips: [
       "After the entrance waiver ends, maintain high semester GPA to transition into UEH's per-term KKHT merit grant.",

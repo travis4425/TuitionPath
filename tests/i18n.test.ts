@@ -28,7 +28,7 @@ import { zhTW, th, HUNTING_STAGES_ZH_TW, HUNTING_STAGES_TH } from "../src/client
 import { pt, it as itDict, HUNTING_STAGES_PT, HUNTING_STAGES_IT } from "../src/client/i18n-pack-pt-it";
 import { ru, nl, HUNTING_STAGES_RU, HUNTING_STAGES_NL } from "../src/client/i18n-pack-ru-nl";
 import { ar, id, HUNTING_STAGES_AR, HUNTING_STAGES_ID } from "../src/client/i18n-pack-ar-id";
-import { STATIC_FULL_DICTIONARIES, STATIC_HUNTING_STAGES } from "../src/client/i18n";
+import { ALL_PACK_CODES, loadLanguagePack } from "../src/client/i18n";
 import { STUDENT_PRESETS } from "../src/core/presets";
 import { SCHOLARSHIP_HUNTING_PLAYBOOK } from "../src/core/scholarships";
 import { MAJOR_FIELD_CODES, REGION_LABELS, type AlertCode } from "../src/core/types";
@@ -216,13 +216,17 @@ describe("i18n hunting stages", () => {
     });
   });
 
-  it("bundles all 16 verified offline full-UI languages with 100% key, placeholder, and 5-stage roadmap parity", () => {
+  it("bundles all 16 verified offline full-UI languages with 100% key, placeholder, and 5-stage roadmap parity", async () => {
     const expectedLangs = [
       "vi", "en", "fr", "de", "es", "ja", "ko", "zh-CN",
       "zh-TW", "pt", "it", "ru", "ar", "th", "id", "nl",
     ];
-    assert.deepEqual(Object.keys(STATIC_FULL_DICTIONARIES).sort(), [...expectedLangs].sort());
-    assert.deepEqual(Object.keys(STATIC_HUNTING_STAGES).sort(), [...expectedLangs].sort());
+    assert.deepEqual([...ALL_PACK_CODES].sort(), [...expectedLangs].sort());
+    for (const code of expectedLangs) {
+      const pack = await loadLanguagePack(code);
+      assert.ok(pack.dict["nav.tuition"].trim().length > 0, `lazy loader failed for ${code}`);
+      assert.equal(pack.huntingStages.length, 5, `lazy loader stages failed for ${code}`);
+    }
 
     const enKeys = Object.keys(TRANSLATIONS.en).sort();
     const extraPacks: Record<string, typeof TRANSLATIONS.en> = {

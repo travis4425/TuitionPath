@@ -22,6 +22,34 @@ import {
 export interface AppOptions {
   dataDir?: string;
   staticDir?: string;
+  /** Max requests per minute per IP for chat & mutating plan endpoints (default: 60). */
+  rateLimitMax?: number;
+}
+
+const SESSION_ID_REGEX = /^[a-zA-Z0-9_-]{12,64}$/;
+
+function createRateLimiter(maxPerMinute: number): express.RequestHandler {
+  const windowMs = 60_000;
+  const buckets = new Map<string, number[]>();
+  return (req: Request, res: Response, next: NextFunction) => {
+    const ip = req.ip || req.socket.remoteAddress || "local";
+    const now = Date.now();
+    const recent = (buckets.get(ip) ?? []).filter((ts) => now - ts < windowMs);
+    if (recent.length >= maxPerMinute) {
+      res.setHeader("Retry-After", "60");
+      res.status(429).json({ error: "Too many requests. Please wait a minute and try again." });
+      return;
+    }
+    recent.push(now);
+    buckets.set(ip, recent);
+    // Keep memory bounded if many unique IPs hit the server.
+    if (buckets.size > 5_000) {
+      for (const [k, list] of buckets) {
+        if (list.every((ts) => now - ts >= windowMs)) buckets.delete(k);
+      }
+    }
+    next();
+  };
 }
 
 interface BodyParserError extends Error {
@@ -32,7 +60,31 @@ interface BodyParserError extends Error {
 export function createApp(options: AppOptions = {}): express.Express {
   const dataDir = options.dataDir ?? path.join(process.cwd(), "data");
   const staticDir = path.resolve(options.staticDir ?? path.join(process.cwd(), "dist"));
-  const store = createPlanStore(dataDir);
+  const defaultStore = createPlanStore(dataDir);
+  const sessionStores = new Map<string, ReturnType<typeof createPlanStore>>();
+  const rateLimitMax = options.rateLimitMax ?? 60;
+  const chatRateLimiter = createRateLimiter(rateLimitMax);
+  const planWriteRateLimiter = createRateLimiter(rateLimitMax);
+
+  function resolvePlanStore(
+    req: Request,
+    res: Response,
+  ): ReturnType<typeof createPlanStore> | null {
+    const rawHeader = req.header("x-uniatlas-session");
+    if (!rawHeader) return defaultStore;
+    const sessionId = rawHeader.trim();
+    if (!SESSION_ID_REGEX.test(sessionId)) {
+      res.status(400).json({ error: "Invalid session identifier" });
+      return null;
+    }
+    let s = sessionStores.get(sessionId);
+    if (!s) {
+      const sessionDir = path.join(dataDir, "sessions", sessionId);
+      s = createPlanStore(sessionDir);
+      sessionStores.set(sessionId, s);
+    }
+    return s;
+  }
 
   const app = express();
   app.disable("x-powered-by");
@@ -95,7 +147,7 @@ export function createApp(options: AppOptions = {}): express.Express {
     }
   });
 
-  app.post("/api/chat", (req: Request, res: Response) => {
+  app.post("/api/chat", chatRateLimiter, (req: Request, res: Response) => {
     const body = req.body as Record<string, unknown> | null | undefined;
     if (!body || typeof body !== "object" || typeof body.message !== "string") {
       res.status(400).json({ error: "Field 'message' must be a non-empty string." });
@@ -155,11 +207,15 @@ export function createApp(options: AppOptions = {}): express.Express {
     res.status(200).json(result);
   });
 
-  app.get("/api/plans", (_req: Request, res: Response) => {
+  app.get("/api/plans", (req: Request, res: Response) => {
+    const store = resolvePlanStore(req, res);
+    if (!store) return;
     res.status(200).json({ plans: store.list() });
   });
 
-  app.post("/api/plans", (req: Request, res: Response) => {
+  app.post("/api/plans", planWriteRateLimiter, (req: Request, res: Response) => {
+    const store = resolvePlanStore(req, res);
+    if (!store) return;
     const parsed = validateCreatePlanRequest(req.body);
     if (!parsed.ok) {
       res.status(400).json({ error: parsed.error });
@@ -182,7 +238,9 @@ export function createApp(options: AppOptions = {}): express.Express {
     res.status(201).json({ plan });
   });
 
-  app.delete("/api/plans/:id", (req: Request, res: Response) => {
+  app.delete("/api/plans/:id", planWriteRateLimiter, (req: Request, res: Response) => {
+    const store = resolvePlanStore(req, res);
+    if (!store) return;
     const parsedId = validatePlanId(req.params.id);
     if (!parsedId.ok) {
       res.status(400).json({ error: parsedId.error });

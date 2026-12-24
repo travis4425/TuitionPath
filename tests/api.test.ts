@@ -520,4 +520,87 @@ describe("TuitionPath API", () => {
     const travRes = await fetch(`${baseUrl}/api/i18n/..%2Fsecret`);
     assert.equal(travRes.status, 400);
   });
+
+  it("isolates saved plans per X-UniAtlas-Session and blocks invalid session headers", async () => {
+    const sessionA = "sess_alpha_11111111";
+    const sessionB = "sess_beta_22222222";
+    const preset = STUDENT_PRESETS[0];
+
+    const badRes = await fetch(`${baseUrl}/api/plans`, {
+      headers: { "X-UniAtlas-Session": "../escape_attempt" },
+    });
+    assert.equal(badRes.status, 400);
+
+    const createA = await fetch(`${baseUrl}/api/plans`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-UniAtlas-Session": sessionA },
+      body: JSON.stringify({
+        title: "Session A Private Plan",
+        profile: preset.profile,
+        options: preset.options,
+        whatIf: {},
+      }),
+    });
+    assert.equal(createA.status, 201);
+    const createdA = (await createA.json()) as { plan: SavedPlan };
+
+    // Session B must not see or delete Session A's plan
+    const listB = await fetch(`${baseUrl}/api/plans`, {
+      headers: { "X-UniAtlas-Session": sessionB },
+    });
+    const bodyB = (await listB.json()) as { plans: SavedPlan[] };
+    assert.equal(bodyB.plans.length, 0);
+
+    const delB = await fetch(`${baseUrl}/api/plans/${createdA.plan.id}`, {
+      method: "DELETE",
+      headers: { "X-UniAtlas-Session": sessionB },
+    });
+    assert.equal(delB.status, 404);
+
+    // Session A sees and deletes its own plan cleanly
+    const listA = await fetch(`${baseUrl}/api/plans`, {
+      headers: { "X-UniAtlas-Session": sessionA },
+    });
+    const bodyA = (await listA.json()) as { plans: SavedPlan[] };
+    assert.equal(bodyA.plans.length, 1);
+
+    const delA = await fetch(`${baseUrl}/api/plans/${createdA.plan.id}`, {
+      method: "DELETE",
+      headers: { "X-UniAtlas-Session": sessionA },
+    });
+    assert.equal(delA.status, 200);
+  });
+
+  it("enforces rate limiting on /api/chat with HTTP 429 and Retry-After", async () => {
+    const rlDir = fs.mkdtempSync(path.join(os.tmpdir(), "uniatlas-rl-"));
+    const rlApp = createApp({ dataDir: rlDir, rateLimitMax: 2 });
+    const rlServer = rlApp.listen(0, "127.0.0.1");
+    await new Promise<void>((resolve) => rlServer.once("listening", resolve));
+    const addr = rlServer.address() as AddressInfo;
+    const url = `http://127.0.0.1:${addr.port}/api/chat`;
+    try {
+      const r1 = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "hello" }),
+      });
+      const r2 = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "hello" }),
+      });
+      const r3 = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "hello" }),
+      });
+      assert.equal(r1.status, 200);
+      assert.equal(r2.status, 200);
+      assert.equal(r3.status, 429);
+      assert.equal(r3.headers.get("retry-after"), "60");
+    } finally {
+      await new Promise<void>((resolve) => rlServer.close(() => resolve()));
+      fs.rmSync(rlDir, { recursive: true, force: true });
+    }
+  });
 });
