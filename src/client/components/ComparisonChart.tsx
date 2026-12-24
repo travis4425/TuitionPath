@@ -28,9 +28,9 @@ function computeNiceScale(maxValue: number): { max: number; ticks: number[] } {
 }
 
 export function ComparisonChart({ results, currency }: ComparisonChartProps) {
-  const { t } = useI18nTheme();
-  const formatCompactUsd = (value: number) => formatMoneyCompact(value, currency);
-  const formatUsd = (value: number) => formatMoney(value, currency);
+  const { language, t } = useI18nTheme();
+  const formatCompactUsd = (value: number) => formatMoneyCompact(value, currency, language);
+  const formatUsd = (value: number) => formatMoney(value, currency, language);
   const yearNumbers = Array.from(
     new Set(results.flatMap((r) => r.years.map((y) => y.year))),
   ).sort((a, b) => a - b);

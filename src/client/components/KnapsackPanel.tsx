@@ -38,8 +38,8 @@ export function KnapsackPanel({
   onTargetOptionChange,
   onMaxHoursChange,
 }: KnapsackPanelProps) {
-  const { t } = useI18nTheme();
-  const formatUsd = (amount: number) => formatMoney(amount, currency);
+  const { language, t } = useI18nTheme();
+  const formatUsd = (amount: number) => formatMoney(amount, currency, language);
   const selectedIds = new Set(optimization?.selectedItems.map((item) => item.id) ?? []);
   const coveredPct = Math.min(100, Math.max(0, optimization?.gapCoveredPercent ?? 0));
 

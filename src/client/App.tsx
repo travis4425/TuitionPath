@@ -131,7 +131,7 @@ function institutionToOption(inst: InstitutionBenchmark): CollegeOption {
 }
 
 export function App() {
-  const { theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
+  const { language, theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
   const [page, setPage] = useState<AppPage>(() => readPageFromHash());
   const [institutions, setInstitutions] = useState<InstitutionBenchmark[]>([]);
   const [scholarships, setScholarships] = useState<InstitutionScholarship[]>([]);
@@ -176,7 +176,7 @@ export function App() {
   const optSeqRef = useRef(0);
   const noticeTimerRef = useRef<number | null>(null);
 
-  const money = useCallback((v: number) => formatMoney(v, currency), [currency]);
+  const money = useCallback((v: number) => formatMoney(v, currency, language), [currency, language]);
 
   const navigateTo = useCallback((next: AppPage) => {
     setPage(next);

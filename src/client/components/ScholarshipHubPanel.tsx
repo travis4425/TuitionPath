@@ -29,6 +29,33 @@ function extractHost(url: string): string {
   }
 }
 
+function localizeBlockingReason(
+  reason: string,
+  scholarship: InstitutionScholarship,
+  hunter: StudentHunterProfile,
+  t: (key: TKey, vars?: Record<string, string | number>) => string,
+): string {
+  const lower = reason.toLowerCase();
+  if (lower.includes("currently enrolled")) return t("reason.currentOnly");
+  if (lower.includes("incoming freshmen")) return t("reason.incomingOnly");
+  if (lower.startsWith("need gpa")) {
+    return t("reason.gpaBelow", {
+      min: scholarship.minGpa4.toFixed(2),
+      cur: hunter.gpaScale4.toFixed(2),
+    });
+  }
+  if (lower.startsWith("need ielts")) {
+    return t("reason.ieltsBelow", {
+      min: (scholarship.minIelts ?? 0).toFixed(1),
+      cur: hunter.ieltsScore.toFixed(1),
+    });
+  }
+  if (lower.includes("olympiad")) return t("reason.researchRequired");
+  if (lower.includes("leadership")) return t("reason.leadershipRequired");
+  if (lower.includes("financial need")) return t("reason.needRequired");
+  return reason;
+}
+
 interface ScholarshipHubPanelProps {
   options: CollegeOption[];
   institutions: InstitutionBenchmark[];
@@ -68,7 +95,7 @@ export function ScholarshipHubPanel({
   onSwapAndApply,
   onGoToTuition,
 }: ScholarshipHubPanelProps) {
-  const { huntingStages, t } = useI18nTheme();
+  const { language, huntingStages, localizeScholarship, t } = useI18nTheme();
   const [tab, setTab] = useState<HubTab>(focusedOptionId ? "compared" : "finder");
   const [continentFilter, setContinentFilter] = useState<"ALL" | ContinentCode>("ALL");
   const [countryFilter, setCountryFilter] = useState<"ALL" | ScholarshipCountryCode>("ALL");
@@ -235,13 +262,17 @@ export function ScholarshipHubPanel({
                   )}
                 </div>
 
-                {list.map((s) => {
-                  const match = evaluateScholarshipReadiness(s, hunter);
+                {list.map((rawS) => {
+                  const s = localizeScholarship(rawS);
+                  const match = evaluateScholarshipReadiness(rawS, hunter);
                   const isActive = opt.activeScholarshipId === s.id;
                   const tipsOpen = Boolean(expandedTips[`${opt.id}-${s.id}`]);
                   const tierCls = TIER_CLASS[match.tier];
                   const tierLabel = t(`tier.${match.tier}` as TKey);
                   const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
+                  const localizedReasons = match.blockingReasons.map((r) =>
+                    localizeBlockingReason(r, rawS, hunter, t),
+                  );
 
                   return (
                     <article
@@ -266,16 +297,16 @@ export function ScholarshipHubPanel({
                         {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}
                         {s.minIelts ? ` · IELTS ${s.minIelts.toFixed(1)}` : ""}
                         {s.annualFixedUsd > 0
-                          ? ` · +${t("unit.perYear", { v: formatMoney(s.annualFixedUsd, currency) })}`
+                          ? ` · +${t("unit.perYear", { v: formatMoney(s.annualFixedUsd, currency, language) })}`
                           : ""}
                       </div>
                       <div className="schol-deadline">{t("hub.deadline", { d: s.deadlineWindow })}</div>
 
                       {s.bondNote && <div className="schol-bond">⚠ {s.bondNote}</div>}
 
-                      {match.blockingReasons.length > 0 && (
+                      {localizedReasons.length > 0 && (
                         <ul className="schol-gaps">
-                          {match.blockingReasons.map((g, i) => (
+                          {localizedReasons.map((g, i) => (
                             <li key={i}>{g}</li>
                           ))}
                         </ul>
@@ -295,7 +326,7 @@ export function ScholarshipHubPanel({
                             type="button"
                             className="btn btn-apply-schol btn-sm"
                             disabled={!match.eligible}
-                            title={!match.eligible ? match.blockingReasons.join("; ") : undefined}
+                            title={!match.eligible ? localizedReasons.join("; ") : undefined}
                             onClick={() => match.eligible && onApplyScholarship(opt.id, s)}
                           >
                             {match.eligible ? t("hub.apply") : t("hub.notEligible")}
@@ -482,7 +513,8 @@ export function ScholarshipHubPanel({
 
           <div className="finder-grid">
             {finderMatches.map((match) => {
-              const s = match.scholarship;
+              const rawS = match.scholarship;
+              const s = localizeScholarship(rawS);
               const tierCls = TIER_CLASS[match.tier];
               const tierLabel = t(`tier.${match.tier}` as TKey);
               const primaryInst = institutions.find((i) => i.id === s.institutionIds[0]);
@@ -490,6 +522,9 @@ export function ScholarshipHubPanel({
               const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
               const continent = getScholarshipContinent(s);
               const country = getScholarshipCountry(s);
+              const localizedReasons = match.blockingReasons.map((r) =>
+                localizeBlockingReason(r, rawS, hunter, t),
+              );
 
               return (
                 <article key={s.id} className={`schol-card ${!match.eligible ? "is-ineligible" : ""}`}>
@@ -520,14 +555,14 @@ export function ScholarshipHubPanel({
                     {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}
                     {s.minIelts ? ` · IELTS ${s.minIelts.toFixed(1)}` : ""}
                     {s.annualFixedUsd > 0
-                      ? ` · +${t("unit.perYear", { v: formatMoney(s.annualFixedUsd, currency) })}`
+                      ? ` · +${t("unit.perYear", { v: formatMoney(s.annualFixedUsd, currency, language) })}`
                       : ""}
                   </div>
                   <div className="schol-deadline">{t("hub.deadline", { d: s.deadlineWindow })}</div>
                   {s.bondNote && <div className="schol-bond">⚠ {s.bondNote}</div>}
-                  {match.blockingReasons.length > 0 && (
+                  {localizedReasons.length > 0 && (
                     <ul className="schol-gaps">
-                      {match.blockingReasons.map((g, i) => (
+                      {localizedReasons.map((g, i) => (
                         <li key={i}>{g}</li>
                       ))}
                     </ul>
@@ -539,7 +574,7 @@ export function ScholarshipHubPanel({
                         type="button"
                         className="btn btn-apply-schol btn-sm"
                         disabled={!match.eligible}
-                        title={!match.eligible ? match.blockingReasons.join("; ") : undefined}
+                        title={!match.eligible ? localizedReasons.join("; ") : undefined}
                         onClick={() => match.eligible && onSwapAndApply(targetSlot, primaryInst, s)}
                       >
                         {match.eligible

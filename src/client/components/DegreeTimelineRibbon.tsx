@@ -13,8 +13,8 @@ export function DegreeTimelineRibbon({
   expectedStartingSalary,
   currency,
 }: DegreeTimelineRibbonProps) {
-  const { t } = useI18nTheme();
-  const formatShortUsd = (value: number) => formatMoneyCompact(value, currency);
+  const { language, t } = useI18nTheme();
+  const formatShortUsd = (value: number) => formatMoneyCompact(value, currency, language);
   const maxStudyAndCoop = Math.max(
     8,
     ...results.map((r) => r.studySemestersCount + r.coopSemestersCount),

@@ -83,8 +83,9 @@ export function createApp(options: AppOptions = {}): express.Express {
       res.status(400).json({ error: "Unsupported language code" });
       return;
     }
+    const includeScholarships = req.query.scholarships === "1" || req.query.scholarships === "true";
     try {
-      const bundle = await getOrTranslateBundle(rawLang, dataDir);
+      const bundle = await getOrTranslateBundle(rawLang, dataDir, includeScholarships);
       res.status(200).json(bundle);
     } catch (err) {
       res.status(502).json({

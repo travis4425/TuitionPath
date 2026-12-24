@@ -608,7 +608,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "gks-korea-ug",
-    name: "Global Korea Scholarship — GKS Undergraduate (Chính phủ Hàn Quốc)",
+    name: "Global Korea Scholarship — GKS Undergraduate (South Korea)",
     provider: "Government",
     universityOrOrg: "NIIED · Ministry of Education (Korea)",
     continent: "ASIA",
@@ -635,7 +635,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "csc-china-gov",
-    name: "Chinese Government Scholarship — CSC (Chính phủ Trung Quốc)",
+    name: "Chinese Government Scholarship — CSC (China)",
     provider: "Government",
     universityOrOrg: "China Scholarship Council (CSC)",
     continent: "ASIA",
@@ -745,7 +745,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "sciencespo-emile-boutmy-fr",
-    name: "Émile Boutmy Scholarship — Sciences Po (Pháp · Undergraduate)",
+    name: "Émile Boutmy Scholarship — Sciences Po (France · Undergraduate)",
     provider: "University",
     universityOrOrg: "Sciences Po (Paris, France)",
     continent: "EUROPE",
@@ -772,7 +772,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "nl-scholarship-netherlands",
-    name: "NL Scholarship — Dutch Ministry of Education (Hà Lan)",
+    name: "NL Scholarship — Dutch Ministry of Education (Netherlands)",
     provider: "Government",
     universityOrOrg: "Study in NL / Nuffic (Netherlands)",
     continent: "EUROPE",
@@ -797,7 +797,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "eth-zurich-esop-ch",
-    name: "ETH Zurich Excellence Scholarship & Opportunity Programme (Thụy Sĩ)",
+    name: "ETH Zurich Excellence Scholarship & Opportunity Programme (Switzerland)",
     provider: "University",
     universityOrOrg: "ETH Zurich (Switzerland)",
     continent: "EUROPE",
@@ -824,7 +824,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "daad-germany-gov",
-    name: "DAAD Scholarship Database — Đức (German Academic Exchange Service)",
+    name: "DAAD Scholarship Database — Germany (German Academic Exchange Service)",
     provider: "Government",
     universityOrOrg: "DAAD (Germany)",
     continent: "EUROPE",
@@ -961,7 +961,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== OCEANIA (AU, NZ) ====================
   {
     id: "australia-awards-dfat",
-    name: "Australia Awards Scholarships — Chính phủ Úc (DFAT)",
+    name: "Australia Awards Scholarships — Australian Government (DFAT)",
     provider: "Government",
     universityOrOrg: "Australian Dept. of Foreign Affairs & Trade (DFAT)",
     continent: "OCEANIA",
@@ -988,7 +988,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "usyd-vc-intl-au",
-    name: "University of Sydney Vice-Chancellor’s International Scholarship (Úc)",
+    name: "University of Sydney Vice-Chancellor’s International Scholarship (Australia)",
     provider: "University",
     universityOrOrg: "The University of Sydney (Australia)",
     continent: "OCEANIA",
@@ -1013,7 +1013,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "anu-chancellor-au",
-    name: "ANU Chancellor’s International Scholarship (25%–50% · Úc)",
+    name: "ANU Chancellor’s International Scholarship (25%–50% · Australia)",
     provider: "University",
     universityOrOrg: "Australian National University (ANU)",
     continent: "OCEANIA",
@@ -1039,7 +1039,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "manaaki-nz-gov",
-    name: "Manaaki New Zealand Scholarships (Chính phủ New Zealand)",
+    name: "Manaaki New Zealand Scholarships (New Zealand Government)",
     provider: "Government",
     universityOrOrg: "New Zealand Foreign Affairs & Trade (MFAT)",
     continent: "OCEANIA",
@@ -1146,7 +1146,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== SOUTH AMERICA (BR) ====================
   {
     id: "pec-g-brazil-gov",
-    name: "PEC-G Undergraduate Program — Chính phủ Brazil (Itamaraty)",
+    name: "PEC-G Undergraduate Program — Government of Brazil (Itamaraty)",
     provider: "Government",
     universityOrOrg: "Ministry of Foreign Affairs & Education (Brazil)",
     continent: "SOUTH_AMERICA",
@@ -1173,7 +1173,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== WESTERN, NORTHERN, SOUTHERN & CENTRAL EUROPE (EXPANDED) ====================
   {
     id: "france-eiffel-campusfrance",
-    name: "France Excellence Eiffel Scholarship (Bourse Eiffel · Pháp)",
+    name: "France Excellence Eiffel Scholarship (France)",
     provider: "Government",
     universityOrOrg: "Campus France / Ministry for Europe & Foreign Affairs",
     continent: "EUROPE",
@@ -1199,7 +1199,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "belgium-kuleuven-scholarships",
-    name: "KU Leuven Master Mind & Science@Leuven Scholarships (Bỉ)",
+    name: "KU Leuven Master Mind & Science@Leuven Scholarships (Belgium)",
     provider: "University",
     universityOrOrg: "KU Leuven / Flemish Government (Belgium)",
     continent: "EUROPE",
@@ -1250,7 +1250,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "austria-oead-grants",
-    name: "OeAD Grants.at — Austrian Government & University Scholarships (Áo)",
+    name: "OeAD Grants.at — Austrian Government & University Scholarships (Austria)",
     provider: "Government",
     universityOrOrg: "OeAD · Austria's Agency for Education & Internationalisation",
     continent: "EUROPE",
@@ -1275,7 +1275,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "italy-maeci-gov",
-    name: "MAECI Italian Government Scholarships (Chính phủ Ý)",
+    name: "MAECI Italian Government Scholarships (Italy)",
     provider: "Government",
     universityOrOrg: "Ministry of Foreign Affairs & International Cooperation (Italy)",
     continent: "EUROPE",
@@ -1300,7 +1300,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "italy-unibo-talents",
-    name: "University of Bologna International Student Scholarships (Ý)",
+    name: "University of Bologna International Student Scholarships (Italy)",
     provider: "University",
     universityOrOrg: "University of Bologna (Italy)",
     continent: "EUROPE",
@@ -1326,7 +1326,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "spain-fundacion-carolina",
-    name: "Fundación Carolina & Spanish University Scholarships (Tây Ban Nha)",
+    name: "Fundación Carolina & Spanish University Scholarships (Spain)",
     provider: "Government",
     universityOrOrg: "Fundación Carolina (Spain)",
     continent: "EUROPE",
@@ -1350,7 +1350,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "sweden-si-sisgp",
-    name: "Swedish Institute Scholarships for Global Professionals (Thụy Điển)",
+    name: "Swedish Institute Scholarships for Global Professionals (Sweden)",
     provider: "Government",
     universityOrOrg: "Swedish Institute (SI · Sweden)",
     continent: "EUROPE",
@@ -1375,7 +1375,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "sweden-lund-global",
-    name: "Lund University Global Scholarship (Thụy Điển · 25%–100%)",
+    name: "Lund University Global Scholarship (Sweden · 25%–100%)",
     provider: "University",
     universityOrOrg: "Lund University (Sweden)",
     continent: "EUROPE",
@@ -1401,7 +1401,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "finland-helsinki-scholarship",
-    name: "University of Helsinki Scholarship (50%–100% · Phần Lan)",
+    name: "University of Helsinki Scholarship (50%–100% · Finland)",
     provider: "University",
     universityOrOrg: "University of Helsinki (Finland)",
     continent: "EUROPE",
@@ -1427,7 +1427,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "denmark-gov-ku",
-    name: "Danish Government Scholarships (University of Copenhagen · Đan Mạch)",
+    name: "Danish Government Scholarships (University of Copenhagen · Denmark)",
     provider: "Government",
     universityOrOrg: "Danish Ministry of Higher Education / Univ. of Copenhagen",
     continent: "EUROPE",
@@ -1452,9 +1452,9 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "hungary-stipendium-hungaricum",
-    name: "Stipendium Hungaricum (Chính phủ Hungary · BSc/MSc/PhD)",
+    name: "Stipendium Hungaricum (Government of Hungary · BSc/MSc/PhD)",
     provider: "Government",
-    universityOrOrg: "Tempus Public Foundation (Hungary · Hiệp định Việt Nam)",
+    universityOrOrg: "Tempus Public Foundation (Hungary · Bilateral Agreement)",
     continent: "EUROPE",
     countryCode: "HU",
     institutionIds: ["elte-hungary"],
@@ -1469,7 +1469,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     minIelts: 6.0,
     requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
-    deadlineWindow: "Jan 15 yearly (qua Cục Hợp tác Quốc tế - Bộ GD&ĐT Việt Nam)",
+    deadlineWindow: "Jan 15 yearly (via national nominating agency / MOET)",
     officialUrl: "https://stipendiumhungaricum.hu/",
     coverageSummary: "100% tuition exemption + free university dormitory (or HUF 40,000/mo housing contribution) + monthly stipend + medical insurance (~200 quotas/yr for Vietnam!).",
     huntingTips: [
@@ -1478,7 +1478,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "poland-nawa-banach",
-    name: "NAWA Stefan Banach Scholarship (Chính phủ Ba Lan)",
+    name: "NAWA Stefan Banach Scholarship (Government of Poland)",
     provider: "Government",
     universityOrOrg: "Polish National Agency for Academic Exchange (NAWA)",
     continent: "EUROPE",
@@ -1505,7 +1505,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== ASIA, MIDDLE EAST & NORTH AMERICA (EXPANDED) ====================
   {
     id: "taiwan-moe-scholarship",
-    name: "MOE Taiwan Scholarship (Chính phủ Đài Loan · BSc/MSc/PhD)",
+    name: "MOE Taiwan Scholarship (Government of Taiwan · BSc/MSc/PhD)",
     provider: "Government",
     universityOrOrg: "Ministry of Education (Taiwan)",
     continent: "ASIA",
@@ -1531,7 +1531,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "india-iccr-scholarship",
-    name: "ICCR Scholarship — Chính phủ Ấn Độ (A2A Portal)",
+    name: "ICCR Scholarship — Government of India (A2A Portal)",
     provider: "Government",
     universityOrOrg: "Indian Council for Cultural Relations (ICCR)",
     continent: "ASIA",
@@ -1556,7 +1556,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "turkey-turkiye-burslari",
-    name: "Türkiye Bursları — Chính phủ Thổ Nhĩ Kỳ (100% Toàn phần)",
+    name: "Türkiye Bursları — Government of Turkey (100% Full Ride)",
     provider: "Government",
     universityOrOrg: "Presidency for Turks Abroad (YTB · Türkiye)",
     continent: "MIDDLE_EAST_AFRICA",
@@ -1634,7 +1634,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   // ==================== 25%–100% UNIVERSITY MERIT & WAIVER SCHOLARSHIPS FOR TOP GLOBAL SCHOOLS ====================
   {
     id: "germany-deutschlandstipendium",
-    name: "Deutschlandstipendium — Học bổng Quốc gia Đức (€300/tháng)",
+    name: "Deutschlandstipendium — Germany National Scholarship (€300/month)",
     provider: "Government",
     scholarshipType: "merit",
     universityOrOrg: "RWTH Aachen / LMU Munich / TUM / Heidelberg (Germany)",
@@ -1660,7 +1660,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "finland-aalto-excellence",
-    name: "Aalto University Excellence Scholarship (50%–100% · Phần Lan)",
+    name: "Aalto University Excellence Scholarship (50%–100% · Finland)",
     provider: "University",
     scholarshipType: "tuition_waiver",
     universityOrOrg: "Aalto University (Finland)",
@@ -1687,7 +1687,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "netherlands-tudelft-excellence",
-    name: "TU Delft Justus & Louise van Effen Excellence Scholarship (Hà Lan)",
+    name: "TU Delft Justus & Louise van Effen Excellence Scholarship (Netherlands)",
     provider: "University",
     scholarshipType: "merit",
     universityOrOrg: "Delft University of Technology (TU Delft)",
@@ -1714,7 +1714,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "netherlands-uva-merit",
-    name: "Amsterdam Merit Scholarship — UvA (25%–100% · Hà Lan)",
+    name: "Amsterdam Merit Scholarship — UvA (25%–100% · Netherlands)",
     provider: "University",
     scholarshipType: "merit",
     universityOrOrg: "University of Amsterdam (UvA)",
@@ -1740,7 +1740,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "uk-imperial-presidents",
-    name: "Imperial College London Undergraduate Scholarships & Bursaries (Anh)",
+    name: "Imperial College London Undergraduate Scholarships & Bursaries (UK)",
     provider: "University",
     scholarshipType: "merit",
     universityOrOrg: "Imperial College London (UK)",
@@ -1766,7 +1766,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "uk-edinburgh-global-ug",
-    name: "Edinburgh Global Undergraduate Mathematics / Access Scholarship (Anh)",
+    name: "Edinburgh Global Undergraduate Mathematics / Access Scholarship (UK)",
     provider: "University",
     scholarshipType: "merit",
     universityOrOrg: "University of Edinburgh (UK)",
@@ -1793,7 +1793,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "sweden-kth-tuition-waiver",
-    name: "KTH Tuition Fee Waiver Scholarship (100% · Thụy Điển)",
+    name: "KTH Tuition Fee Waiver Scholarship (100% · Sweden)",
     provider: "University",
     scholarshipType: "tuition_waiver",
     universityOrOrg: "KTH Royal Institute of Technology (Sweden)",
@@ -1872,7 +1872,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "australia-unsw-scientia",
-    name: "UNSW International Scientia & Future of Change (25%–100% · Úc)",
+    name: "UNSW International Scientia & Future of Change (25%–100% · Australia)",
     provider: "University",
     scholarshipType: "merit",
     universityOrOrg: "UNSW Sydney (Australia)",
@@ -1899,7 +1899,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "korea-snu-global",
-    name: "SNU Global & Glo-Harmony Scholarship (Hàn Quốc · 50%–100%)",
+    name: "SNU Global & Glo-Harmony Scholarship (South Korea · 50%–100%)",
     provider: "University",
     scholarshipType: "tuition_waiver",
     universityOrOrg: "Seoul National University (SNU)",
@@ -1926,7 +1926,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "japan-kyoto-tuition-exemption",
-    name: "Kyoto University Tuition Exemption (50%–100%) & MEXT (Nhật Bản)",
+    name: "Kyoto University Tuition Exemption (50%–100%) & MEXT (Japan)",
     provider: "University",
     scholarshipType: "tuition_waiver",
     universityOrOrg: "Kyoto University (Japan)",
@@ -1952,7 +1952,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
   },
   {
     id: "italy-polimi-dsu",
-    name: "Politecnico di Milano DSU Regional & Merit Scholarship (Ý · 100%)",
+    name: "Politecnico di Milano DSU Regional & Merit Scholarship (Italy · 100%)",
     provider: "Government",
     scholarshipType: "need_based",
     universityOrOrg: "Politecnico di Milano / Regione Lombardia (Italy)",

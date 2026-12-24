@@ -8,11 +8,11 @@ interface PlaybookPanelProps {
 }
 
 export function PlaybookPanel({ actions, currency }: PlaybookPanelProps) {
-  const { t } = useI18nTheme();
+  const { language, t } = useI18nTheme();
   if (actions.length === 0) return null;
 
   const formatImpact = (action: PlaybookAction) =>
-    t(`impact.${action.category}`, { v: formatMoney(action.impactUsd, currency) });
+    t(`impact.${action.category}`, { v: formatMoney(action.impactUsd, currency, language) });
 
   return (
     <section className="playbook-panel" aria-labelledby="playbook-heading">

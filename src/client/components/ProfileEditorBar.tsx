@@ -21,7 +21,7 @@ export function ProfileEditorBar({
   onProfileChange,
   onHunterChange,
 }: ProfileEditorBarProps) {
-  const { t } = useI18nTheme();
+  const { language, t } = useI18nTheme();
   const vnGpa10 = Math.min(10, Math.round((hunter.gpaScale4 / 4) * 10 * 10) / 10);
 
   return (
@@ -31,8 +31,8 @@ export function ProfileEditorBar({
           <strong>{t("profile.summaryLabel")}</strong>{" "}
           <span className="mono">
             {t("profile.summary", {
-              family: formatMoney(profile.annualFamilyContribution, currency),
-              salary: formatMoney(profile.expectedStartingSalary, currency),
+              family: formatMoney(profile.annualFamilyContribution, currency, language),
+              salary: formatMoney(profile.expectedStartingSalary, currency, language),
               gpa: hunter.gpaScale4.toFixed(2),
               gpa10: vnGpa10.toFixed(1),
               ielts: hunter.ieltsScore.toFixed(1),

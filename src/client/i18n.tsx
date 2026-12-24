@@ -7,7 +7,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { DisplayCurrency, HuntingRoadmapStage, RegionCode } from "../core/types";
+import type {
+  DisplayCurrency,
+  HuntingRoadmapStage,
+  InstitutionScholarship,
+  RegionCode,
+} from "../core/types";
 import {
   HUNTING_STAGES_I18N,
   isLocale,
@@ -30,7 +35,7 @@ export * from "./i18n-dict";
 export const LOCALE_STORAGE_KEY = "tuitionpath_locale";
 export const THEME_STORAGE_KEY = "tuitionpath_theme";
 export const CURRENCY_STORAGE_KEY = "tuitionpath_currency";
-const BUNDLE_STORAGE_PREFIX = "tuitionpath_i18n_v2_";
+const BUNDLE_STORAGE_PREFIX = "tuitionpath_i18n_v4_";
 
 export function isDisplayCurrency(value: unknown): value is DisplayCurrency {
   return value === "USD" || value === "VND";
@@ -44,9 +49,19 @@ function interpolate(template: string, vars?: TranslateVars): string {
   });
 }
 
+export interface LocalizedScholarshipCopy {
+  name: string;
+  coverageSummary: string;
+  deadlineWindow: string;
+  universityOrOrg?: string;
+  bondNote?: string;
+  huntingTips: string[];
+}
+
 interface DynamicBundle {
   dict: Record<string, string>;
   huntingStages: HuntingRoadmapStage[];
+  scholarships?: Record<string, LocalizedScholarshipCopy>;
 }
 
 interface I18nThemeContextValue {
@@ -58,6 +73,7 @@ interface I18nThemeContextValue {
   setLanguage: (nextCode: string) => void;
   translating: boolean;
   huntingStages: HuntingRoadmapStage[];
+  localizeScholarship: (s: InstitutionScholarship) => InstitutionScholarship;
   theme: ThemeMode;
   setTheme: (next: ThemeMode) => void;
   toggleTheme: () => void;
@@ -97,9 +113,15 @@ function readStoredBundle(lang: string): DynamicBundle | null {
       parsed &&
       typeof parsed.dict === "object" &&
       parsed.dict !== null &&
-      Array.isArray(parsed.huntingStages)
+      Array.isArray(parsed.huntingStages) &&
+      typeof parsed.scholarships === "object" &&
+      parsed.scholarships !== null
     ) {
-      return { dict: parsed.dict, huntingStages: parsed.huntingStages };
+      return {
+        dict: parsed.dict,
+        huntingStages: parsed.huntingStages,
+        scholarships: parsed.scholarships,
+      };
     }
     return null;
   } catch {
@@ -113,11 +135,8 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
   );
   const [dynamicBundles, setDynamicBundles] = useState<Record<string, DynamicBundle>>(() => {
     const initialLang = readStored(LOCALE_STORAGE_KEY, isWorldLanguageCode, "vi");
-    if (!isLocale(initialLang)) {
-      const cached = readStoredBundle(initialLang);
-      if (cached) return { [initialLang]: cached };
-    }
-    return {};
+    const cached = readStoredBundle(initialLang);
+    return cached ? { [initialLang]: cached } : {};
   });
   const [translating, setTranslating] = useState(false);
 
@@ -139,11 +158,7 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
   }, [language]);
 
   useEffect(() => {
-    if (isLocale(language)) {
-      setTranslating(false);
-      return;
-    }
-    if (dynamicBundles[language]) {
+    if (dynamicBundles[language]?.scholarships) {
       setTranslating(false);
       return;
     }
@@ -159,12 +174,15 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     setTranslating(true);
 
-    fetch(`/api/i18n/${encodeURIComponent(language)}`, { signal: controller.signal })
+    fetch(`/api/i18n/${encodeURIComponent(language)}?scholarships=1`, {
+      signal: controller.signal,
+    })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return (await res.json()) as {
           dict?: Record<string, string>;
           huntingStages?: HuntingRoadmapStage[];
+          scholarships?: Record<string, LocalizedScholarshipCopy>;
         };
       })
       .then((data) => {
@@ -174,12 +192,13 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
           huntingStages: Array.isArray(data.huntingStages)
             ? data.huntingStages
             : HUNTING_STAGES_I18N.en,
+          scholarships: data.scholarships,
         };
         setDynamicBundles((prev) => ({ ...prev, [language]: bundle }));
         writeStored(`${BUNDLE_STORAGE_PREFIX}${language}`, JSON.stringify(bundle));
       })
       .catch(() => {
-        // Keep graceful English + core override fallback if offline.
+        // Keep graceful fallback if offline.
       })
       .finally(() => {
         if (!cancelled) setTranslating(false);
@@ -223,14 +242,15 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
       if (isLocale(language)) {
         return translate(language, key, vars);
       }
+      // Prefer server-translated dictionary FIRST (including all 33 region.* keys!) so OS locale never leaks.
+      const dynVal = activeDynamic?.dict[key];
+      if (dynVal) {
+        return interpolate(dynVal, vars);
+      }
       if (key.startsWith("region.")) {
         const region = key.slice("region.".length) as RegionCode;
         const enFallback = translate("en", key, vars);
         return getLocalizedRegionName(language, region, enFallback);
-      }
-      const dynVal = activeDynamic?.dict[key];
-      if (dynVal) {
-        return interpolate(dynVal, vars);
       }
       const override = EXTRA_LANGUAGE_OVERRIDES[language]?.[key];
       if (override) {
@@ -246,6 +266,23 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
     return activeDynamic?.huntingStages ?? HUNTING_STAGES_I18N.en;
   }, [language, activeDynamic]);
 
+  const localizeScholarship = useCallback(
+    (s: InstitutionScholarship): InstitutionScholarship => {
+      const tr = activeDynamic?.scholarships?.[s.id];
+      if (!tr) return s;
+      return {
+        ...s,
+        name: tr.name,
+        coverageSummary: tr.coverageSummary,
+        deadlineWindow: tr.deadlineWindow,
+        universityOrOrg: tr.universityOrOrg ?? s.universityOrOrg,
+        bondNote: tr.bondNote ?? s.bondNote,
+        huntingTips: tr.huntingTips.length > 0 ? tr.huntingTips : s.huntingTips,
+      };
+    },
+    [activeDynamic],
+  );
+
   const value = useMemo<I18nThemeContextValue>(
     () => ({
       locale,
@@ -254,6 +291,7 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
       setLanguage,
       translating,
       huntingStages,
+      localizeScholarship,
       theme,
       setTheme,
       toggleTheme,
@@ -268,6 +306,7 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
       setLanguage,
       translating,
       huntingStages,
+      localizeScholarship,
       theme,
       setTheme,
       toggleTheme,

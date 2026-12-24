@@ -6,7 +6,48 @@ const usdExact = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
 
-export function formatMoney(usdValue: number, currency: DisplayCurrency): string {
+const compactCache = new Map<string, Intl.NumberFormat>();
+const integerCache = new Map<string, Intl.NumberFormat>();
+
+function getCompactFormatter(lang: string): Intl.NumberFormat {
+  let fmt = compactCache.get(lang);
+  if (!fmt) {
+    try {
+      fmt = new Intl.NumberFormat(lang, {
+        notation: "compact",
+        compactDisplay: "short",
+        maximumFractionDigits: 1,
+      });
+    } catch {
+      fmt = new Intl.NumberFormat("en-US", {
+        notation: "compact",
+        compactDisplay: "short",
+        maximumFractionDigits: 1,
+      });
+    }
+    compactCache.set(lang, fmt);
+  }
+  return fmt;
+}
+
+function getIntegerFormatter(lang: string): Intl.NumberFormat {
+  let fmt = integerCache.get(lang);
+  if (!fmt) {
+    try {
+      fmt = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
+    } catch {
+      fmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+    }
+    integerCache.set(lang, fmt);
+  }
+  return fmt;
+}
+
+export function formatMoney(
+  usdValue: number,
+  currency: DisplayCurrency,
+  lang: string = "vi",
+): string {
   const safe = Number.isFinite(usdValue) ? usdValue : 0;
   if (currency === "USD") {
     return usdExact.format(safe);
@@ -14,16 +55,28 @@ export function formatMoney(usdValue: number, currency: DisplayCurrency): string
   const vnd = safe * USD_TO_VND_RATE;
   const abs = Math.abs(vnd);
   const sign = vnd < 0 ? "-" : "";
-  if (abs >= 1_000_000_000) {
-    return `${sign}${(abs / 1_000_000_000).toFixed(2)} tỷ ₫`;
+
+  if (lang === "vi") {
+    if (abs >= 1_000_000_000) {
+      return `${sign}${(abs / 1_000_000_000).toFixed(2)} tỷ ₫`;
+    }
+    if (abs >= 1_000_000) {
+      return `${sign}${Math.round(abs / 1_000_000).toLocaleString("vi-VN")} tr ₫`;
+    }
+    return `${sign}${Math.round(abs).toLocaleString("vi-VN")} ₫`;
   }
+
   if (abs >= 1_000_000) {
-    return `${sign}${Math.round(abs / 1_000_000).toLocaleString("vi-VN")} tr ₫`;
+    return `${getCompactFormatter(lang).format(Math.round(vnd))} ₫`;
   }
-  return `${sign}${Math.round(abs).toLocaleString("vi-VN")} ₫`;
+  return `${getIntegerFormatter(lang).format(Math.round(vnd))} ₫`;
 }
 
-export function formatMoneyCompact(usdValue: number, currency: DisplayCurrency): string {
+export function formatMoneyCompact(
+  usdValue: number,
+  currency: DisplayCurrency,
+  lang: string = "vi",
+): string {
   const safe = Number.isFinite(usdValue) ? usdValue : 0;
   if (currency === "USD") {
     const abs = Math.abs(safe);
@@ -35,5 +88,5 @@ export function formatMoneyCompact(usdValue: number, currency: DisplayCurrency):
     }
     return `${sign}$${Math.round(abs)}`;
   }
-  return formatMoney(safe, "VND");
+  return formatMoney(safe, "VND", lang);
 }
