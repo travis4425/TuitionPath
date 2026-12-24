@@ -1,19 +1,31 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   evaluateScholarshipReadiness,
+  getScholarshipContinent,
+  getScholarshipCountry,
   getScholarshipsForInstitution,
 } from "../../core/scholarships";
 import {
+  CONTINENT_CODES,
   type CollegeOption,
+  type ContinentCode,
   type DisplayCurrency,
   type HuntingRoadmapStage,
   type InstitutionBenchmark,
   type InstitutionScholarship,
-  type RegionCode,
+  type ScholarshipCountryCode,
   type StudentHunterProfile,
 } from "../../core/types";
 import { formatMoney } from "../format";
 import { HUNTING_STAGES_I18N, useI18nTheme, type TKey } from "../i18n";
+
+function extractHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
 
 interface ScholarshipHubPanelProps {
   options: CollegeOption[];
@@ -55,12 +67,20 @@ export function ScholarshipHubPanel({
   onGoToTuition,
 }: ScholarshipHubPanelProps) {
   const { locale, t } = useI18nTheme();
-  const [tab, setTab] = useState<HubTab>("compared");
-  const [regionFilter, setRegionFilter] = useState<"ALL" | RegionCode>("ALL");
+  const [tab, setTab] = useState<HubTab>(focusedOptionId ? "compared" : "finder");
+  const [continentFilter, setContinentFilter] = useState<"ALL" | ContinentCode>("ALL");
+  const [countryFilter, setCountryFilter] = useState<"ALL" | ScholarshipCountryCode>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [fullRideOnly, setFullRideOnly] = useState(false);
   const [strongOnly, setStrongOnly] = useState(false);
   const [targetSlot, setTargetSlot] = useState<number>(options.length > 0 ? options.length - 1 : 0);
   const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (focusedOptionId) {
+      setTab("compared");
+    }
+  }, [focusedOptionId]);
 
   const visibleOptions = useMemo(() => {
     if (!focusedOptionId) return options;
@@ -68,14 +88,54 @@ export function ScholarshipHubPanel({
     return match ? [match, ...options.filter((o) => o.id !== focusedOptionId)] : options;
   }, [options, focusedOptionId]);
 
+  const continentCounts = useMemo(() => {
+    const counts: Record<ContinentCode, number> = {
+      ASIA: 0,
+      EUROPE: 0,
+      NORTH_AMERICA: 0,
+      OCEANIA: 0,
+      MIDDLE_EAST_AFRICA: 0,
+      SOUTH_AMERICA: 0,
+    };
+    for (const s of scholarships) {
+      counts[getScholarshipContinent(s)] += 1;
+    }
+    return counts;
+  }, [scholarships]);
+
+  const availableCountries = useMemo(() => {
+    const set = new Set<ScholarshipCountryCode>();
+    for (const s of scholarships) {
+      if (continentFilter !== "ALL" && getScholarshipContinent(s) !== continentFilter) continue;
+      set.add(getScholarshipCountry(s));
+    }
+    return Array.from(set);
+  }, [scholarships, continentFilter]);
+
   const finderMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return scholarships
-      .filter((s) => (regionFilter === "ALL" ? true : s.regions.includes(regionFilter)))
+      .filter((s) =>
+        continentFilter === "ALL" ? true : getScholarshipContinent(s) === continentFilter,
+      )
+      .filter((s) => (countryFilter === "ALL" ? true : getScholarshipCountry(s) === countryFilter))
       .filter((s) => (fullRideOnly ? s.tuitionPercentWaiver >= 100 : true))
+      .filter((s) => {
+        if (!q) return true;
+        const country = getScholarshipCountry(s);
+        const continent = getScholarshipContinent(s);
+        return (
+          s.name.toLowerCase().includes(q) ||
+          (s.universityOrOrg ?? "").toLowerCase().includes(q) ||
+          s.coverageSummary.toLowerCase().includes(q) ||
+          t(`region.${country}` as TKey).toLowerCase().includes(q) ||
+          t(`continent.${continent}` as TKey).toLowerCase().includes(q)
+        );
+      })
       .map((s) => evaluateScholarshipReadiness(s, hunter))
-      .filter((m) => (strongOnly ? m.tier === "strong_match" : true))
-      .sort((a, b) => b.readinessScore - a.readinessScore);
-  }, [scholarships, regionFilter, fullRideOnly, strongOnly, hunter]);
+      .filter((m) => (strongOnly ? m.eligible : true))
+      .sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.readinessScore - a.readinessScore);
+  }, [scholarships, continentFilter, countryFilter, searchQuery, fullRideOnly, strongOnly, hunter, t]);
 
   const localizedStages = HUNTING_STAGES_I18N[locale] ?? huntingPlaybook;
 
@@ -99,20 +159,20 @@ export function ScholarshipHubPanel({
           <button
             type="button"
             role="tab"
-            aria-selected={tab === "compared"}
-            className={`hub-tab ${tab === "compared" ? "active" : ""}`}
-            onClick={() => setTab("compared")}
-          >
-            {t("hub.tabCompared", { n: options.length })}
-          </button>
-          <button
-            type="button"
-            role="tab"
             aria-selected={tab === "finder"}
             className={`hub-tab ${tab === "finder" ? "active" : ""}`}
             onClick={() => setTab("finder")}
           >
             {t("hub.tabFinder", { n: scholarships.length })}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "compared"}
+            className={`hub-tab ${tab === "compared" ? "active" : ""}`}
+            onClick={() => setTab("compared")}
+          >
+            {t("hub.tabCompared", { n: options.length })}
           </button>
           <button
             type="button"
@@ -268,21 +328,77 @@ export function ScholarshipHubPanel({
       {tab === "finder" && (
         <div className="finder-wrap">
           <div className="finder-filters">
-            <div className="region-pills">
-              {(["ALL", "VN", "US", "SG", "KR", "JP", "AU", "CA", "DE"] as const).map((r) => (
+            <div className="modal-search-row">
+              <input
+                type="search"
+                className="modal-search-input"
+                placeholder={t("hub.searchPlaceholder")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
+            <div className="region-pills" role="group" aria-label={t("hub.continentAria")}>
+              <button
+                type="button"
+                aria-pressed={continentFilter === "ALL"}
+                className={`region-pill ${continentFilter === "ALL" ? "active" : ""}`}
+                onClick={() => {
+                  setContinentFilter("ALL");
+                  setCountryFilter("ALL");
+                }}
+              >
+                {t("continent.ALL")} ({scholarships.length})
+              </button>
+              {CONTINENT_CODES.map((c) => (
                 <button
-                  key={r}
+                  key={c}
                   type="button"
-                  aria-pressed={regionFilter === r}
-                  className={`region-pill ${regionFilter === r ? "active" : ""}`}
-                  onClick={() => setRegionFilter(r)}
+                  aria-pressed={continentFilter === c}
+                  className={`region-pill ${continentFilter === c ? "active" : ""}`}
+                  onClick={() => {
+                    setContinentFilter(c);
+                    setCountryFilter("ALL");
+                  }}
                 >
-                  {r === "ALL" ? t("common.all") : r}
+                  {t(`continent.${c}` as TKey)} ({continentCounts[c]})
                 </button>
               ))}
             </div>
 
+            <div className="region-pills modal-sub-pills" role="group" aria-label={t("hub.countryAria")}>
+              <button
+                type="button"
+                aria-pressed={countryFilter === "ALL"}
+                className={`region-pill ${countryFilter === "ALL" ? "active" : ""}`}
+                onClick={() => setCountryFilter("ALL")}
+              >
+                {t("common.all")}
+              </button>
+              {availableCountries.map((country) => {
+                const count = scholarships.filter(
+                  (s) =>
+                    (continentFilter === "ALL" || getScholarshipContinent(s) === continentFilter) &&
+                    getScholarshipCountry(s) === country,
+                ).length;
+                return (
+                  <button
+                    key={country}
+                    type="button"
+                    aria-pressed={countryFilter === country}
+                    className={`region-pill ${countryFilter === country ? "active" : ""}`}
+                    onClick={() => setCountryFilter(country)}
+                  >
+                    {t(`region.${country}` as TKey)} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="finder-toggles">
+              <span className="finder-count-summary">
+                {t("hub.countSummary", { n: finderMatches.length })}
+              </span>
               <label className="check-pill">
                 <input
                   type="checkbox"
@@ -322,8 +438,9 @@ export function ScholarshipHubPanel({
               const tierLabel = t(`tier.${match.tier}` as TKey);
               const primaryInst = institutions.find((i) => i.id === s.institutionIds[0]);
               const tipsOpen = Boolean(expandedTips[`finder-${s.id}`]);
-
               const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
+              const continent = getScholarshipContinent(s);
+              const country = getScholarshipCountry(s);
 
               return (
                 <article key={s.id} className={`schol-card ${!match.eligible ? "is-ineligible" : ""}`}>
@@ -333,11 +450,26 @@ export function ScholarshipHubPanel({
                     </span>
                     <span className="schol-stage-tag">{t(stageKey)}</span>
                   </div>
-                  <div className="schol-provider">
-                    {s.regions.map((r) => t(`region.${r}` as TKey)).join(", ")} · {s.provider}
+                  <div className="schol-geo-line">
+                    <span>{t(`continent.${continent}` as TKey)}</span>
+                    <span>·</span>
+                    <span>{t(`region.${country}` as TKey)}</span>
+                    {s.universityOrOrg && (
+                      <>
+                        <span>·</span>
+                        <strong>{s.universityOrOrg}</strong>
+                      </>
+                    )}
                   </div>
                   <h4 className="schol-name">{s.name}</h4>
                   <p className="schol-coverage">{s.coverageSummary}</p>
+                  <div className="schol-meta mono">
+                    {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}
+                    {s.minIelts ? ` · IELTS ${s.minIelts.toFixed(1)}` : ""}
+                    {s.annualFixedUsd > 0
+                      ? ` · +${t("unit.perYear", { v: formatMoney(s.annualFixedUsd, currency) })}`
+                      : ""}
+                  </div>
                   <div className="schol-deadline">{t("hub.deadline", { d: s.deadlineWindow })}</div>
                   {s.bondNote && <div className="schol-bond">⚠ {s.bondNote}</div>}
                   {match.blockingReasons.length > 0 && (
@@ -349,7 +481,7 @@ export function ScholarshipHubPanel({
                   )}
 
                   <div className="schol-actions">
-                    {primaryInst && (
+                    {primaryInst ? (
                       <button
                         type="button"
                         className="btn btn-apply-schol btn-sm"
@@ -361,6 +493,15 @@ export function ScholarshipHubPanel({
                           ? t("hub.swapApply", { n: targetSlot + 1 })
                           : t("hub.notEligible")}
                       </button>
+                    ) : (
+                      <a
+                        href={s.officialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-apply-schol btn-sm schol-official-cta"
+                      >
+                        {t("hub.visitOfficial")}
+                      </a>
                     )}
                     <button
                       type="button"
@@ -380,8 +521,9 @@ export function ScholarshipHubPanel({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="citation-link"
+                      title={s.officialUrl}
                     >
-                      {t("hub.official")}
+                      {extractHost(s.officialUrl)} ↗
                     </a>
                   </div>
 

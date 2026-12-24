@@ -39,9 +39,6 @@ import {
 
 const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#be123c"];
 const DEFAULT_MAX_WEEKLY_HOURS = 16;
-const MAX_DOLLAR_INPUT = 1_000_000;
-const MIN_INFLATION_INPUT = 0;
-const MAX_INFLATION_INPUT = 20;
 const VN_CITIES = ["ALL", "Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ"] as const;
 const ALL_REGIONS: Array<"ALL" | RegionCode> = ["ALL", "VN", "US", "SG", "KR", "JP", "AU", "CA", "DE"];
 
@@ -64,14 +61,6 @@ const DEFAULT_HUNTER: StudentHunterProfile = {
   hasCommunityLeadership: false,
   needsFinancialAid: false,
 };
-
-function clampNumber(raw: string, min: number, max: number): { value: number; clamped: boolean } {
-  const num = Number(raw);
-  if (!Number.isFinite(num)) return { value: min, clamped: false };
-  if (num < min) return { value: min, clamped: true };
-  if (num > max) return { value: max, clamped: true };
-  return { value: num, clamped: false };
-}
 
 function triggerDownload(filename: string, content: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
@@ -184,8 +173,6 @@ export function App() {
   const [swapVnCityFilter, setSwapVnCityFilter] = useState<(typeof VN_CITIES)[number]>("ALL");
   const [swapQuery, setSwapQuery] = useState("");
 
-  const [expandedEditors, setExpandedEditors] = useState<Record<string, boolean>>({});
-  const [editorNotices, setEditorNotices] = useState<Record<string, string>>({});
   const [loadingInit, setLoadingInit] = useState(true);
   const [simulating, setSimulating] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
@@ -364,8 +351,6 @@ export function App() {
     setCsvExport("");
     setTargetOptionId("");
     setFocusedScholOptionId(null);
-    setExpandedEditors({});
-    setEditorNotices({});
     setSwapSlotIndex(null);
     setMaxWeeklyHours(preset.region === "VN" ? 14 : DEFAULT_MAX_WEEKLY_HOURS);
     setSimulating(false);
@@ -478,42 +463,6 @@ export function App() {
   const lowestDebtResult = summary?.results.find((r) => r.optionId === summary.lowestDebtOptionId);
   const bestEconomicResult = summary?.results.find((r) => r.optionId === summary.bestEconomicOptionId);
   const fastestGradResult = summary?.results.find((r) => r.optionId === summary.fastestGradOptionId);
-
-  const updateOptionField = (
-    optionId: string,
-    field:
-      | "annualTuitionYears1To2"
-      | "annualTuitionYears3To4"
-      | "annualLivingCost"
-      | "annualMeritScholarship"
-      | "annualNeedGrant"
-      | "tuitionPercentScholarship"
-      | "oneTimeEntryGrantUsd"
-      | "tuitionInflationPercent",
-    rawValue: string,
-  ) => {
-    const isInflation = field === "tuitionInflationPercent";
-    const isPercent = field === "tuitionPercentScholarship";
-    const min = isInflation ? MIN_INFLATION_INPUT : 0;
-    const max = isInflation ? MAX_INFLATION_INPUT : isPercent ? 100 : MAX_DOLLAR_INPUT;
-    const { value, clamped } = clampNumber(rawValue, min, max);
-    const label = isInflation
-      ? t("clamp.inflation", { min, max })
-      : isPercent
-        ? t("clamp.waiver")
-        : t("clamp.amount", { max: max.toLocaleString("en-US") });
-
-    setEditorNotices((prev) => {
-      if (clamped) return { ...prev, [optionId]: label };
-      if (!(optionId in prev)) return prev;
-      const next = { ...prev };
-      delete next[optionId];
-      return next;
-    });
-    setOptions((prev) =>
-      prev.map((opt) => (opt.id === optionId ? { ...opt, [field]: value } : opt)),
-    );
-  };
 
   const handleSwapInstitution = (inst: InstitutionBenchmark) => {
     if (swapSlotIndex === null) return;
@@ -631,7 +580,6 @@ export function App() {
     setMarkdownExport("");
     setCsvExport("");
     setTargetOptionId("");
-    setEditorNotices({});
     setSimulating(false);
     setOptimizing(false);
     setSimError(null);
@@ -781,6 +729,10 @@ export function App() {
               aria-current={page === "tuition" ? "page" : undefined}
               onClick={() => navigateTo("tuition")}
             >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 10L12 4l9 6-9 6-9-6z" />
+                <path d="M5 12v6c0 1.2 3.1 2.5 7 2.5s7-1.3 7-2.5v-6" />
+              </svg>
               <span>{t("nav.tuition")}</span>
             </button>
             <button
@@ -789,6 +741,10 @@ export function App() {
               aria-current={page === "scholarships" ? "page" : undefined}
               onClick={() => navigateTo("scholarships")}
             >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="5" />
+                <path d="M8.5 12.5L7 21l5-2.5L17 21l-1.5-8.5" />
+              </svg>
               <span>{t("nav.scholarships")}</span>
               {options.filter((o) => Boolean(o.activeScholarshipId)).length > 0 && (
                 <span className="nav-count-badge">
@@ -802,6 +758,14 @@ export function App() {
               aria-current={page === "simulator" ? "page" : undefined}
               onClick={() => navigateTo("simulator")}
             >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <circle cx="9" cy="6" r="2" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="11" cy="18" r="2" />
+              </svg>
               <span>{t("nav.simulator")}</span>
               {hasActiveOverrides && <span className="nav-dot" aria-hidden="true" />}
             </button>
@@ -1155,13 +1119,22 @@ export function App() {
                     const isLowest = res.optionId === summary.lowestDebtOptionId;
                     const isBestEcon = res.optionId === summary.bestEconomicOptionId;
                     const isFastest = res.optionId === summary.fastestGradOptionId;
-                    const isTarget = activeTargetResult?.optionId === opt.id;
-                    const editorOpen = Boolean(expandedEditors[opt.id]);
+                    const totalTuition = res.years.reduce((sum, y) => sum + y.tuition, 0);
+                    const totalLiving = res.years.reduce((sum, y) => sum + y.livingCost, 0);
+                    const year1Tuition = res.years[0]?.tuition ?? opt.annualTuitionYears1To2;
+                    const avgAnnualTuition =
+                      res.calendarYearsToGraduate > 0
+                        ? totalTuition / res.calendarYearsToGraduate
+                        : year1Tuition;
+                    const netTuitionAfterAid = Math.max(0, totalTuition - res.totalAid);
+                    const tuitionAlerts = res.alerts.filter(
+                      (a) => a.code !== "ANNUAL_LOAN_SPIKE" && a.code !== "HIGH_DEBT_TO_INCOME",
+                    );
 
                     return (
                       <article
                         key={opt.id}
-                        className={`scenario-card risk-border-${res.riskLevel} ${isLowest ? "is-winner" : ""}`}
+                        className={`scenario-card ${isBestEcon ? "is-winner" : ""}`}
                       >
                         <div className="scenario-head">
                           <div className="scenario-title-row">
@@ -1246,76 +1219,71 @@ export function App() {
                         )}
 
                         <div className="badge-row">
-                          {isLowest && <span className="status-badge badge-emerald">{t("badge.lowestDebt")}</span>}
                           {isBestEcon && (
-                            <span className="status-badge badge-cobalt">{t("badge.bestCost")}</span>
+                            <span className="status-badge badge-emerald">{t("badge.bestCost")}</span>
+                          )}
+                          {isLowest && !isBestEcon && (
+                            <span className="status-badge badge-cobalt">{t("badge.lowestDebt")}</span>
                           )}
                           {isFastest && res.calendarYearsToGraduate < 4 && (
                             <span className="status-badge badge-gold">
                               {t("badge.fast", { n: res.calendarYearsToGraduate.toFixed(1) })}
                             </span>
                           )}
-                          <span className={`status-badge badge-risk-${res.riskLevel}`}>
-                            {t(`risk.${res.riskLevel}` as TKey)}
-                          </span>
                         </div>
 
                         <div className="debt-hero-box">
                           <div>
-                            <div className="debt-hero-label">{t("scenario.gradDebt")}</div>
+                            <div className="debt-hero-label">{t("scenario.totalTuition")}</div>
                             <div className="debt-hero-value mono">
-                              {money(res.totalDebtAtGraduation)}
+                              {money(totalTuition)}
                             </div>
                           </div>
                           <div className="debt-hero-right">
-                            <div className="debt-hero-label">{t("scenario.trueCost")}</div>
+                            <div className="debt-hero-label">{t("scenario.totalStudyCost")}</div>
                             <div className="debt-hero-econ mono">
-                              {money(res.trueNetEconomicCostUsd)}
+                              {money(res.totalGrossCost)}
                             </div>
                           </div>
                         </div>
 
                         <dl className="metric-grid">
                           <div>
-                            <dt>{t("metric.gross", { n: res.calendarYearsToGraduate.toFixed(1) })}</dt>
-                            <dd className="mono">{money(res.totalGrossCost)}</dd>
+                            <dt>{t("metric.year1Tuition")}</dt>
+                            <dd className="mono">{money(year1Tuition)}</dd>
                           </div>
                           <div>
-                            <dt>{t("metric.aid")}</dt>
-                            <dd className="mono text-emerald">{money(res.totalAid)}</dd>
+                            <dt>{t("metric.avgAnnualTuition")}</dt>
+                            <dd className="mono">{t("unit.perYear", { v: money(avgAnnualTuition) })}</dd>
                           </div>
                           <div>
-                            <dt>{t("metric.monthly", { n: profile.loanTermYears })}</dt>
-                            <dd className="mono">{t("unit.perMonth", { v: money(res.monthlyLoanPayment) })}</dd>
+                            <dt>{t("metric.totalLiving")}</dt>
+                            <dd className="mono">{money(totalLiving)}</dd>
                           </div>
                           <div>
-                            <dt>{t("metric.interest")}</dt>
-                            <dd className="mono">{money(res.totalLoanInterest)}</dd>
-                          </div>
-                          <div>
-                            <dt>{t("metric.breakEven")}</dt>
-                            <dd className="mono">{t("unit.yrs", { n: res.breakEvenRoiYears.toFixed(1) })}</dd>
-                          </div>
-                          <div>
-                            <dt>{t("metric.salaryTiming")}</dt>
-                            <dd
-                              className={`mono ${
-                                res.earlyOrDelayedSalaryImpactUsd > 0
-                                  ? "text-emerald"
-                                  : res.earlyOrDelayedSalaryImpactUsd < 0
-                                    ? "text-crimson"
-                                    : ""
-                              }`}
-                            >
-                              {res.earlyOrDelayedSalaryImpactUsd > 0 ? "+" : ""}
-                              {money(res.earlyOrDelayedSalaryImpactUsd)}
+                            <dt>{t("metric.duration")}</dt>
+                            <dd className="mono">
+                              {t("unit.yrs", { n: res.calendarYearsToGraduate.toFixed(1) })} ·{" "}
+                              {t("kpi.studyTerms", { n: res.studySemestersCount })}
                             </dd>
                           </div>
+                          {res.totalAid > 0 && (
+                            <>
+                              <div>
+                                <dt>{t("metric.aid")}</dt>
+                                <dd className="mono text-emerald">-{money(res.totalAid)}</dd>
+                              </div>
+                              <div>
+                                <dt>{t("metric.afterScholarship")}</dt>
+                                <dd className="mono text-emerald">{money(netTuitionAfterAid)}</dd>
+                              </div>
+                            </>
+                          )}
                         </dl>
 
-                        {res.alerts.length > 0 && (
+                        {tuitionAlerts.length > 0 && (
                           <div className="alert-stack">
-                            {res.alerts.map((alert, aIdx) => (
+                            {tuitionAlerts.map((alert, aIdx) => (
                               <div
                                 key={`${alert.code}-${alert.year ?? aIdx}`}
                                 className={`alert-item alert-${alert.severity}`}
@@ -1331,160 +1299,14 @@ export function App() {
                         )}
 
                         <div className="scenario-footer">
-                          <div className="footer-left-links">
-                            <button
-                              type="button"
-                              className="btn-link"
-                              aria-expanded={editorOpen}
-                              onClick={() =>
-                                setExpandedEditors((prev) => ({
-                                  ...prev,
-                                  [opt.id]: !prev[opt.id],
-                                }))
-                              }
-                            >
-                              {editorOpen ? t("scenario.hideEdit") : t("scenario.edit")}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-link"
-                              onClick={() => handleJumpToScholarships(opt.id)}
-                            >
-                              {t("scenario.scholarships")}
-                            </button>
-                          </div>
-
                           <button
                             type="button"
-                            className={`btn-target ${isTarget ? "active" : ""}`}
-                            aria-pressed={isTarget}
-                            onClick={() => setTargetOptionId(opt.id)}
+                            className="btn-link"
+                            onClick={() => handleJumpToScholarships(opt.id)}
                           >
-                            {isTarget ? t("scenario.target") : t("scenario.setTarget")}
+                            {t("scenario.scholarships")} →
                           </button>
                         </div>
-
-                        {editorOpen && (
-                          <div className="inline-editor">
-                            {editorNotices[opt.id] && (
-                              <div className="editor-clamp-note" role="status">
-                                {editorNotices[opt.id]}
-                              </div>
-                            )}
-                            <label>
-                              <span>{t("editor.tuition12")}</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={MAX_DOLLAR_INPUT}
-                                step={100}
-                                value={opt.annualTuitionYears1To2}
-                                onChange={(e) =>
-                                  updateOptionField(opt.id, "annualTuitionYears1To2", e.target.value)
-                                }
-                              />
-                            </label>
-                            <label>
-                              <span>{t("editor.tuition34")}</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={MAX_DOLLAR_INPUT}
-                                step={100}
-                                value={opt.annualTuitionYears3To4}
-                                onChange={(e) =>
-                                  updateOptionField(opt.id, "annualTuitionYears3To4", e.target.value)
-                                }
-                              />
-                            </label>
-                            <label>
-                              <span>{t("editor.living")}</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={MAX_DOLLAR_INPUT}
-                                step={100}
-                                value={opt.annualLivingCost}
-                                onChange={(e) =>
-                                  updateOptionField(opt.id, "annualLivingCost", e.target.value)
-                                }
-                              />
-                            </label>
-                            <label>
-                              <span>{t("editor.meritPct")}</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={100}
-                                step={5}
-                                value={opt.tuitionPercentScholarship ?? 0}
-                                onChange={(e) =>
-                                  updateOptionField(
-                                    opt.id,
-                                    "tuitionPercentScholarship",
-                                    e.target.value,
-                                  )
-                                }
-                              />
-                            </label>
-                            <label>
-                              <span>{t("editor.meritFixed")}</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={MAX_DOLLAR_INPUT}
-                                step={100}
-                                value={opt.annualMeritScholarship}
-                                onChange={(e) =>
-                                  updateOptionField(opt.id, "annualMeritScholarship", e.target.value)
-                                }
-                              />
-                            </label>
-                            <label>
-                              <span>{t("editor.need")}</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={MAX_DOLLAR_INPUT}
-                                step={100}
-                                value={opt.annualNeedGrant}
-                                onChange={(e) =>
-                                  updateOptionField(opt.id, "annualNeedGrant", e.target.value)
-                                }
-                              />
-                            </label>
-                            <label>
-                              <span>{t("editor.yr1")}</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={MAX_DOLLAR_INPUT}
-                                step={100}
-                                value={opt.oneTimeEntryGrantUsd ?? 0}
-                                onChange={(e) =>
-                                  updateOptionField(opt.id, "oneTimeEntryGrantUsd", e.target.value)
-                                }
-                              />
-                            </label>
-                            <label>
-                              <span>{t("editor.inflation")}</span>
-                              <input
-                                type="number"
-                                min={MIN_INFLATION_INPUT}
-                                max={MAX_INFLATION_INPUT}
-                                step={0.5}
-                                value={opt.tuitionInflationPercent}
-                                onChange={(e) =>
-                                  updateOptionField(
-                                    opt.id,
-                                    "tuitionInflationPercent",
-                                    e.target.value,
-                                  )
-                                }
-                              />
-                            </label>
-                          </div>
-                        )}
                       </article>
                     );
                   })}

@@ -1,5 +1,56 @@
 export type RegionCode = "VN" | "US" | "CA" | "AU" | "SG" | "DE" | "JP" | "KR";
 
+export type ContinentCode =
+  | "ASIA"
+  | "EUROPE"
+  | "NORTH_AMERICA"
+  | "OCEANIA"
+  | "MIDDLE_EAST_AFRICA"
+  | "SOUTH_AMERICA";
+
+export type ScholarshipCountryCode =
+  | RegionCode
+  | "UK"
+  | "FR"
+  | "NL"
+  | "CH"
+  | "CN"
+  | "HK"
+  | "NZ"
+  | "AE"
+  | "ZA"
+  | "BR";
+
+export const CONTINENT_CODES: readonly ContinentCode[] = [
+  "ASIA",
+  "EUROPE",
+  "NORTH_AMERICA",
+  "OCEANIA",
+  "MIDDLE_EAST_AFRICA",
+  "SOUTH_AMERICA",
+] as const;
+
+export const REGION_TO_CONTINENT: Record<ScholarshipCountryCode, ContinentCode> = {
+  VN: "ASIA",
+  SG: "ASIA",
+  KR: "ASIA",
+  JP: "ASIA",
+  CN: "ASIA",
+  HK: "ASIA",
+  DE: "EUROPE",
+  UK: "EUROPE",
+  FR: "EUROPE",
+  NL: "EUROPE",
+  CH: "EUROPE",
+  US: "NORTH_AMERICA",
+  CA: "NORTH_AMERICA",
+  AU: "OCEANIA",
+  NZ: "OCEANIA",
+  AE: "MIDDLE_EAST_AFRICA",
+  ZA: "MIDDLE_EAST_AFRICA",
+  BR: "SOUTH_AMERICA",
+};
+
 export type DisplayCurrency = "USD" | "VND";
 
 export type BillingModel =
@@ -73,6 +124,9 @@ export interface InstitutionScholarship {
   id: string;
   name: string;
   provider: "University" | "Government" | "Corporate";
+  universityOrOrg?: string;
+  continent?: ContinentCode;
+  countryCode?: ScholarshipCountryCode;
   institutionIds: string[];
   regions: RegionCode[];
   eligibleStage?: "incoming" | "current" | "both";

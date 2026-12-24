@@ -43,9 +43,9 @@
   --crimson: #b91c1c;
   --crimson-soft: #fef2f2;
 
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -56,6 +56,17 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html,
+body,
+code,
+pre,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-sans);
 }
 
 html,
@@ -2051,11 +2062,10 @@ a:focus-visible {
 /* Global Finder */
 .finder-filters {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .finder-toggles {
@@ -2265,37 +2275,66 @@ a:focus-visible {
 .page-nav-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding-top: 4px;
+  padding: 10px 0 4px;
   border-top: 1px solid var(--hero-border);
 }
 
 .page-nav-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 15px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--hero-ctrl-border);
+  gap: 10px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: 1.5px solid var(--hero-ctrl-border);
   background: var(--hero-card-bg);
-  color: var(--hero-ctrl-ink);
+  color: var(--hero-ink);
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease, box-shadow 140ms ease;
 }
 
 .page-nav-btn:hover:not(.active) {
   background: var(--hero-ctrl-hover);
-  color: var(--hero-ink);
+  border-color: var(--cobalt);
+  transform: translateY(-1px);
 }
 
 .page-nav-btn.active {
   background: var(--hero-ctrl-active-bg);
   border-color: var(--hero-ctrl-active-bg);
   color: var(--hero-ctrl-active-ink);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+}
+
+.schol-geo-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.schol-geo-line strong {
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+.finder-count-summary {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  margin-right: auto;
+}
+
+.schol-official-cta {
+  text-decoration: none;
 }
 
 .nav-count-badge {

@@ -7,11 +7,13 @@ import {
   applyScholarshipToOption,
   clearScholarshipFromOption,
   evaluateScholarshipReadiness,
+  getScholarshipContinent,
+  getScholarshipCountry,
   getScholarshipsForInstitution,
 } from "../src/core/scholarships";
 import { compareOptions } from "../src/core/finance";
 import { STUDENT_PRESETS } from "../src/core/presets";
-import type { RegionCode, StudentHunterProfile } from "../src/core/types";
+import { CONTINENT_CODES, type RegionCode, type StudentHunterProfile } from "../src/core/types";
 
 describe("v3 multi-province Vietnam + 8-country global catalog & scholarships", () => {
   it("covers all 8 countries and 5 distinct Vietnamese cities/provinces", () => {
@@ -169,5 +171,19 @@ describe("v3 multi-province Vietnam + 8-country global catalog & scholarships", 
     const hust = vn3Summary.results.find((r) => r.institutionId === "hust-standard")!;
     assert.equal(hust.billingModel, "per_credit");
     assert.ok(hust.years[3].tuition > hust.years[0].tuition, "HUST tuition should rise across years");
+  });
+
+  it("covers all 6 inhabited continents with 40+ verified scholarships and official HTTPS URLs", () => {
+    assert.ok(INSTITUTION_SCHOLARSHIPS.length >= 40, `Expected >=40 scholarships, got ${INSTITUTION_SCHOLARSHIPS.length}`);
+    const continents = new Set(INSTITUTION_SCHOLARSHIPS.map((s) => getScholarshipContinent(s)));
+    for (const c of CONTINENT_CODES) {
+      assert.ok(continents.has(c), `Missing continent ${c}`);
+    }
+    const countries = new Set(INSTITUTION_SCHOLARSHIPS.map((s) => getScholarshipCountry(s)));
+    assert.ok(countries.size >= 16, `Expected >=16 countries, got ${countries.size}`);
+    for (const s of INSTITUTION_SCHOLARSHIPS) {
+      assert.match(s.officialUrl, /^https:\/\//, `Non-HTTPS URL on ${s.id}: ${s.officialUrl}`);
+      assert.ok(s.huntingTips.length >= 1, `Missing hunting tips on ${s.id}`);
+    }
   });
 });
