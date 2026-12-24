@@ -13,13 +13,28 @@ export type ScholarshipCountryCode =
   | "UK"
   | "FR"
   | "NL"
+  | "BE"
+  | "IE"
   | "CH"
+  | "AT"
+  | "IT"
+  | "ES"
+  | "SE"
+  | "FI"
+  | "DK"
+  | "HU"
+  | "PL"
   | "CN"
   | "HK"
+  | "TW"
+  | "IN"
   | "NZ"
   | "AE"
+  | "TR"
+  | "SA"
   | "ZA"
-  | "BR";
+  | "BR"
+  | "MX";
 
 export const CONTINENT_CODES: readonly ContinentCode[] = [
   "ASIA",
@@ -37,16 +52,31 @@ export const REGION_TO_CONTINENT: Record<ScholarshipCountryCode, ContinentCode> 
   JP: "ASIA",
   CN: "ASIA",
   HK: "ASIA",
+  TW: "ASIA",
+  IN: "ASIA",
   DE: "EUROPE",
   UK: "EUROPE",
   FR: "EUROPE",
   NL: "EUROPE",
+  BE: "EUROPE",
+  IE: "EUROPE",
   CH: "EUROPE",
+  AT: "EUROPE",
+  IT: "EUROPE",
+  ES: "EUROPE",
+  SE: "EUROPE",
+  FI: "EUROPE",
+  DK: "EUROPE",
+  HU: "EUROPE",
+  PL: "EUROPE",
   US: "NORTH_AMERICA",
   CA: "NORTH_AMERICA",
+  MX: "NORTH_AMERICA",
   AU: "OCEANIA",
   NZ: "OCEANIA",
   AE: "MIDDLE_EAST_AFRICA",
+  TR: "MIDDLE_EAST_AFRICA",
+  SA: "MIDDLE_EAST_AFRICA",
   ZA: "MIDDLE_EAST_AFRICA",
   BR: "SOUTH_AMERICA",
 };

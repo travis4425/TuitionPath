@@ -196,6 +196,17 @@ export function ScholarshipHubPanel({
       </div>
 
       {tab === "compared" && (
+        visibleOptions.length === 0 ? (
+          <div className="empty-compare-box">
+            <h3>{t("picker.emptyTitle")}</h3>
+            <p>{t("picker.emptyDesc")}</p>
+            {onGoToTuition && (
+              <button type="button" className="btn btn-apply-schol" onClick={onGoToTuition}>
+                {t("picker.goTuition")}
+              </button>
+            )}
+          </div>
+        ) : (
         <div className="compared-scholarships-grid">
           {visibleOptions.map((opt) => {
             const list = getScholarshipsForInstitution(opt.institutionId, opt.region);
@@ -323,6 +334,7 @@ export function ScholarshipHubPanel({
             );
           })}
         </div>
+        )
       )}
 
       {tab === "finder" && (
@@ -415,19 +427,21 @@ export function ScholarshipHubPanel({
                 />
                 <span>{t("hub.strongOnly")}</span>
               </label>
-              <label className="slot-select">
-                <span>{t("hub.swapInto")}</span>
-                <select
-                  value={targetSlot}
-                  onChange={(e) => setTargetSlot(Number(e.target.value))}
-                >
-                  {options.map((opt, idx) => (
-                    <option key={opt.id} value={idx}>
-                      {t("hub.cardOption", { n: idx + 1, name: opt.name })}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {options.length > 0 && (
+                <label className="slot-select">
+                  <span>{t("hub.swapInto")}</span>
+                  <select
+                    value={Math.min(targetSlot, options.length - 1)}
+                    onChange={(e) => setTargetSlot(Number(e.target.value))}
+                  >
+                    {options.map((opt, idx) => (
+                      <option key={opt.id} value={idx}>
+                        {t("hub.cardOption", { n: idx + 1, name: opt.name })}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
           </div>
 

@@ -29,16 +29,11 @@ import { ProfileEditorBar } from "./components/ProfileEditorBar";
 import { ScholarshipHubPanel } from "./components/ScholarshipHubPanel";
 import { WhatIfPanel } from "./components/WhatIfPanel";
 import { formatMoney } from "./format";
-import {
-  LOCALE_LABELS,
-  LOCALES,
-  PRESET_COPY_I18N,
-  useI18nTheme,
-  type TKey,
-} from "./i18n";
+import { LOCALE_LABELS, LOCALES, useI18nTheme, type TKey } from "./i18n";
 
 const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#be123c"];
-const DEFAULT_MAX_WEEKLY_HOURS = 16;
+const DEFAULT_MAX_WEEKLY_HOURS = 14;
+const MAX_COMPARE_SCHOOLS = 5;
 const VN_CITIES = ["ALL", "Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ"] as const;
 const ALL_REGIONS: Array<"ALL" | RegionCode> = ["ALL", "VN", "US", "SG", "KR", "JP", "AU", "CA", "DE"];
 
@@ -52,6 +47,25 @@ function readPageFromHash(): AppPage {
   }
   return "tuition";
 }
+
+const DEFAULT_PROFILE: StudentProfile = {
+  name: "Student",
+  division: "College/University",
+  major: "Computer Science",
+  region: "VN",
+  expectedStartingSalary: 14_400,
+  annualFamilyContribution: 2_000,
+  workHoursPerWeek: 10,
+  hourlyWage: 3.5,
+  weeksPerYear: 36,
+  defaultLoanAprPercent: 7.5,
+  loanTermYears: 7,
+  totalDegreeCredits: 128,
+  apOrTransferCredits: 0,
+  creditsPerSemester: 16,
+  summerCreditsPerYear: 0,
+  failedOrRetakenCredits: 0,
+};
 
 const DEFAULT_HUNTER: StudentHunterProfile = {
   gpaScale4: 3.5,
@@ -74,12 +88,9 @@ function triggerDownload(filename: string, content: string, mimeType: string): v
   URL.revokeObjectURL(url);
 }
 
-function institutionToSwapPatch(
-  inst: InstitutionBenchmark,
-  keepId: string,
-): CollegeOption {
+function institutionToOption(inst: InstitutionBenchmark): CollegeOption {
   return {
-    id: keepId,
+    id: inst.id,
     name: inst.name,
     type: inst.type,
     institutionId: inst.id,
@@ -118,38 +129,18 @@ function institutionToSwapPatch(
 export function App() {
   const { locale, setLocale, theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
   const [page, setPage] = useState<AppPage>(() => readPageFromHash());
-  const [presets, setPresets] = useState<StudentPreset[]>([]);
   const [institutions, setInstitutions] = useState<InstitutionBenchmark[]>([]);
   const [scholarships, setScholarships] = useState<InstitutionScholarship[]>([]);
   const [huntingPlaybook, setHuntingPlaybook] = useState<HuntingRoadmapStage[]>([]);
-  const [presetRegionFilter, setPresetRegionFilter] = useState<"ALL" | "VN" | "GLOBAL">("ALL");
-  const [explorerMode, setExplorerMode] = useState<"combos" | "directory">("combos");
   const [inlineRegion, setInlineRegion] = useState<"ALL" | RegionCode>("ALL");
   const [inlineVnCity, setInlineVnCity] = useState<(typeof VN_CITIES)[number]>("ALL");
   const [inlineQuery, setInlineQuery] = useState("");
 
-  const [activePresetId, setActivePresetId] = useState<string>("");
-  const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [profile, setProfile] = useState<StudentProfile>(DEFAULT_PROFILE);
   const [hunter, setHunter] = useState<StudentHunterProfile>(DEFAULT_HUNTER);
   const [profileEditorOpen, setProfileEditorOpen] = useState(true);
 
-  const navigateTo = useCallback((next: AppPage) => {
-    setPage(next);
-    if (typeof window !== "undefined") {
-      if (window.location.hash !== `#${next}`) {
-        window.history.replaceState(null, "", `#${next}`);
-      }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const onHashChange = () => setPage(readPageFromHash());
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
-
+  // Start with ZERO default schools — user freely chooses 1 to 5 universities.
   const [options, setOptions] = useState<CollegeOption[]>([]);
   const [aidCatalog, setAidCatalog] = useState<AidItem[]>([]);
   const [whatIf, setWhatIf] = useState<WhatIfParams>({ loseMeritAfterYear1: false });
@@ -168,11 +159,6 @@ export function App() {
   const [planTitle, setPlanTitle] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
 
-  const [swapSlotIndex, setSwapSlotIndex] = useState<number | null>(null);
-  const [swapRegionFilter, setSwapRegionFilter] = useState<"ALL" | RegionCode>("ALL");
-  const [swapVnCityFilter, setSwapVnCityFilter] = useState<(typeof VN_CITIES)[number]>("ALL");
-  const [swapQuery, setSwapQuery] = useState("");
-
   const [loadingInit, setLoadingInit] = useState(true);
   const [simulating, setSimulating] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
@@ -187,11 +173,27 @@ export function App() {
 
   const money = useCallback((v: number) => formatMoney(v, currency), [currency]);
 
-  const filteredPresets = useMemo(() => {
-    if (presetRegionFilter === "ALL") return presets;
-    if (presetRegionFilter === "VN") return presets.filter((p) => p.region === "VN");
-    return presets.filter((p) => p.region !== "VN");
-  }, [presets, presetRegionFilter]);
+  const navigateTo = useCallback((next: AppPage) => {
+    setPage(next);
+    if (typeof window !== "undefined") {
+      if (window.location.hash !== `#${next}`) {
+        window.history.replaceState(null, "", `#${next}`);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onHashChange = () => setPage(readPageFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const selectedInstitutionIds = useMemo(
+    () => new Set(options.map((o) => o.institutionId ?? o.id)),
+    [options],
+  );
 
   const filteredInlineInstitutions = useMemo(() => {
     const q = inlineQuery.trim().toLowerCase();
@@ -209,23 +211,6 @@ export function App() {
       );
     });
   }, [institutions, inlineRegion, inlineVnCity, inlineQuery, t]);
-
-  const filteredSwapInstitutions = useMemo(() => {
-    const q = swapQuery.trim().toLowerCase();
-    return institutions.filter((inst) => {
-      if (swapRegionFilter !== "ALL" && inst.region !== swapRegionFilter) return false;
-      if (swapRegionFilter === "VN" && swapVnCityFilter !== "ALL" && inst.cityOrProvince !== swapVnCityFilter) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        inst.name.toLowerCase().includes(q) ||
-        inst.cityOrProvince.toLowerCase().includes(q) ||
-        REGION_LABELS[inst.region].toLowerCase().includes(q) ||
-        t(`region.${inst.region}` as TKey).toLowerCase().includes(q)
-      );
-    });
-  }, [institutions, swapRegionFilter, swapVnCityFilter, swapQuery, t]);
 
   const colorByOptionId = useMemo(() => {
     const map: Record<string, string> = {};
@@ -256,8 +241,15 @@ export function App() {
 
   const runSimulation = useCallback(
     async (nextProfile: StudentProfile, nextOptions: CollegeOption[], nextWhatIf: WhatIfParams) => {
-      if (nextOptions.length === 0) return;
       const seq = ++simSeqRef.current;
+      if (nextOptions.length === 0) {
+        setSummary(null);
+        setMarkdownExport("");
+        setCsvExport("");
+        setSimError(null);
+        setSimulating(false);
+        return;
+      }
       setSimulating(true);
       try {
         const res = await fetch("/api/simulate", {
@@ -337,29 +329,6 @@ export function App() {
     }
   }, []);
 
-  const applyPreset = useCallback((preset: StudentPreset) => {
-    simSeqRef.current += 1;
-    optSeqRef.current += 1;
-    setActivePresetId(preset.id);
-    setProfile(structuredClone(preset.profile));
-    setOptions(structuredClone(preset.options));
-    setAidCatalog(structuredClone(preset.aidCatalog));
-    setWhatIf({ loseMeritAfterYear1: false });
-    setSummary(null);
-    setOptimization(null);
-    setMarkdownExport("");
-    setCsvExport("");
-    setTargetOptionId("");
-    setFocusedScholOptionId(null);
-    setSwapSlotIndex(null);
-    setMaxWeeklyHours(preset.region === "VN" ? 14 : DEFAULT_MAX_WEEKLY_HOURS);
-    setSimulating(false);
-    setOptimizing(false);
-    setSimError(null);
-    setOptError(null);
-    setActionError(null);
-  }, []);
-
   useEffect(() => {
     let active = true;
     async function boot() {
@@ -370,10 +339,9 @@ export function App() {
           fetch("/api/scholarships"),
           fetch("/api/plans"),
         ]);
-        if (!presetsRes.ok) {
-          throw new Error("Could not load verified student presets from the API.");
-        }
-        const presetsData = (await presetsRes.json()) as { presets: StudentPreset[] };
+        const presetsData = presetsRes.ok
+          ? ((await presetsRes.json()) as { presets: StudentPreset[] })
+          : { presets: [] };
         const instData = instRes.ok
           ? ((await instRes.json()) as { institutions: InstitutionBenchmark[] })
           : { institutions: [] };
@@ -388,13 +356,12 @@ export function App() {
           : { plans: [] };
 
         if (!active) return;
-        setPresets(presetsData.presets);
         setInstitutions(instData.institutions);
         setScholarships(scholData.scholarships);
         setHuntingPlaybook(scholData.huntingPlaybook);
         setSavedPlans(plansData.plans);
         if (presetsData.presets.length > 0) {
-          applyPreset(presetsData.presets[0]);
+          setAidCatalog(structuredClone(presetsData.presets[0].aidCatalog));
         }
       } catch (err) {
         if (!active) return;
@@ -407,13 +374,21 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [applyPreset]);
+  }, []);
 
   useEffect(() => {
-    if (!profile || options.length === 0) return;
+    if (options.length === 0) {
+      simSeqRef.current += 1;
+      setSummary(null);
+      setMarkdownExport("");
+      setCsvExport("");
+      setSimError(null);
+      setSimulating(false);
+      return;
+    }
     const timer = window.setTimeout(() => {
       runSimulation(profile, options, whatIf);
-    }, 110);
+    }, 100);
     return () => window.clearTimeout(timer);
   }, [profile, options, whatIf, runSimulation]);
 
@@ -434,7 +409,10 @@ export function App() {
   }, [activeTargetResult]);
 
   useEffect(() => {
-    if (!hasSummary) return;
+    if (!hasSummary) {
+      setOptimization(null);
+      return;
+    }
     const timer = window.setTimeout(() => {
       runOptimize(aidCatalog, maxWeeklyHours, activeTargetGapUsd);
     }, 90);
@@ -460,20 +438,47 @@ export function App() {
     );
   }, [whatIf]);
 
+  const tuitionStats = useMemo(() => {
+    if (!summary || summary.results.length === 0) return null;
+    const totals = summary.results.map((r) => ({
+      res: r,
+      totalTuition: r.years.reduce((sum, y) => sum + y.tuition, 0),
+    }));
+    const sorted = [...totals].sort((a, b) => a.totalTuition - b.totalTuition);
+    return {
+      lowest: sorted[0],
+      highest: sorted[sorted.length - 1],
+    };
+  }, [summary]);
+
   const lowestDebtResult = summary?.results.find((r) => r.optionId === summary.lowestDebtOptionId);
   const bestEconomicResult = summary?.results.find((r) => r.optionId === summary.bestEconomicOptionId);
   const fastestGradResult = summary?.results.find((r) => r.optionId === summary.fastestGradOptionId);
 
-  const handleSwapInstitution = (inst: InstitutionBenchmark) => {
-    if (swapSlotIndex === null) return;
-    setOptions((prev) =>
-      prev.map((opt, idx) =>
-        idx === swapSlotIndex ? institutionToSwapPatch(inst, opt.id) : opt,
-      ),
-    );
-    setSwapSlotIndex(null);
-    setSwapQuery("");
-    showNotice(t("notice.swapped", { n: swapSlotIndex + 1, name: inst.name }));
+  const handleToggleInstitution = (inst: InstitutionBenchmark) => {
+    const exists = options.some((o) => (o.institutionId ?? o.id) === inst.id);
+    if (exists) {
+      setOptions((prev) => prev.filter((o) => (o.institutionId ?? o.id) !== inst.id));
+      showNotice(t("notice.removedCompare", { school: inst.shortName }));
+      return;
+    }
+    if (options.length >= MAX_COMPARE_SCHOOLS) {
+      showNotice(t("notice.maxCompare"));
+      return;
+    }
+    setOptions((prev) => [...prev, institutionToOption(inst)]);
+    showNotice(t("notice.addedCompare", { school: inst.shortName, n: options.length + 1 }));
+  };
+
+  const handleRemoveOption = (optionId: string, name: string) => {
+    setOptions((prev) => prev.filter((o) => o.id !== optionId));
+    showNotice(t("notice.removedCompare", { school: name }));
+  };
+
+  const handleClearAllCompare = () => {
+    setOptions([]);
+    setFocusedScholOptionId(null);
+    showNotice(t("notice.clearedCompare"));
   };
 
   const handleApplyScholarship = (optionId: string, scholarship: InstitutionScholarship) => {
@@ -490,15 +495,38 @@ export function App() {
     showNotice(t("notice.cleared"));
   };
 
-  const handleSwapAndApply = (
+  const handleAddOrApplyScholarship = (
     slotIndex: number,
     institution: InstitutionBenchmark,
     scholarship: InstitutionScholarship,
   ) => {
+    const existingIdx = options.findIndex((o) => (o.institutionId ?? o.id) === institution.id);
+    if (existingIdx >= 0) {
+      setOptions((prev) =>
+        prev.map((opt, idx) =>
+          idx === existingIdx ? applyScholarshipToOption(opt, scholarship) : opt,
+        ),
+      );
+      showNotice(t("notice.applied", { name: scholarship.name }));
+      return;
+    }
+    if (options.length < MAX_COMPARE_SCHOOLS) {
+      const nextOpt = applyScholarshipToOption(institutionToOption(institution), scholarship);
+      setOptions((prev) => [...prev, nextOpt]);
+      showNotice(
+        t("notice.loadedWith", {
+          school: institution.shortName,
+          schol: scholarship.name,
+          n: options.length + 1,
+        }),
+      );
+      return;
+    }
+    const safeSlot = Math.max(0, Math.min(options.length - 1, slotIndex));
     setOptions((prev) =>
       prev.map((opt, idx) =>
-        idx === slotIndex
-          ? applyScholarshipToOption(institutionToSwapPatch(institution, opt.id), scholarship)
+        idx === safeSlot
+          ? applyScholarshipToOption(institutionToOption(institution), scholarship)
           : opt,
       ),
     );
@@ -506,10 +534,9 @@ export function App() {
       t("notice.loadedWith", {
         school: institution.shortName,
         schol: scholarship.name,
-        n: slotIndex + 1,
+        n: safeSlot + 1,
       }),
     );
-    window.scrollTo({ top: 320, behavior: "smooth" });
   };
 
   const handleJumpToScholarships = (optionId: string) => {
@@ -519,7 +546,7 @@ export function App() {
 
   const handleSavePlan = async (e: FormEvent) => {
     e.preventDefault();
-    if (!profile || options.length === 0) return;
+    if (options.length === 0) return;
     const trimmed = planTitle.trim();
     if (!trimmed) {
       setActionError(t("error.titleRequired"));
@@ -568,12 +595,8 @@ export function App() {
   const handleLoadPlan = (plan: SavedPlan) => {
     simSeqRef.current += 1;
     optSeqRef.current += 1;
-    const matchedPreset = presets.find((p) =>
-      p.options.some((po) => plan.options.some((lo) => lo.id === po.id)),
-    );
-    setActivePresetId(matchedPreset?.id ?? "");
     setProfile(structuredClone(plan.profile));
-    setOptions(structuredClone(plan.options));
+    setOptions(structuredClone(plan.options.slice(0, MAX_COMPARE_SCHOOLS)));
     setWhatIf(structuredClone(plan.whatIf ?? { loseMeritAfterYear1: false }));
     setSummary(plan.summary);
     setOptimization(null);
@@ -585,9 +608,6 @@ export function App() {
     setSimError(null);
     setOptError(null);
     setActionError(null);
-    if (matchedPreset) {
-      setAidCatalog(structuredClone(matchedPreset.aidCatalog));
-    }
     showNotice(t("notice.loaded", { title: plan.title }));
   };
 
@@ -641,6 +661,7 @@ export function App() {
                 <button
                   type="button"
                   className="btn btn-hero-primary"
+                  disabled={options.length === 0}
                   onClick={() => {
                     setActionError(null);
                     setShowSaveForm((open) => !open);
@@ -734,6 +755,9 @@ export function App() {
                 <path d="M5 12v6c0 1.2 3.1 2.5 7 2.5s7-1.3 7-2.5v-6" />
               </svg>
               <span>{t("nav.tuition")}</span>
+              {options.length > 0 && (
+                <span className="nav-count-badge">{options.length}</span>
+              )}
             </button>
             <button
               type="button"
@@ -769,18 +793,9 @@ export function App() {
               <span>{t("nav.simulator")}</span>
               {hasActiveOverrides && <span className="nav-dot" aria-hidden="true" />}
             </button>
-            {profile && (
-              <span className="hero-profile-note mono">
-                {t("hero.profileNote", {
-                  name: profile.name,
-                  major: profile.major,
-                  salary: money(profile.expectedStartingSalary),
-                })}
-              </span>
-            )}
           </nav>
 
-          {showSaveForm && (
+          {showSaveForm && options.length > 0 && (
             <form className="save-inline-bar" onSubmit={handleSavePlan}>
               <label htmlFor="save-plan-title" className="save-inline-label">
                 {t("save.label")}
@@ -807,7 +822,48 @@ export function App() {
             </form>
           )}
 
-          {summary && (
+          {summary && options.length > 0 && page !== "simulator" && tuitionStats && (
+            <div className="hero-kpi-strip" aria-label={t("kpi.aria")}>
+              <div className="hero-kpi">
+                <div className="hero-kpi-label">{t("kpi.lowestTuition")}</div>
+                <div className="hero-kpi-value mono kpi-emerald">
+                  {money(tuitionStats.lowest.totalTuition)}
+                </div>
+                <div className="hero-kpi-sub">{tuitionStats.lowest.res.optionName}</div>
+              </div>
+
+              <div className="hero-kpi">
+                <div className="hero-kpi-label">{t("kpi.highestTuition")}</div>
+                <div className="hero-kpi-value mono">
+                  {money(tuitionStats.highest.totalTuition)}
+                </div>
+                <div className="hero-kpi-sub">{tuitionStats.highest.res.optionName}</div>
+              </div>
+
+              <div className="hero-kpi">
+                <div className="hero-kpi-label">{t("kpi.fastest")}</div>
+                <div className="hero-kpi-value mono kpi-gold">
+                  {t("unit.yrs", { n: (fastestGradResult?.calendarYearsToGraduate ?? 4).toFixed(1) })}
+                </div>
+                <div className="hero-kpi-sub">
+                  {fastestGradResult?.optionName} ·{" "}
+                  {t("kpi.studyTerms", { n: fastestGradResult?.studySemestersCount ?? 8 })}
+                </div>
+              </div>
+
+              <div className="hero-kpi">
+                <div className="hero-kpi-label">{t("kpi.selectedCount")}</div>
+                <div className="hero-kpi-value mono">
+                  {options.length} / {MAX_COMPARE_SCHOOLS}
+                </div>
+                <div className="hero-kpi-sub">
+                  {t("kpi.selectedSub", { n: options.length })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {summary && options.length > 0 && page === "simulator" && (
             <div className="hero-kpi-strip" aria-label={t("kpi.aria")}>
               <div className="hero-kpi">
                 <div className="hero-kpi-label">{t("kpi.lowestDebt")}</div>
@@ -825,9 +881,7 @@ export function App() {
                 <div className="hero-kpi-value mono">
                   {money(bestEconomicResult?.trueNetEconomicCostUsd ?? 0)}
                 </div>
-                <div className="hero-kpi-sub">
-                  {bestEconomicResult?.optionName}
-                </div>
+                <div className="hero-kpi-sub">{bestEconomicResult?.optionName}</div>
               </div>
 
               <div className="hero-kpi">
@@ -837,9 +891,6 @@ export function App() {
                 </div>
                 <div className="hero-kpi-sub">
                   {t("kpi.studyTerms", { n: fastestGradResult?.studySemestersCount ?? 8 })}
-                  {fastestGradResult && fastestGradResult.coopSemestersCount > 0
-                    ? t("kpi.coopSuffix", { n: fastestGradResult.coopSemestersCount })
-                    : ""}
                 </div>
               </div>
 
@@ -848,9 +899,7 @@ export function App() {
                 <div className="hero-kpi-value mono">
                   {money(summary.maxDebtSavingsUsd)}
                 </div>
-                <div className="hero-kpi-sub">
-                  {t("kpi.maxSavingsSub")}
-                </div>
+                <div className="hero-kpi-sub">{t("kpi.maxSavingsSub")}</div>
               </div>
             </div>
           )}
@@ -881,694 +930,538 @@ export function App() {
           </div>
         )}
 
-        {page === "tuition" && (
-          <>
-            <div className="static-data-note" role="note">
-              {t("tuition.staticNote")}
-            </div>
-
-            <section className="preset-section" aria-labelledby="presets-heading">
-          <div className="preset-bar-header">
-            <h2 id="presets-heading" className="section-heading">
-              {explorerMode === "combos"
-                ? t("explorer.combosHeading", { n: presets.length })
-                : t("explorer.directoryHeading", { n: institutions.length })}
-            </h2>
-            <div className="explorer-mode-tabs" role="tablist" aria-label={t("explorer.tabsAria")}>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={explorerMode === "combos"}
-                className={`hub-tab ${explorerMode === "combos" ? "active" : ""}`}
-                onClick={() => setExplorerMode("combos")}
-              >
-                {t("explorer.tabCombos", { n: presets.length })}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={explorerMode === "directory"}
-                className={`hub-tab ${explorerMode === "directory" ? "active" : ""}`}
-                onClick={() => setExplorerMode("directory")}
-              >
-                {t("explorer.tabDirectory", { n: institutions.length })}
-              </button>
-            </div>
-          </div>
-
-          {explorerMode === "combos" ? (
-            <>
-              <div className="region-pills explorer-subfilter" role="group" aria-label={t("explorer.scopeAria")}>
-                {(["ALL", "VN", "GLOBAL"] as const).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={presetRegionFilter === r}
-                    className={`region-pill ${presetRegionFilter === r ? "active" : ""}`}
-                    onClick={() => setPresetRegionFilter(r)}
-                  >
-                    {r === "ALL"
-                      ? t("explorer.allCombos", { n: presets.length })
-                      : r === "VN"
-                        ? t("explorer.vnCombos", { n: presets.filter((p) => p.region === "VN").length })
-                        : t("explorer.globalCombos", { n: presets.filter((p) => p.region !== "VN").length })}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="region-pill region-pill-cta"
-                  onClick={() => setExplorerMode("directory")}
-                >
-                  {t("explorer.seeAll", { n: institutions.length })}
-                </button>
-              </div>
-
-              <div className="preset-grid">
-                {filteredPresets.map((preset) => {
-                  const isActive = preset.id === activePresetId;
-                  const copy = PRESET_COPY_I18N[locale][preset.id];
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      className={`preset-card ${isActive ? "active" : ""}`}
-                      onClick={() => applyPreset(preset)}
-                    >
-                      <div className="preset-card-top">
-                        <span className="preset-card-title">{copy?.label ?? preset.label}</span>
-                        <span className={`preset-region-tag region-${preset.region === "VN" ? "vn" : "us"}`}>
-                          {preset.region}
-                        </span>
-                      </div>
-                      <span className="preset-card-desc">{copy?.tagline ?? preset.tagline}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <div className="panel directory-inline-panel">
-              <div className="modal-search-row">
-                <input
-                  type="search"
-                  className="modal-search-input"
-                  placeholder={t("explorer.searchPlaceholder")}
-                  value={inlineQuery}
-                  onChange={(e) => setInlineQuery(e.target.value)}
-                />
-              </div>
-
-              <div className="region-pills modal-pills">
-                {ALL_REGIONS.map((r) => {
-                  const count =
-                    r === "ALL"
-                      ? institutions.length
-                      : institutions.filter((i) => i.region === r).length;
-                  return (
-                    <button
-                      key={r}
-                      type="button"
-                      aria-pressed={inlineRegion === r}
-                      className={`region-pill ${inlineRegion === r ? "active" : ""}`}
-                      onClick={() => {
-                        setInlineRegion(r);
-                        setInlineVnCity("ALL");
-                      }}
-                    >
-                      {r === "ALL"
-                        ? t("explorer.allCount", { n: count })
-                        : `${t(`region.${r}` as TKey)} (${count})`}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {inlineRegion === "VN" && (
-                <div className="region-pills modal-sub-pills" aria-label={t("explorer.vnCitiesAria")}>
-                  {VN_CITIES.map((city) => {
-                    const count =
-                      city === "ALL"
-                        ? institutions.filter((i) => i.region === "VN").length
-                        : institutions.filter((i) => i.region === "VN" && i.cityOrProvince === city).length;
-                    return (
-                      <button
-                        key={city}
-                        type="button"
-                        aria-pressed={inlineVnCity === city}
-                        className={`region-pill ${inlineVnCity === city ? "active" : ""}`}
-                        onClick={() => setInlineVnCity(city)}
-                      >
-                        {city === "ALL" ? t("explorer.allVn", { n: count }) : `${city} (${count})`}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="catalog-grid">
-                {filteredInlineInstitutions.map((inst) => {
-                  const scholCount = getScholarshipsForInstitution(inst.id, inst.region).length;
-                  return (
-                    <div key={inst.id} className="catalog-item catalog-item-static">
-                      <div className="catalog-item-top">
-                        <span className="catalog-name">{inst.name}</span>
-                        <span className={`preset-region-tag region-${inst.region === "VN" ? "vn" : "us"}`}>
-                          {inst.cityOrProvince}
-                        </span>
-                      </div>
-                      <div className="catalog-numbers mono">
-                        {t("catalog.tuitionLiving", {
-                          tuition: money(inst.annualTuitionYears1To2),
-                          living: money(inst.annualLivingCost),
-                        })}
-                      </div>
-                      <div className="catalog-meta-row">
-                        <span>{inst.totalDegreeCredits === 90 ? t("catalog.deg3") : t("catalog.deg4")}</span>
-                        <span>🎓 {t("catalog.scholCount", { n: scholCount })}</span>
-                      </div>
-                      <div className="inline-slot-actions">
-                        {options.map((opt, idx) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            className="btn-swap-slot"
-                            onClick={() => {
-                              setOptions((prev) =>
-                                prev.map((o, oIdx) =>
-                                  oIdx === idx ? institutionToSwapPatch(inst, o.id) : o,
-                                ),
-                              );
-                              showNotice(t("notice.sentToCard", { school: inst.shortName, n: idx + 1 }));
-                            }}
-                          >
-                            {t("catalog.toCard", { n: idx + 1 })}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-                {filteredInlineInstitutions.length === 0 && (
-                  <p className="empty-state">{t("catalog.empty")}</p>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-          </>
-        )}
-
         {loadingInit ? (
-          <div className="panel loading-panel">
-            {t("loading.init")}
-          </div>
+          <div className="panel loading-panel">{t("loading.init")}</div>
         ) : (
-          summary &&
-          profile && (
-            <>
-              {page === "tuition" && (
-                <>
-                  <DegreeTimelineRibbon
-                    results={summary.results}
-                    expectedStartingSalary={profile.expectedStartingSalary}
-                    currency={currency}
-                  />
-
-                  <section className="scenarios-section" aria-labelledby="scenarios-heading">
-                <div className="preset-bar-header">
-                  <div>
-                    <h2 id="scenarios-heading" className="section-heading">
-                      {t("scenarios.heading")}
-                    </h2>
-                    <p className="panel-subtitle">
-                      {t("scenarios.subtitle", { n: institutions.length })}
-                    </p>
-                  </div>
-                  {simulating && (
-                    <span className="sync-indicator mono" role="status">
-                      {t("scenarios.recalc")}
-                    </span>
-                  )}
+          <>
+            {page === "tuition" && (
+              <>
+                <div className="static-data-note" role="note">
+                  {t("tuition.staticNote")}
                 </div>
 
-                <div className="scenario-grid">
-                  {options.map((opt, idx) => {
-                    const res = summary.results.find((r) => r.optionId === opt.id);
-                    if (!res) return null;
-                    const isLowest = res.optionId === summary.lowestDebtOptionId;
-                    const isBestEcon = res.optionId === summary.bestEconomicOptionId;
-                    const isFastest = res.optionId === summary.fastestGradOptionId;
-                    const totalTuition = res.years.reduce((sum, y) => sum + y.tuition, 0);
-                    const totalLiving = res.years.reduce((sum, y) => sum + y.livingCost, 0);
-                    const year1Tuition = res.years[0]?.tuition ?? opt.annualTuitionYears1To2;
-                    const avgAnnualTuition =
-                      res.calendarYearsToGraduate > 0
-                        ? totalTuition / res.calendarYearsToGraduate
-                        : year1Tuition;
-                    const netTuitionAfterAid = Math.max(0, totalTuition - res.totalAid);
-                    const tuitionAlerts = res.alerts.filter(
-                      (a) => a.code !== "ANNUAL_LOAN_SPIKE" && a.code !== "HIGH_DEBT_TO_INCOME",
-                    );
-
-                    return (
-                      <article
-                        key={opt.id}
-                        className={`scenario-card ${isBestEcon ? "is-winner" : ""}`}
+                <section className="preset-section" aria-labelledby="picker-heading">
+                  <div className="preset-bar-header">
+                    <div>
+                      <h2 id="picker-heading" className="section-heading">
+                        {t("picker.heading", { n: options.length })}
+                      </h2>
+                      <p className="panel-subtitle">
+                        {t("picker.subtitle", { total: institutions.length })}
+                      </p>
+                    </div>
+                    {options.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={handleClearAllCompare}
                       >
-                        <div className="scenario-head">
-                          <div className="scenario-title-row">
-                            <span
-                              className="series-dot"
-                              style={{ backgroundColor: colorByOptionId[opt.id] }}
-                            />
-                            <h3 className="scenario-name">{opt.name}</h3>
-                          </div>
+                        {t("picker.clearAll")}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="panel directory-inline-panel">
+                    <div className="modal-search-row">
+                      <input
+                        type="search"
+                        className="modal-search-input"
+                        placeholder={t("explorer.searchPlaceholder")}
+                        value={inlineQuery}
+                        onChange={(e) => setInlineQuery(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="region-pills modal-pills">
+                      {ALL_REGIONS.map((r) => {
+                        const count =
+                          r === "ALL"
+                            ? institutions.length
+                            : institutions.filter((i) => i.region === r).length;
+                        return (
                           <button
+                            key={r}
                             type="button"
-                            className="btn-swap"
+                            aria-pressed={inlineRegion === r}
+                            className={`region-pill ${inlineRegion === r ? "active" : ""}`}
                             onClick={() => {
-                              setSwapSlotIndex(idx);
-                              setSwapRegionFilter("ALL");
-                              setSwapVnCityFilter("ALL");
-                              setSwapQuery("");
+                              setInlineRegion(r);
+                              setInlineVnCity("ALL");
                             }}
                           >
-                            {t("scenario.swap")}
+                            {r === "ALL"
+                              ? t("explorer.allCount", { n: count })
+                              : `${t(`region.${r}` as TKey)} (${count})`}
                           </button>
-                        </div>
-
-                        <div className="citation-strip">
-                          {res.cityOrProvince && (
-                            <span className="citation-chip">{res.cityOrProvince}</span>
-                          )}
-                          {res.billingModel && (
-                            <span className="citation-chip chip-billing">
-                              {t(`billing.${res.billingModel}` as TKey)}
-                            </span>
-                          )}
-                          {res.officialSourceUrl && (
-                            <a
-                              href={res.officialSourceUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="citation-link"
-                            >
-                              {res.sourceLabel ?? t("scenario.officialSource")} ↗
-                            </a>
-                          )}
-                        </div>
-
-                        {res.localCurrencyNote && (
-                          <div className="local-currency-note mono">{res.localCurrencyNote}</div>
-                        )}
-
-                        {res.escalationNote && (
-                          <div className="escalation-note">
-                            <span>{res.escalationNote}</span>
-                            {res.years.length > 1 && (
-                              <span className="escalation-steps mono">
-                                {t("scenario.feeSchedule")}{" "}
-                                {res.years
-                                  .slice(0, 4)
-                                  .map((y) => `Y${y.year}: ${money(y.tuition)}`)
-                                  .join(" → ")}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        {res.activeScholarshipName && (
-                          <div className="active-schol-pill">
-                            <span>🎓 {res.activeScholarshipName}</span>
-                            <button
-                              type="button"
-                              aria-label={t("scenario.removeSchol", {
-                                schol: res.activeScholarshipName,
-                                school: res.optionName,
-                              })}
-                              onClick={() => handleClearScholarship(opt.id)}
-                            >
-                              ×
-                            </button>
-                          </div>
-                        )}
-
-                        {res.bondWarning && (
-                          <div className="schol-bond">⚠ {res.bondWarning}</div>
-                        )}
-
-                        <div className="badge-row">
-                          {isBestEcon && (
-                            <span className="status-badge badge-emerald">{t("badge.bestCost")}</span>
-                          )}
-                          {isLowest && !isBestEcon && (
-                            <span className="status-badge badge-cobalt">{t("badge.lowestDebt")}</span>
-                          )}
-                          {isFastest && res.calendarYearsToGraduate < 4 && (
-                            <span className="status-badge badge-gold">
-                              {t("badge.fast", { n: res.calendarYearsToGraduate.toFixed(1) })}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="debt-hero-box">
-                          <div>
-                            <div className="debt-hero-label">{t("scenario.totalTuition")}</div>
-                            <div className="debt-hero-value mono">
-                              {money(totalTuition)}
-                            </div>
-                          </div>
-                          <div className="debt-hero-right">
-                            <div className="debt-hero-label">{t("scenario.totalStudyCost")}</div>
-                            <div className="debt-hero-econ mono">
-                              {money(res.totalGrossCost)}
-                            </div>
-                          </div>
-                        </div>
-
-                        <dl className="metric-grid">
-                          <div>
-                            <dt>{t("metric.year1Tuition")}</dt>
-                            <dd className="mono">{money(year1Tuition)}</dd>
-                          </div>
-                          <div>
-                            <dt>{t("metric.avgAnnualTuition")}</dt>
-                            <dd className="mono">{t("unit.perYear", { v: money(avgAnnualTuition) })}</dd>
-                          </div>
-                          <div>
-                            <dt>{t("metric.totalLiving")}</dt>
-                            <dd className="mono">{money(totalLiving)}</dd>
-                          </div>
-                          <div>
-                            <dt>{t("metric.duration")}</dt>
-                            <dd className="mono">
-                              {t("unit.yrs", { n: res.calendarYearsToGraduate.toFixed(1) })} ·{" "}
-                              {t("kpi.studyTerms", { n: res.studySemestersCount })}
-                            </dd>
-                          </div>
-                          {res.totalAid > 0 && (
-                            <>
-                              <div>
-                                <dt>{t("metric.aid")}</dt>
-                                <dd className="mono text-emerald">-{money(res.totalAid)}</dd>
-                              </div>
-                              <div>
-                                <dt>{t("metric.afterScholarship")}</dt>
-                                <dd className="mono text-emerald">{money(netTuitionAfterAid)}</dd>
-                              </div>
-                            </>
-                          )}
-                        </dl>
-
-                        {tuitionAlerts.length > 0 && (
-                          <div className="alert-stack">
-                            {tuitionAlerts.map((alert, aIdx) => (
-                              <div
-                                key={`${alert.code}-${alert.year ?? aIdx}`}
-                                className={`alert-item alert-${alert.severity}`}
-                              >
-                                <span className="alert-title">
-                                  {t(`alert.${alert.code}` as TKey)}
-                                  {alert.year ? t("alert.yearSuffix", { n: alert.year }) : ""}
-                                </span>
-                                <span className="alert-text">{alert.message}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="scenario-footer">
-                          <button
-                            type="button"
-                            className="btn-link"
-                            onClick={() => handleJumpToScholarships(opt.id)}
-                          >
-                            {t("scenario.scholarships")} →
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-
-              <ComparisonChart results={summary.results} currency={currency} />
-
-              <PlaybookPanel actions={summary.playbook} currency={currency} />
-                </>
-              )}
-
-              {page === "scholarships" && (
-                <>
-                  <ProfileEditorBar
-                    profile={profile}
-                    hunter={hunter}
-                    currency={currency}
-                    open={profileEditorOpen}
-                    onToggleOpen={() => setProfileEditorOpen((o) => !o)}
-                    onProfileChange={setProfile}
-                    onHunterChange={setHunter}
-                  />
-
-                  <ScholarshipHubPanel
-                    options={options}
-                    institutions={institutions}
-                    scholarships={scholarships}
-                    huntingPlaybook={huntingPlaybook}
-                    hunter={hunter}
-                    currency={currency}
-                    focusedOptionId={focusedScholOptionId}
-                    onApplyScholarship={handleApplyScholarship}
-                    onClearScholarship={handleClearScholarship}
-                    onSwapAndApply={handleSwapAndApply}
-                    onGoToTuition={() => navigateTo("tuition")}
-                  />
-                </>
-              )}
-
-              {page === "simulator" && (
-                <>
-                  <ProfileEditorBar
-                    profile={profile}
-                    hunter={hunter}
-                    currency={currency}
-                    open={profileEditorOpen}
-                    onToggleOpen={() => setProfileEditorOpen((o) => !o)}
-                    onProfileChange={setProfile}
-                    onHunterChange={setHunter}
-                  />
-
-                  <div className="analysis-split">
-                    <WhatIfPanel
-                      profile={profile}
-                      whatIf={whatIf}
-                      baselineInflationPercent={baselineInflationPercent}
-                      hasActiveOverrides={hasActiveOverrides}
-                      onChange={setWhatIf}
-                      onReset={() => setWhatIf({ loseMeritAfterYear1: false })}
-                    />
-                    <ComparisonChart results={summary.results} currency={currency} />
-                  </div>
-
-                  <KnapsackPanel
-                    items={aidCatalog}
-                    results={summary.results}
-                    targetOptionId={activeTargetResult?.optionId ?? ""}
-                    targetGapUsd={activeTargetGapUsd}
-                    maxWeeklyHours={maxWeeklyHours}
-                    optimization={optimization}
-                    loading={optimizing}
-                    currency={currency}
-                    errorMsg={optError}
-                    onDismissError={() => setOptError(null)}
-                    onTargetOptionChange={setTargetOptionId}
-                    onMaxHoursChange={setMaxWeeklyHours}
-                  />
-
-                  <section className="panel saved-panel" aria-labelledby="saved-heading">
-                <div className="panel-head-row">
-                  <div>
-                    <h2 id="saved-heading" className="panel-title">
-                      {t("saved.heading")}
-                    </h2>
-                    <p className="panel-subtitle">
-                      {t("saved.subtitleBefore")} <code>data/plans.json</code> {t("saved.subtitleAfter")}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={refreshSavedPlans}
-                  >
-                    {t("saved.refresh")}
-                  </button>
-                </div>
-
-                {savedPlans.length === 0 ? (
-                  <p className="empty-state">
-                    {t("saved.empty")}
-                  </p>
-                ) : (
-                  <ul className="saved-list">
-                    {savedPlans.map((plan) => {
-                      const winner = plan.summary.results.find(
-                        (r) => r.optionId === plan.summary.lowestDebtOptionId,
-                      );
-                      return (
-                        <li key={plan.id} className="saved-row">
-                          <div className="saved-info">
-                            <span className="saved-title">{plan.title}</span>
-                            <span className="saved-meta mono">
-                              {t("saved.meta", {
-                                major: plan.profile.major,
-                                school: winner?.optionName ?? "—",
-                                debt: money(winner?.totalDebtAtGraduation ?? 0),
-                              })}
-                              {plan.whatIf?.loseMeritAfterYear1 ? t("saved.meritLoss") : ""}
-                            </span>
-                          </div>
-                          <div className="saved-actions">
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              aria-label={t("saved.loadAria", { title: plan.title })}
-                              onClick={() => handleLoadPlan(plan)}
-                            >
-                              {t("saved.load")}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-danger-outline btn-sm"
-                              aria-label={t("saved.deleteAria", { title: plan.title })}
-                              onClick={() => handleDeletePlan(plan)}
-                            >
-                              {t("saved.delete")}
-                            </button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-                </>
-              )}
-            </>
-          )
-        )}
-      </main>
-
-      {swapSlotIndex !== null && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="swap-modal-title"
-          onClick={() => setSwapSlotIndex(null)}
-        >
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <div>
-                <h2 id="swap-modal-title" className="panel-title">
-                  {t("swap.title", { n: swapSlotIndex + 1 })}
-                </h2>
-                <p className="panel-subtitle">
-                  {t("swap.subtitle", { n: institutions.length })}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="banner-close"
-                aria-label={t("swap.close")}
-                onClick={() => setSwapSlotIndex(null)}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="modal-search-row">
-              <input
-                type="search"
-                className="modal-search-input"
-                placeholder={t("swap.searchPlaceholder")}
-                value={swapQuery}
-                onChange={(e) => setSwapQuery(e.target.value)}
-              />
-            </div>
-
-            <div className="region-pills modal-pills">
-              {ALL_REGIONS.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={swapRegionFilter === r}
-                  className={`region-pill ${swapRegionFilter === r ? "active" : ""}`}
-                  onClick={() => {
-                    setSwapRegionFilter(r);
-                    setSwapVnCityFilter("ALL");
-                  }}
-                >
-                  {r === "ALL"
-                    ? t("explorer.allCount", { n: institutions.length })
-                    : t(`region.${r}` as TKey)}
-                </button>
-              ))}
-            </div>
-
-            {swapRegionFilter === "VN" && (
-              <div className="region-pills modal-sub-pills" aria-label={t("explorer.vnCitiesAria")}>
-                {VN_CITIES.map((city) => (
-                  <button
-                    key={city}
-                    type="button"
-                    aria-pressed={swapVnCityFilter === city}
-                    className={`region-pill ${swapVnCityFilter === city ? "active" : ""}`}
-                    onClick={() => setSwapVnCityFilter(city)}
-                  >
-                    {city === "ALL" ? t("swap.allCities") : city}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="catalog-grid">
-              {filteredSwapInstitutions.map((inst) => {
-                const scholCount = getScholarshipsForInstitution(inst.id, inst.region).length;
-                return (
-                  <button
-                    key={inst.id}
-                    type="button"
-                    className="catalog-item"
-                    onClick={() => handleSwapInstitution(inst)}
-                  >
-                    <div className="catalog-item-top">
-                      <span className="catalog-name">{inst.name}</span>
-                      <span className={`preset-region-tag region-${inst.region === "VN" ? "vn" : "us"}`}>
-                        {inst.cityOrProvince}
-                      </span>
-                    </div>
-                    <div className="catalog-numbers mono">
-                      {t("catalog.tuitionLiving", {
-                        tuition: money(inst.annualTuitionYears1To2),
-                        living: money(inst.annualLivingCost),
+                        );
                       })}
                     </div>
-                    <div className="catalog-meta-row">
-                      <span>{inst.totalDegreeCredits === 90 ? t("catalog.deg3") : t("catalog.deg4")}</span>
-                      <span>🎓 {t("catalog.scholCount", { n: scholCount })}</span>
+
+                    {inlineRegion === "VN" && (
+                      <div className="region-pills modal-sub-pills" aria-label={t("explorer.vnCitiesAria")}>
+                        {VN_CITIES.map((city) => {
+                          const count =
+                            city === "ALL"
+                              ? institutions.filter((i) => i.region === "VN").length
+                              : institutions.filter((i) => i.region === "VN" && i.cityOrProvince === city).length;
+                          return (
+                            <button
+                              key={city}
+                              type="button"
+                              aria-pressed={inlineVnCity === city}
+                              className={`region-pill ${inlineVnCity === city ? "active" : ""}`}
+                              onClick={() => setInlineVnCity(city)}
+                            >
+                              {city === "ALL" ? t("explorer.allVn", { n: count }) : `${city} (${count})`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="catalog-grid">
+                      {filteredInlineInstitutions.map((inst) => {
+                        const scholCount = getScholarshipsForInstitution(inst.id, inst.region).length;
+                        const isSelected = selectedInstitutionIds.has(inst.id);
+                        const atMax = !isSelected && options.length >= MAX_COMPARE_SCHOOLS;
+                        return (
+                          <div
+                            key={inst.id}
+                            className={`catalog-item catalog-item-static ${isSelected ? "is-selected" : ""}`}
+                          >
+                            <div className="catalog-item-top">
+                              <span className="catalog-name">{inst.name}</span>
+                              <span className={`preset-region-tag region-${inst.region === "VN" ? "vn" : "us"}`}>
+                                {inst.cityOrProvince}
+                              </span>
+                            </div>
+                            <div className="catalog-numbers mono">
+                              {t("catalog.tuitionOnly", {
+                                tuition: money(inst.annualTuitionYears1To2),
+                              })}
+                            </div>
+                            <div className="catalog-meta-row">
+                              <span>
+                                {inst.totalDegreeCredits <= 96 ? t("catalog.deg3") : t("catalog.deg4")}
+                                {inst.billingModel ? ` · ${t(`billing.${inst.billingModel}` as TKey)}` : ""}
+                              </span>
+                              <a
+                                href={inst.officialSourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="citation-link"
+                              >
+                                {inst.sourceLabel} ↗
+                              </a>
+                            </div>
+                            <div className="picker-card-actions">
+                              <button
+                                type="button"
+                                className={`btn btn-sm ${isSelected ? "btn-secondary" : "btn-apply-schol"}`}
+                                disabled={atMax}
+                                aria-pressed={isSelected}
+                                onClick={() => handleToggleInstitution(inst)}
+                              >
+                                {isSelected
+                                  ? t("picker.added")
+                                  : atMax
+                                    ? t("picker.maxReached")
+                                    : t("picker.add")}
+                              </button>
+                              <span className="picker-schol-hint">
+                                {t("catalog.scholCount", { n: scholCount })}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {filteredInlineInstitutions.length === 0 && (
+                        <p className="empty-state">{t("catalog.empty")}</p>
+                      )}
                     </div>
-                    <div className="catalog-citation">{inst.citationNote}</div>
-                  </button>
-                );
-              })}
-              {filteredSwapInstitutions.length === 0 && (
-                <p className="empty-state">{t("catalog.empty")}</p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+                  </div>
+                </section>
+
+                <section className="scenarios-section" aria-labelledby="scenarios-heading">
+                  <div className="preset-bar-header">
+                    <div>
+                      <h2 id="scenarios-heading" className="section-heading">
+                        {t("scenarios.heading")} ({options.length}/{MAX_COMPARE_SCHOOLS})
+                      </h2>
+                      <p className="panel-subtitle">
+                        {t("scenarios.subtitle", { n: institutions.length })}
+                      </p>
+                    </div>
+                    {simulating && (
+                      <span className="sync-indicator mono" role="status">
+                        {t("scenarios.recalc")}
+                      </span>
+                    )}
+                  </div>
+
+                  {options.length === 0 ? (
+                    <div className="panel empty-compare-box">
+                      <h3>{t("picker.emptyTitle")}</h3>
+                      <p>{t("picker.emptyDesc")}</p>
+                    </div>
+                  ) : (
+                    summary && (
+                      <div className={`scenario-grid count-${Math.min(options.length, 5)}`}>
+                        {options.map((opt) => {
+                          const res = summary.results.find((r) => r.optionId === opt.id);
+                          if (!res) return null;
+                          const totalTuition = res.years.reduce((sum, y) => sum + y.tuition, 0);
+                          const year1Tuition = res.years[0]?.tuition ?? opt.annualTuitionYears1To2;
+                          const avgAnnualTuition =
+                            res.calendarYearsToGraduate > 0
+                              ? totalTuition / res.calendarYearsToGraduate
+                              : year1Tuition;
+                          const netTuitionAfterAid = Math.max(0, totalTuition - res.totalAid);
+                          const isLowestTuition =
+                            tuitionStats?.lowest.res.optionId === res.optionId && options.length > 1;
+                          const isFastest =
+                            res.optionId === summary.fastestGradOptionId &&
+                            res.calendarYearsToGraduate < 4;
+                          const tuitionAlerts = res.alerts.filter(
+                            (a) =>
+                              a.code !== "ANNUAL_LOAN_SPIKE" && a.code !== "HIGH_DEBT_TO_INCOME",
+                          );
+
+                          return (
+                            <article
+                              key={opt.id}
+                              className={`scenario-card ${isLowestTuition ? "is-winner" : ""}`}
+                            >
+                              <div className="scenario-head">
+                                <div className="scenario-title-row">
+                                  <span
+                                    className="series-dot"
+                                    style={{ backgroundColor: colorByOptionId[opt.id] }}
+                                  />
+                                  <h3 className="scenario-name">{opt.name}</h3>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="btn-swap"
+                                  onClick={() => handleRemoveOption(opt.id, opt.name)}
+                                >
+                                  × {t("picker.remove")}
+                                </button>
+                              </div>
+
+                              <div className="citation-strip">
+                                {res.cityOrProvince && (
+                                  <span className="citation-chip">{res.cityOrProvince}</span>
+                                )}
+                                {res.billingModel && (
+                                  <span className="citation-chip chip-billing">
+                                    {t(`billing.${res.billingModel}` as TKey)}
+                                  </span>
+                                )}
+                                {res.officialSourceUrl && (
+                                  <a
+                                    href={res.officialSourceUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="citation-link"
+                                  >
+                                    {res.sourceLabel ?? t("scenario.officialSource")} ↗
+                                  </a>
+                                )}
+                              </div>
+
+                              {res.localCurrencyNote && (
+                                <div className="local-currency-note mono">{res.localCurrencyNote}</div>
+                              )}
+
+                              {res.escalationNote && (
+                                <div className="escalation-note">
+                                  <span>{res.escalationNote}</span>
+                                  {res.years.length > 1 && (
+                                    <span className="escalation-steps mono">
+                                      {t("scenario.feeSchedule")}{" "}
+                                      {res.years
+                                        .slice(0, 4)
+                                        .map((y) => `Y${y.year}: ${money(y.tuition)}`)
+                                        .join(" → ")}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              {res.activeScholarshipName && (
+                                <div className="active-schol-pill">
+                                  <span>🎓 {res.activeScholarshipName}</span>
+                                  <button
+                                    type="button"
+                                    aria-label={t("scenario.removeSchol", {
+                                      schol: res.activeScholarshipName,
+                                      school: res.optionName,
+                                    })}
+                                    onClick={() => handleClearScholarship(opt.id)}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              )}
+
+                              {res.bondWarning && (
+                                <div className="schol-bond">⚠ {res.bondWarning}</div>
+                              )}
+
+                              {(isLowestTuition || isFastest) && (
+                                <div className="badge-row">
+                                  {isLowestTuition && (
+                                    <span className="status-badge badge-emerald">
+                                      {t("kpi.lowestTuition")}
+                                    </span>
+                                  )}
+                                  {isFastest && (
+                                    <span className="status-badge badge-gold">
+                                      {t("badge.fast", { n: res.calendarYearsToGraduate.toFixed(1) })}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="debt-hero-box">
+                                <div>
+                                  <div className="debt-hero-label">{t("scenario.totalTuition")}</div>
+                                  <div className="debt-hero-value mono">{money(totalTuition)}</div>
+                                </div>
+                                <div className="debt-hero-right">
+                                  <div className="debt-hero-label">{t("metric.year1Tuition")}</div>
+                                  <div className="debt-hero-econ mono">{money(year1Tuition)}</div>
+                                </div>
+                              </div>
+
+                              <dl className="metric-grid">
+                                <div>
+                                  <dt>{t("metric.avgAnnualTuition")}</dt>
+                                  <dd className="mono">
+                                    {t("unit.perYear", { v: money(avgAnnualTuition) })}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt>{t("metric.duration")}</dt>
+                                  <dd className="mono">
+                                    {t("unit.yrs", { n: res.calendarYearsToGraduate.toFixed(1) })} ·{" "}
+                                    {t("kpi.studyTerms", { n: res.studySemestersCount })}
+                                  </dd>
+                                </div>
+                                {res.totalAid > 0 && (
+                                  <>
+                                    <div>
+                                      <dt>{t("metric.aid")}</dt>
+                                      <dd className="mono text-emerald">-{money(res.totalAid)}</dd>
+                                    </div>
+                                    <div>
+                                      <dt>{t("metric.afterScholarship")}</dt>
+                                      <dd className="mono text-emerald">
+                                        {money(netTuitionAfterAid)}
+                                      </dd>
+                                    </div>
+                                  </>
+                                )}
+                              </dl>
+
+                              {tuitionAlerts.length > 0 && (
+                                <div className="alert-stack">
+                                  {tuitionAlerts.map((alert, aIdx) => (
+                                    <div
+                                      key={`${alert.code}-${alert.year ?? aIdx}`}
+                                      className={`alert-item alert-${alert.severity}`}
+                                    >
+                                      <span className="alert-title">
+                                        {t(`alert.${alert.code}` as TKey)}
+                                        {alert.year ? t("alert.yearSuffix", { n: alert.year }) : ""}
+                                      </span>
+                                      <span className="alert-text">{alert.message}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              <div className="scenario-footer">
+                                <button
+                                  type="button"
+                                  className="btn-link"
+                                  onClick={() => handleJumpToScholarships(opt.id)}
+                                >
+                                  {t("scenario.scholarships")} →
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )
+                  )}
+                </section>
+              </>
+            )}
+
+            {page === "scholarships" && (
+              <>
+                <ProfileEditorBar
+                  profile={profile}
+                  hunter={hunter}
+                  currency={currency}
+                  open={profileEditorOpen}
+                  onToggleOpen={() => setProfileEditorOpen((o) => !o)}
+                  onProfileChange={setProfile}
+                  onHunterChange={setHunter}
+                />
+
+                <ScholarshipHubPanel
+                  options={options}
+                  institutions={institutions}
+                  scholarships={scholarships}
+                  huntingPlaybook={huntingPlaybook}
+                  hunter={hunter}
+                  currency={currency}
+                  focusedOptionId={focusedScholOptionId}
+                  onApplyScholarship={handleApplyScholarship}
+                  onClearScholarship={handleClearScholarship}
+                  onSwapAndApply={handleAddOrApplyScholarship}
+                  onGoToTuition={() => navigateTo("tuition")}
+                />
+              </>
+            )}
+
+            {page === "simulator" && (
+              <>
+                <ProfileEditorBar
+                  profile={profile}
+                  hunter={hunter}
+                  currency={currency}
+                  open={profileEditorOpen}
+                  onToggleOpen={() => setProfileEditorOpen((o) => !o)}
+                  onProfileChange={setProfile}
+                  onHunterChange={setHunter}
+                />
+
+                {options.length === 0 || !summary ? (
+                  <div className="panel empty-compare-box">
+                    <h3>{t("picker.emptyTitle")}</h3>
+                    <p>{t("picker.simEmpty")}</p>
+                    <button
+                      type="button"
+                      className="btn btn-apply-schol"
+                      onClick={() => navigateTo("tuition")}
+                    >
+                      {t("picker.goTuition")}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <DegreeTimelineRibbon
+                      results={summary.results}
+                      expectedStartingSalary={profile.expectedStartingSalary}
+                      currency={currency}
+                    />
+
+                    <div className="analysis-split">
+                      <WhatIfPanel
+                        profile={profile}
+                        whatIf={whatIf}
+                        baselineInflationPercent={baselineInflationPercent}
+                        hasActiveOverrides={hasActiveOverrides}
+                        onChange={setWhatIf}
+                        onReset={() => setWhatIf({ loseMeritAfterYear1: false })}
+                      />
+                      <ComparisonChart results={summary.results} currency={currency} />
+                    </div>
+
+                    <PlaybookPanel actions={summary.playbook} currency={currency} />
+
+                    <KnapsackPanel
+                      items={aidCatalog}
+                      results={summary.results}
+                      targetOptionId={activeTargetResult?.optionId ?? ""}
+                      targetGapUsd={activeTargetGapUsd}
+                      maxWeeklyHours={maxWeeklyHours}
+                      optimization={optimization}
+                      loading={optimizing}
+                      currency={currency}
+                      errorMsg={optError}
+                      onDismissError={() => setOptError(null)}
+                      onTargetOptionChange={setTargetOptionId}
+                      onMaxHoursChange={setMaxWeeklyHours}
+                    />
+                  </>
+                )}
+
+                <section className="panel saved-panel" aria-labelledby="saved-heading">
+                  <div className="panel-head-row">
+                    <div>
+                      <h2 id="saved-heading" className="panel-title">
+                        {t("saved.heading")}
+                      </h2>
+                      <p className="panel-subtitle">
+                        {t("saved.subtitleBefore")} <code>data/plans.json</code>{" "}
+                        {t("saved.subtitleAfter")}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={refreshSavedPlans}
+                    >
+                      {t("saved.refresh")}
+                    </button>
+                  </div>
+
+                  {savedPlans.length === 0 ? (
+                    <p className="empty-state">{t("saved.empty")}</p>
+                  ) : (
+                    <ul className="saved-list">
+                      {savedPlans.map((plan) => {
+                        const winner = plan.summary.results.find(
+                          (r) => r.optionId === plan.summary.lowestDebtOptionId,
+                        );
+                        return (
+                          <li key={plan.id} className="saved-row">
+                            <div className="saved-info">
+                              <span className="saved-title">{plan.title}</span>
+                              <span className="saved-meta mono">
+                                {t("saved.meta", {
+                                  major: plan.profile.major,
+                                  school: winner?.optionName ?? "—",
+                                  debt: money(winner?.totalDebtAtGraduation ?? 0),
+                                })}
+                                {plan.whatIf?.loseMeritAfterYear1 ? t("saved.meritLoss") : ""}
+                              </span>
+                            </div>
+                            <div className="saved-actions">
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                aria-label={t("saved.loadAria", { title: plan.title })}
+                                onClick={() => handleLoadPlan(plan)}
+                              >
+                                {t("saved.load")}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-danger-outline btn-sm"
+                                aria-label={t("saved.deleteAria", { title: plan.title })}
+                                onClick={() => handleDeletePlan(plan)}
+                              >
+                                {t("saved.delete")}
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+              </>
+            )}
+          </>
+        )}
+      </main>
 
       <footer className="app-footer">
         <p>

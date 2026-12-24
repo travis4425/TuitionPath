@@ -173,14 +173,17 @@ describe("v3 multi-province Vietnam + 8-country global catalog & scholarships", 
     assert.ok(hust.years[3].tuition > hust.years[0].tuition, "HUST tuition should rise across years");
   });
 
-  it("covers all 6 inhabited continents with 40+ verified scholarships and official HTTPS URLs", () => {
-    assert.ok(INSTITUTION_SCHOLARSHIPS.length >= 40, `Expected >=40 scholarships, got ${INSTITUTION_SCHOLARSHIPS.length}`);
+  it("covers all 6 inhabited continents and Western/Northern/Southern/Central Europe with 60+ verified HTTPS scholarships", () => {
+    assert.ok(INSTITUTION_SCHOLARSHIPS.length >= 60, `Expected >=60 scholarships, got ${INSTITUTION_SCHOLARSHIPS.length}`);
     const continents = new Set(INSTITUTION_SCHOLARSHIPS.map((s) => getScholarshipContinent(s)));
     for (const c of CONTINENT_CODES) {
       assert.ok(continents.has(c), `Missing continent ${c}`);
     }
     const countries = new Set(INSTITUTION_SCHOLARSHIPS.map((s) => getScholarshipCountry(s)));
-    assert.ok(countries.size >= 16, `Expected >=16 countries, got ${countries.size}`);
+    assert.ok(countries.size >= 30, `Expected >=30 countries, got ${countries.size}`);
+    for (const euCountry of ["UK", "FR", "DE", "NL", "BE", "IE", "CH", "AT", "IT", "ES", "SE", "FI", "DK", "HU", "PL"] as const) {
+      assert.ok(countries.has(euCountry), `Missing European country ${euCountry}`);
+    }
     for (const s of INSTITUTION_SCHOLARSHIPS) {
       assert.match(s.officialUrl, /^https:\/\//, `Non-HTTPS URL on ${s.id}: ${s.officialUrl}`);
       assert.ok(s.huntingTips.length >= 1, `Missing hunting tips on ${s.id}`);
