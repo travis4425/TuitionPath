@@ -15,6 +15,16 @@ import {
   getLocalizedRegionName,
   isWorldLanguageCode,
 } from "../src/client/world-languages";
+import { de, es, HUNTING_STAGES_DE, HUNTING_STAGES_ES } from "../src/client/i18n-pack-de-es";
+import {
+  ja,
+  ko,
+  zhCN,
+  HUNTING_STAGES_JA,
+  HUNTING_STAGES_KO,
+  HUNTING_STAGES_ZH_CN,
+} from "../src/client/i18n-pack-cjk";
+import { STATIC_FULL_DICTIONARIES, STATIC_HUNTING_STAGES } from "../src/client/i18n";
 import { STUDENT_PRESETS } from "../src/core/presets";
 import { SCHOLARSHIP_HUNTING_PLAYBOOK } from "../src/core/scholarships";
 import { MAJOR_FIELD_CODES, REGION_LABELS, type AlertCode } from "../src/core/types";
@@ -194,5 +204,55 @@ describe("i18n hunting stages", () => {
       assert.equal(stage.goal, core.goal);
       assert.deepEqual(stage.checklist, core.checklist);
     });
+  });
+
+  it("bundles 8 complete offline full-UI languages (en, fr, vi, de, es, ja, ko, zh-CN) with 100% key and placeholder parity", () => {
+    const expectedLangs = ["en", "fr", "vi", "de", "es", "ja", "ko", "zh-CN"];
+    assert.deepEqual(Object.keys(STATIC_FULL_DICTIONARIES).sort(), [...expectedLangs].sort());
+    assert.deepEqual(Object.keys(STATIC_HUNTING_STAGES).sort(), [...expectedLangs].sort());
+
+    const enKeys = Object.keys(TRANSLATIONS.en).sort();
+    const extraPacks: Record<string, typeof TRANSLATIONS.en> = { de, es, ja, ko, "zh-CN": zhCN };
+    const coreCheckKeys: TKey[] = [
+      "nav.tuition",
+      "guide.title",
+      "profile.budgetGroupCurr",
+      "hub.title",
+      "tier.eligibleBadge",
+      "chat.openBtn",
+      "catalog.scholCountOne",
+      "filter.countryAria",
+    ];
+
+    for (const [code, pack] of Object.entries(extraPacks)) {
+      assert.deepEqual(Object.keys(pack).sort(), enKeys, `key mismatch in offline pack ${code}`);
+      for (const key of enKeys) {
+        const val = pack[key as TKey];
+        assert.equal(typeof val, "string", `${code}.${key} must be string`);
+        assert.ok(val.trim().length > 0, `${code}.${key} must be non-empty`);
+        assert.deepEqual(
+          placeholders(val),
+          placeholders(TRANSLATIONS.en[key as TKey]),
+          `placeholder mismatch in ${code}.${key}`,
+        );
+      }
+      for (const key of coreCheckKeys) {
+        assert.notEqual(pack[key], TRANSLATIONS.en[key], `${code}.${key} must be translated`);
+      }
+    }
+
+    for (const [code, stages] of Object.entries({
+      de: HUNTING_STAGES_DE,
+      es: HUNTING_STAGES_ES,
+      ja: HUNTING_STAGES_JA,
+      ko: HUNTING_STAGES_KO,
+      "zh-CN": HUNTING_STAGES_ZH_CN,
+    })) {
+      assert.equal(stages.length, 5, `${code} hunting stages count`);
+      stages.forEach((stage, idx) => {
+        assert.ok(stage.phase.trim() && stage.timeframe.trim() && stage.goal.trim());
+        assert.equal(stage.checklist.length, 3, `${code} stage ${idx + 1} checklist`);
+      });
+    }
   });
 });

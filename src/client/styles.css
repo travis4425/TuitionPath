@@ -2084,6 +2084,22 @@ a:focus-visible {
   line-height: 1.25;
 }
 
+.lang-opt-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lang-opt-full {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--emerald-soft);
+  color: var(--emerald);
+}
+
 .lang-opt-code {
   font-size: 12px;
   font-weight: 600;
@@ -2486,6 +2502,13 @@ a:focus-visible {
 
 @media (max-width: 1180px) {
   .profile-editor-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 1040px) {
+  .lang-picker-popover {
+    right: auto;
+    left: 0;
+  }
 }
 
 @media (max-width: 1080px) {

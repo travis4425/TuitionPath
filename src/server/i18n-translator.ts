@@ -1,6 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
-import { HUNTING_STAGES_I18N, TRANSLATIONS, isLocale, type Dictionary } from "../client/i18n-dict";
+import { HUNTING_STAGES_I18N, TRANSLATIONS, type Dictionary } from "../client/i18n-dict";
+import { de, es, HUNTING_STAGES_DE, HUNTING_STAGES_ES } from "../client/i18n-pack-de-es";
+import {
+  ja,
+  ko,
+  zhCN,
+  HUNTING_STAGES_JA,
+  HUNTING_STAGES_KO,
+  HUNTING_STAGES_ZH_CN,
+} from "../client/i18n-pack-cjk";
 import { EXTRA_LANGUAGE_OVERRIDES, isWorldLanguageCode } from "../client/world-languages";
 import { INSTITUTION_SCHOLARSHIPS } from "../core/scholarships";
 import type { HuntingRoadmapStage } from "../core/types";
@@ -16,13 +25,37 @@ export interface TranslatedScholarshipCopy {
 
 export interface TranslatedBundle {
   lang: string;
-  dict: Dictionary;
+  dict: Record<string, string>;
   huntingStages: HuntingRoadmapStage[];
   scholarships?: Record<string, TranslatedScholarshipCopy>;
   cached: boolean;
+  /** True when upstream translation failed or rate-limited (never written to cache). */
+  partial?: boolean;
 }
 
-const CACHE_VERSION = 5;
+const STATIC_DICTIONARIES: Record<string, Dictionary> = {
+  en: TRANSLATIONS.en,
+  fr: TRANSLATIONS.fr,
+  vi: TRANSLATIONS.vi,
+  de,
+  es,
+  ja,
+  ko,
+  "zh-CN": zhCN,
+};
+
+const STATIC_STAGES: Record<string, HuntingRoadmapStage[]> = {
+  en: HUNTING_STAGES_I18N.en,
+  fr: HUNTING_STAGES_I18N.fr,
+  vi: HUNTING_STAGES_I18N.vi,
+  de: HUNTING_STAGES_DE,
+  es: HUNTING_STAGES_ES,
+  ja: HUNTING_STAGES_JA,
+  ko: HUNTING_STAGES_KO,
+  "zh-CN": HUNTING_STAGES_ZH_CN,
+};
+
+const CACHE_VERSION = 6;
 const NO_TRANSLATE_KEYS = new Set<string>(["action.markdown", "action.csv"]);
 const memoryCache = new Map<string, TranslatedBundle>();
 const inflight = new Map<string, Promise<TranslatedBundle>>();
@@ -86,7 +119,7 @@ async function translateBatchViaGtx(
     `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(joined)}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 14_000);
+  const timer = setTimeout(() => controller.abort(), 10_000);
   try {
     const res = await fetch(url, {
       method: "GET",
@@ -96,8 +129,9 @@ async function translateBatchViaGtx(
       },
     });
     if (!res.ok) {
-      if ((res.status === 429 || res.status >= 500) && attempt < 2) {
-        await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+      // On 429 rate-limit, fail fast instead of burning 15+ seconds retrying a blocked IP.
+      if (res.status >= 500 && attempt < 1) {
+        await new Promise((r) => setTimeout(r, 350));
         return translateBatchViaGtx(texts, targetLang, sourceLang, attempt + 1);
       }
       throw new Error(`Translation upstream HTTP ${res.status}`);
@@ -118,12 +152,6 @@ async function translateBatchViaGtx(
       return [...left, ...right];
     }
     return split;
-  } catch (err) {
-    if (attempt < 2) {
-      await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
-      return translateBatchViaGtx(texts, targetLang, sourceLang, attempt + 1);
-    }
-    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -135,7 +163,7 @@ function buildChunks<T>(items: T[], maxChars: number, getText: (item: T) => stri
   let chars = 0;
   for (const item of items) {
     const len = getText(item).length + 2;
-    if (current.length > 0 && (chars + len > maxChars || current.length >= 30)) {
+    if (current.length > 0 && (chars + len > maxChars || current.length >= 25)) {
       chunks.push(current);
       current = [];
       chars = 0;
@@ -157,12 +185,14 @@ function readDiskCache(
     const raw = JSON.parse(fs.readFileSync(cacheFile, "utf8")) as {
       version?: number;
       lang?: string;
+      partial?: boolean;
       dict?: Record<string, string>;
       huntingStages?: HuntingRoadmapStage[];
       scholarships?: Record<string, TranslatedScholarshipCopy>;
     };
     if (
       raw.version !== CACHE_VERSION ||
+      raw.partial ||
       !raw.dict ||
       !Array.isArray(raw.huntingStages) ||
       raw.huntingStages.length !== HUNTING_STAGES_I18N.en.length
@@ -180,7 +210,7 @@ function readDiskCache(
     }
     return {
       lang: raw.lang ?? "",
-      dict: raw.dict as Dictionary,
+      dict: raw.dict,
       huntingStages: raw.huntingStages,
       scholarships: raw.scholarships,
       cached: true,
@@ -191,6 +221,7 @@ function readDiskCache(
 }
 
 function writeDiskCache(cacheFile: string, bundle: TranslatedBundle): void {
+  if (bundle.partial) return;
   try {
     fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
     fs.writeFileSync(
@@ -215,7 +246,7 @@ function writeDiskCache(cacheFile: string, bundle: TranslatedBundle): void {
 
 async function translateAllScholarships(
   targetLang: string,
-): Promise<Record<string, TranslatedScholarshipCopy>> {
+): Promise<{ map: Record<string, TranslatedScholarshipCopy>; failed: boolean }> {
   interface ScholEntry {
     id: string;
     field: "name" | "coverageSummary" | "deadlineWindow" | "universityOrOrg" | "bondNote" | "tip";
@@ -239,14 +270,21 @@ async function translateAllScholarships(
     });
   }
 
+  let failed = false;
   const chunks = buildChunks(entries, 1400, (e) => e.source);
-  const results = await mapWithConcurrency(chunks, 3, (chunk) =>
-    translateBatchViaGtx(
-      chunk.map((c) => c.source),
-      targetLang,
-      "auto",
-    ).catch(() => chunk.map((c) => c.source)),
-  );
+  const results = await mapWithConcurrency(chunks, 2, async (chunk) => {
+    if (failed) return null;
+    try {
+      return await translateBatchViaGtx(
+        chunk.map((c) => c.source),
+        targetLang,
+        "en",
+      );
+    } catch {
+      failed = true;
+      return null;
+    }
+  });
 
   const map: Record<string, TranslatedScholarshipCopy> = {};
   for (const s of INSTITUTION_SCHOLARSHIPS) {
@@ -262,6 +300,7 @@ async function translateAllScholarships(
 
   chunks.forEach((chunk, cIdx) => {
     const outputs = results[cIdx];
+    if (!outputs) return;
     chunk.forEach((entry, i) => {
       const translated = (outputs[i] ?? entry.source).trim() || entry.source;
       const target = map[entry.id];
@@ -274,7 +313,7 @@ async function translateAllScholarships(
     });
   });
 
-  return map;
+  return { map, failed };
 }
 
 export async function getOrTranslateBundle(
@@ -286,18 +325,19 @@ export async function getOrTranslateBundle(
     throw new Error(`Unsupported language code: ${lang}`);
   }
 
-  // Native offline path when scholarships are not requested (keeps unit tests 100% offline & fast).
-  if (isLocale(lang) && !includeScholarships) {
+  // Native 100%-offline path for all 8 bundled full languages (vi, en, fr, de, es, ja, ko, zh-CN).
+  if (STATIC_DICTIONARIES[lang] && !includeScholarships) {
     return {
       lang,
-      dict: TRANSLATIONS[lang],
-      huntingStages: HUNTING_STAGES_I18N[lang],
+      dict: STATIC_DICTIONARIES[lang],
+      huntingStages: STATIC_STAGES[lang] ?? HUNTING_STAGES_I18N.en,
       cached: true,
     };
   }
 
   const cacheKey = `${lang}:${includeScholarships ? "full" : "ui"}`;
-  const mem = memoryCache.get(cacheKey) ?? (includeScholarships ? undefined : memoryCache.get(`${lang}:full`));
+  const mem =
+    memoryCache.get(cacheKey) ?? (includeScholarships ? undefined : memoryCache.get(`${lang}:full`));
   if (mem) return mem;
 
   const enDict = TRANSLATIONS.en;
@@ -313,17 +353,17 @@ export async function getOrTranslateBundle(
   if (pending) return pending;
 
   const work = (async (): Promise<TranslatedBundle> => {
-    let finalDict: Dictionary;
+    let finalDict: Record<string, string>;
     let finalStages: HuntingRoadmapStage[];
+    let anyFailed = false;
 
-    if (isLocale(lang)) {
-      finalDict = TRANSLATIONS[lang];
-      finalStages = HUNTING_STAGES_I18N[lang];
+    if (STATIC_DICTIONARIES[lang]) {
+      finalDict = STATIC_DICTIONARIES[lang];
+      finalStages = STATIC_STAGES[lang] ?? HUNTING_STAGES_I18N.en;
     } else {
       const overrides = EXTRA_LANGUAGE_OVERRIDES[lang] ?? {};
       const dictItems: { key: keyof Dictionary; source: string; protected: ProtectedString }[] = [];
 
-      // Translate ALL keys including ALL 35 region.* keys so OS locale never leaks into country names!
       for (const key of allKeys) {
         if (NO_TRANSLATE_KEYS.has(key)) continue;
         if (overrides[key]) continue;
@@ -349,31 +389,51 @@ export async function getOrTranslateBundle(
       const dictChunks = buildChunks(dictItems, 1400, (it) => it.protected.masked);
       const stageChunks = buildChunks(stageStrings, 1400, (it) => it.source);
 
-      const dictResults = await mapWithConcurrency(dictChunks, 3, (chunk) =>
-        translateBatchViaGtx(
-          chunk.map((c) => c.protected.masked),
-          lang,
-          "en",
-        ).catch(() => chunk.map((c) => c.protected.masked)),
-      );
-      const stageResults = await mapWithConcurrency(stageChunks, 3, (chunk) =>
-        translateBatchViaGtx(
-          chunk.map((c) => c.source),
-          lang,
-          "en",
-        ).catch(() => chunk.map((c) => c.source)),
-      );
+      const dictResults = await mapWithConcurrency(dictChunks, 2, async (chunk) => {
+        if (anyFailed) return null;
+        try {
+          return await translateBatchViaGtx(
+            chunk.map((c) => c.protected.masked),
+            lang,
+            "en",
+          );
+        } catch {
+          anyFailed = true;
+          return null;
+        }
+      });
 
-      const translatedDict: Record<string, string> = { ...enDict, ...overrides };
+      const stageResults = await mapWithConcurrency(stageChunks, 2, async (chunk) => {
+        if (anyFailed) return null;
+        try {
+          return await translateBatchViaGtx(
+            chunk.map((c) => c.source),
+            lang,
+            "en",
+          );
+        } catch {
+          anyFailed = true;
+          return null;
+        }
+      });
+
+      // Only include genuinely translated keys + curated overrides! Never write English fallback
+      // strings into partial dicts, so the client's Intl.DisplayNames country names stay intact.
+      const translatedDict: Record<string, string> = anyFailed
+        ? { ...overrides }
+        : { ...enDict, ...overrides };
+
       dictChunks.forEach((chunk, cIdx) => {
         const outputs = dictResults[cIdx];
+        if (!outputs) return;
         chunk.forEach((item, i) => {
-          const rawOut = outputs[i] ?? item.source;
+          const rawOut = outputs[i];
+          if (!rawOut) return;
           translatedDict[item.key] = restorePlaceholders(rawOut, item.protected.tokens, item.source);
         });
       });
 
-      finalDict = translatedDict as Dictionary;
+      finalDict = translatedDict;
       finalStages = HUNTING_STAGES_I18N.en.map((s) => ({
         phase: s.phase,
         timeframe: s.timeframe,
@@ -382,6 +442,7 @@ export async function getOrTranslateBundle(
       }));
       stageChunks.forEach((chunk, cIdx) => {
         const outputs = stageResults[cIdx];
+        if (!outputs) return;
         chunk.forEach((entry, i) => {
           const text = (outputs[i] ?? entry.source).trim() || entry.source;
           const targetStage = finalStages[entry.stageIdx];
@@ -394,7 +455,15 @@ export async function getOrTranslateBundle(
       });
     }
 
-    const scholarships = includeScholarships ? await translateAllScholarships(lang) : undefined;
+    let scholarships: Record<string, TranslatedScholarshipCopy> | undefined;
+    if (includeScholarships && !anyFailed) {
+      const scholRes = await translateAllScholarships(lang);
+      if (scholRes.failed) {
+        anyFailed = true;
+      } else {
+        scholarships = scholRes.map;
+      }
+    }
 
     const bundle: TranslatedBundle = {
       lang,
@@ -402,10 +471,12 @@ export async function getOrTranslateBundle(
       huntingStages: finalStages,
       scholarships,
       cached: false,
+      partial: anyFailed || undefined,
     };
 
-    memoryCache.set(cacheKey, bundle);
-    if (includeScholarships) {
+    // Never poison memoryCache or disk cache when upstream returned 429 or failed!
+    if (!anyFailed) {
+      memoryCache.set(cacheKey, bundle);
       writeDiskCache(safeFile, bundle);
     }
     return bundle;

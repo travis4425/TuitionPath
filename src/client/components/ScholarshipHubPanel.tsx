@@ -335,7 +335,7 @@ export function ScholarshipHubPanel({
                       <h4 className="schol-name">{s.name}</h4>
                       <p className="schol-coverage">{s.coverageSummary}</p>
                       <div className="schol-majors-line">
-                        <span className="schol-majors-label">{t("catalog.majorsLabel")}:</span>{" "}
+                        <span className="schol-majors-label">{t("catalog.majorsLabel")}</span>{" "}
                         <span>{majorsText}</span>
                       </div>
                       <div className="schol-meta mono">
@@ -616,7 +616,7 @@ export function ScholarshipHubPanel({
                   <h3 className="schol-name">{s.name}</h3>
                   <p className="schol-coverage">{s.coverageSummary}</p>
                   <div className="schol-majors-line">
-                    <span className="schol-majors-label">{t("catalog.majorsLabel")}:</span>{" "}
+                    <span className="schol-majors-label">{t("catalog.majorsLabel")}</span>{" "}
                     <span>{majorsText}</span>
                   </div>
                   <div className="schol-meta mono">

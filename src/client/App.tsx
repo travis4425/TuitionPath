@@ -1064,7 +1064,7 @@ export function App() {
                       />
 
                       <select
-                        aria-label={t("hub.countryAria")}
+                        aria-label={t("filter.countryAria")}
                         className="toolbar-select"
                         value={inlineRegion}
                         onChange={(e) => {
@@ -1257,7 +1257,9 @@ export function App() {
                                     : t("picker.add")}
                               </button>
                               <span className="picker-schol-hint">
-                                {t("catalog.scholCount", { n: instSchols.length })}
+                                {instSchols.length === 1
+                                  ? t("catalog.scholCountOne")
+                                  : t("catalog.scholCount", { n: instSchols.length })}
                               </span>
                             </div>
                           </div>

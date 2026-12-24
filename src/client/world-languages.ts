@@ -9,16 +9,16 @@ export interface WorldLanguage {
 }
 
 export const WORLD_LANGUAGES: readonly WorldLanguage[] = [
-  // Featured full-UI languages
+  // Featured 100% offline full-UI languages (instant 0ms switch, zero network dependency)
   { code: "vi", nativeName: "Tiếng Việt", englishName: "Vietnamese", fullUi: true },
   { code: "en", nativeName: "English", englishName: "English", fullUi: true },
   { code: "fr", nativeName: "Français", englishName: "French", fullUi: true },
-  // Major global study-abroad languages (core UI + Intl CLDR localization)
-  { code: "de", nativeName: "Deutsch", englishName: "German" },
-  { code: "es", nativeName: "Español", englishName: "Spanish" },
-  { code: "ja", nativeName: "日本語", englishName: "Japanese" },
-  { code: "ko", nativeName: "한국어", englishName: "Korean" },
-  { code: "zh-CN", nativeName: "中文 (简体)", englishName: "Chinese (Simplified)" },
+  { code: "de", nativeName: "Deutsch", englishName: "German", fullUi: true },
+  { code: "es", nativeName: "Español", englishName: "Spanish", fullUi: true },
+  { code: "ja", nativeName: "日本語", englishName: "Japanese", fullUi: true },
+  { code: "ko", nativeName: "한국어", englishName: "Korean", fullUi: true },
+  { code: "zh-CN", nativeName: "中文 (简体)", englishName: "Chinese (Simplified)", fullUi: true },
+  // Additional global languages (live translation + Intl CLDR localization)
   { code: "zh-TW", nativeName: "中文 (繁體)", englishName: "Chinese (Traditional)" },
   { code: "pt", nativeName: "Português", englishName: "Portuguese" },
   { code: "it", nativeName: "Italiano", englishName: "Italian" },
