@@ -1,9 +1,15 @@
-import type { ComparisonSummary, SimulationResult, StudentProfile } from "./types";
+import {
+  USD_TO_VND_RATE,
+  type ComparisonSummary,
+  type DisplayCurrency,
+  type SimulationResult,
+  type StudentProfile,
+} from "./types";
 
 const FORMULA_INJECTION_PREFIX_RE = /^[=+\-@\t\r]/;
 const CSV_QUOTE_REQUIRED_RE = /[",\n\r]/;
 
-const CSV_HEADERS = [
+const CSV_HEADERS_USD = [
   "option_id",
   "option_name",
   "option_type",
@@ -20,6 +26,23 @@ const CSV_HEADERS = [
   "alert_count",
 ] as const;
 
+const CSV_HEADERS_VND = [
+  "option_id",
+  "option_name",
+  "option_type",
+  "total_gross_cost_vnd",
+  "total_aid_vnd",
+  "total_work_income_vnd",
+  "total_family_paid_vnd",
+  "total_debt_at_graduation_vnd",
+  "monthly_loan_payment_vnd",
+  "total_loan_interest_vnd",
+  "total_repayment_vnd",
+  "break_even_roi_years",
+  "risk_level",
+  "alert_count",
+] as const;
+
 /**
  * Neutralize Markdown table delimiters and line breaks so user-supplied text
  * cannot break table alignment or inject new Markdown blocks.
@@ -28,8 +51,13 @@ function escapeMarkdownText(value: string): string {
   return value.replace(/[\r\n]+/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").trim();
 }
 
-function formatUsd(value: number): string {
-  if (!Number.isFinite(value)) return "$0";
+function formatAmount(value: number, currency: DisplayCurrency = "USD"): string {
+  if (!Number.isFinite(value)) return currency === "VND" ? "0 VND" : "$0";
+  if (currency === "VND") {
+    const vnd = Math.round(value * USD_TO_VND_RATE);
+    const normalized = vnd === 0 ? 0 : vnd;
+    return `${normalized.toLocaleString("en-US")} VND`;
+  }
   const rounded = Math.round(value * 100) / 100;
   const normalized = rounded === 0 ? 0 : rounded;
   return new Intl.NumberFormat("en-US", {
@@ -40,8 +68,20 @@ function formatUsd(value: number): string {
   }).format(normalized);
 }
 
+function scaleCsvMoney(value: number, currency: DisplayCurrency): number {
+  if (!Number.isFinite(value)) return 0;
+  if (currency === "VND") {
+    const vnd = Math.round(value * USD_TO_VND_RATE);
+    return vnd === 0 ? 0 : vnd;
+  }
+  return value;
+}
+
 function formatAppliedWhatIf(applied: ComparisonSummary["appliedWhatIf"]): string {
   const parts = [`loseMeritAfterYear1: ${applied.loseMeritAfterYear1}`];
+  if (applied.includeLivingCosts !== undefined) {
+    parts.push(`includeLivingCosts: ${applied.includeLivingCosts}`);
+  }
   if (applied.loanAprPercentOverride !== undefined) {
     parts.push(`loanAprPercentOverride: ${applied.loanAprPercentOverride}%`);
   }
@@ -50,6 +90,18 @@ function formatAppliedWhatIf(applied: ComparisonSummary["appliedWhatIf"]): strin
   }
   if (applied.tuitionInflationPercentOverride !== undefined) {
     parts.push(`tuitionInflationPercentOverride: ${applied.tuitionInflationPercentOverride}%`);
+  }
+  if (applied.creditsPerSemesterOverride !== undefined) {
+    parts.push(`creditsPerSemesterOverride: ${applied.creditsPerSemesterOverride} cr/sem`);
+  }
+  if (applied.apOrTransferCreditsOverride !== undefined) {
+    parts.push(`apOrTransferCreditsOverride: ${applied.apOrTransferCreditsOverride} cr`);
+  }
+  if (applied.summerCreditsPerYearOverride !== undefined) {
+    parts.push(`summerCreditsPerYearOverride: ${applied.summerCreditsPerYearOverride} cr/yr`);
+  }
+  if (applied.failedOrRetakenCreditsOverride !== undefined) {
+    parts.push(`failedOrRetakenCreditsOverride: ${applied.failedOrRetakenCreditsOverride} cr`);
   }
   return parts.join(", ");
 }
@@ -83,17 +135,22 @@ export function csvCell(value: string | number): string {
 }
 
 /**
- * Export a 4-year comparison report in Markdown with escaped user text,
- * formatted USD metrics, winner callouts, and cashflow alerts.
+ * Export a degree comparison report in Markdown with escaped user text,
+ * formatted USD or VND metrics, winner callouts, and cashflow alerts.
  */
 export function exportComparisonMarkdown(
   profile: StudentProfile,
   summary: ComparisonSummary,
+  currency: DisplayCurrency = "USD",
 ): string {
+  const currencyNote =
+    currency === "VND"
+      ? ` | **Currency:** VND (1 USD = ${USD_TO_VND_RATE.toLocaleString("en-US")} VND)`
+      : "";
   const lines: string[] = [
-    `# TuitionPath 4-Year Comparison — ${escapeMarkdownText(profile.name)}`,
+    `# UniAtlas Cost & Debt Comparison — ${escapeMarkdownText(profile.name)}`,
     "",
-    `**Division:** ${escapeMarkdownText(profile.division)} | **Major:** ${escapeMarkdownText(profile.major)} | **Expected Starting Salary:** ${formatUsd(profile.expectedStartingSalary)} | **What-If:** ${formatAppliedWhatIf(summary.appliedWhatIf)}`,
+    `**Division:** ${escapeMarkdownText(profile.division)} | **Major:** ${escapeMarkdownText(profile.major)} | **Expected Starting Salary:** ${formatAmount(profile.expectedStartingSalary, currency)}${currencyNote} | **What-If:** ${formatAppliedWhatIf(summary.appliedWhatIf)}`,
     "",
     "| Option | Gross Cost | Total Aid | Debt at Graduation | Monthly Payment | Total Interest | Break-Even ROI (yrs) | Risk |",
     "| --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -101,7 +158,7 @@ export function exportComparisonMarkdown(
 
   for (const result of summary.results) {
     lines.push(
-      `| ${escapeMarkdownText(result.optionName)} | ${formatUsd(result.totalGrossCost)} | ${formatUsd(result.totalAid)} | ${formatUsd(result.totalDebtAtGraduation)} | ${formatUsd(result.monthlyLoanPayment)} | ${formatUsd(result.totalLoanInterest)} | ${result.breakEvenRoiYears} | ${escapeMarkdownText(result.riskLevel)} |`,
+      `| ${escapeMarkdownText(result.optionName)} | ${formatAmount(result.totalGrossCost, currency)} | ${formatAmount(result.totalAid, currency)} | ${formatAmount(result.totalDebtAtGraduation, currency)} | ${formatAmount(result.monthlyLoanPayment, currency)} | ${formatAmount(result.totalLoanInterest, currency)} | ${result.breakEvenRoiYears} | ${escapeMarkdownText(result.riskLevel)} |`,
     );
   }
 
@@ -113,7 +170,7 @@ export function exportComparisonMarkdown(
     "## Winner Summary",
     `- **Lowest Debt:** ${escapeMarkdownText(lowestDebtName)}`,
     `- **Fastest ROI:** ${escapeMarkdownText(fastestRoiName)}`,
-    `- **Max Debt Savings:** ${formatUsd(summary.maxDebtSavingsUsd)}`,
+    `- **Max Debt Savings:** ${formatAmount(summary.maxDebtSavingsUsd, currency)}`,
     "",
     "## Cashflow Alerts",
   );
@@ -135,24 +192,28 @@ export function exportComparisonMarkdown(
 }
 
 /**
- * Export a 4-year comparison summary as RFC-4180 CSV with formula-injection protection.
+ * Export a comparison summary as RFC-4180 CSV with formula-injection protection.
  */
-export function exportComparisonCsv(summary: ComparisonSummary): string {
-  const rows: string[] = [CSV_HEADERS.join(",")];
+export function exportComparisonCsv(
+  summary: ComparisonSummary,
+  currency: DisplayCurrency = "USD",
+): string {
+  const headers = currency === "VND" ? CSV_HEADERS_VND : CSV_HEADERS_USD;
+  const rows: string[] = [headers.join(",")];
 
   for (const result of summary.results) {
     const cells = [
       csvCell(result.optionId),
       csvCell(result.optionName),
       csvCell(result.optionType),
-      csvCell(result.totalGrossCost),
-      csvCell(result.totalAid),
-      csvCell(result.totalWorkIncome),
-      csvCell(result.totalFamilyPaid),
-      csvCell(result.totalDebtAtGraduation),
-      csvCell(result.monthlyLoanPayment),
-      csvCell(result.totalLoanInterest),
-      csvCell(result.totalRepayment),
+      csvCell(scaleCsvMoney(result.totalGrossCost, currency)),
+      csvCell(scaleCsvMoney(result.totalAid, currency)),
+      csvCell(scaleCsvMoney(result.totalWorkIncome, currency)),
+      csvCell(scaleCsvMoney(result.totalFamilyPaid, currency)),
+      csvCell(scaleCsvMoney(result.totalDebtAtGraduation, currency)),
+      csvCell(scaleCsvMoney(result.monthlyLoanPayment, currency)),
+      csvCell(scaleCsvMoney(result.totalLoanInterest, currency)),
+      csvCell(scaleCsvMoney(result.totalRepayment, currency)),
       csvCell(result.breakEvenRoiYears),
       csvCell(result.riskLevel),
       csvCell(result.alerts.length),

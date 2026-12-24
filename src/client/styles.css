@@ -3782,3 +3782,104 @@ a:focus-visible {
     max-height: calc(100dvh - 90px);
   }
 }
+
+/* ==================== RTL SUPPORT (Arabic `dir="rtl"`) ==================== */
+[dir="rtl"] .hero-controls {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+[dir="rtl"] .hero-far-right {
+  padding-left: 0;
+  padding-right: 10px;
+  border-left: none;
+  border-right: 1px solid var(--hero-divider);
+}
+
+[dir="rtl"] .hero-profile-note {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+[dir="rtl"] .finder-count-summary {
+  margin-right: 0;
+  margin-left: auto;
+}
+
+[dir="rtl"] .modal-close {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+[dir="rtl"] .page-nav-btn:nth-of-type(1) > svg {
+  margin-left: 2px;
+  margin-right: 0;
+}
+
+[dir="rtl"] .lang-picker-popover {
+  right: auto;
+  left: 0;
+}
+
+[dir="rtl"] .chat-widget-root {
+  right: auto;
+  left: 24px;
+  align-items: flex-start;
+}
+
+[dir="rtl"] .chat-quick-chip,
+[dir="rtl"] .lang-picker-option,
+[dir="rtl"] .preset-btn {
+  text-align: right;
+}
+
+[dir="rtl"] .ribbon-impact,
+[dir="rtl"] .debt-hero-right,
+[dir="rtl"] .knap-item-val {
+  text-align: left;
+}
+
+[dir="rtl"] .schol-gaps {
+  padding-left: 0;
+  padding-right: 16px;
+}
+
+[dir="rtl"] .schol-tips-list {
+  padding: 8px 24px 8px 10px;
+}
+
+[dir="rtl"] .chat-bubble-user {
+  align-self: flex-start;
+}
+
+[dir="rtl"] .chat-bubble-assistant {
+  align-self: flex-end;
+}
+
+@media (max-width: 900px) {
+  [dir="rtl"] .hero-controls {
+    margin-right: 0;
+    justify-content: flex-start;
+  }
+  [dir="rtl"] .hero-far-right {
+    padding-right: 0;
+    border-right: none;
+  }
+  [dir="rtl"] .ribbon-impact {
+    text-align: right;
+  }
+}
+
+@media (max-width: 640px) {
+  [dir="rtl"] .lang-picker-popover {
+    left: auto;
+    right: 0;
+  }
+  [dir="rtl"] .hero-profile-note {
+    margin-right: 0;
+  }
+  [dir="rtl"] .chat-widget-root {
+    left: 12px;
+    right: 12px;
+  }
+}

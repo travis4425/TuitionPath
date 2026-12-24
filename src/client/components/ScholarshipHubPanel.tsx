@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   evaluateScholarshipReadiness,
+  filterScholarshipsForInstitution,
   getScholarshipContinent,
   getScholarshipCountry,
   getScholarshipType,
-  getScholarshipsForInstitution,
-} from "../../core/scholarships";
+} from "../../core/scholarship-utils";
 import {
   CONTINENT_CODES,
   MAJOR_FIELD_CODES,
@@ -278,7 +278,12 @@ export function ScholarshipHubPanel({
         ) : (
         <div className="compared-scholarships-grid">
           {visibleOptions.map((opt) => {
-            const list = getScholarshipsForInstitution(opt.institutionId, opt.region);
+            const list = filterScholarshipsForInstitution(
+              scholarships,
+              opt.institutionId,
+              opt.region,
+              institutions,
+            );
             return (
               <div
                 key={opt.id}

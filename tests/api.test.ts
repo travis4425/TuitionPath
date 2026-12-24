@@ -79,7 +79,7 @@ after(async () => {
   }
 });
 
-describe("TuitionPath API", () => {
+describe("UniAtlas API", () => {
   it("GET /api/health returns ok metadata and security headers without x-powered-by", async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     assert.equal(res.status, 200);
@@ -124,7 +124,7 @@ describe("TuitionPath API", () => {
     assert.equal(body.summary.results.length, preset.options.length);
     assert.ok(body.summary.lowestDebtOptionId);
     assert.ok(body.summary.fastestRoiOptionId);
-    assert.ok(body.markdown.includes("# TuitionPath 4-Year Comparison"));
+    assert.ok(body.markdown.includes("# UniAtlas Cost & Debt Comparison"));
     assert.ok(body.csv.startsWith("option_id,option_name,option_type,"));
     assert.equal(body.csv.trim().split("\n").length, preset.options.length + 1);
   });
@@ -432,7 +432,7 @@ describe("TuitionPath API", () => {
     let spaServer: http.Server | undefined;
 
     try {
-      const html = "<!doctype html><html><body>TuitionPath SPA</body></html>";
+      const html = "<!doctype html><html><body>UniAtlas SPA</body></html>";
       fs.writeFileSync(path.join(staticAbs, "index.html"), html, "utf8");
 
       const spaApp = createApp({ dataDir, staticDir: staticRel });
@@ -645,5 +645,109 @@ describe("TuitionPath API", () => {
       }),
     });
     assert.equal(simBad.status, 400);
+
+    // VND currency export via POST /api/simulate
+    const simVnd = await fetch(`${baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: preset.profile,
+        options: preset.options,
+        whatIf: { includeLivingCosts: false },
+        currency: "VND",
+      }),
+    });
+    assert.equal(simVnd.status, 200);
+    const vndBody = (await simVnd.json()) as { markdown: string; csv: string };
+    assert.ok(vndBody.markdown.includes("VND (1 USD = 25,400 VND)"));
+    assert.ok(vndBody.csv.includes("total_gross_cost_vnd"));
+  });
+
+  it("hardens PlanStore & sessions: lazy dir creation, 20-plan cap (HTTP 409), LRU cache, and trustProxy rate-limit isolation", async () => {
+    const secDir = fs.mkdtempSync(path.join(os.tmpdir(), "uniatlas-sec-"));
+    const secApp = createApp({
+      dataDir: secDir,
+      rateLimitMax: 100,
+      maxCachedSessions: 2,
+      trustProxy: 1,
+    });
+    const secServer = secApp.listen(0, "127.0.0.1");
+    await new Promise<void>((resolve) => secServer.once("listening", resolve));
+    const addr = secServer.address() as AddressInfo;
+    const url = `http://127.0.0.1:${addr.port}`;
+
+    try {
+      // 1. GET /api/plans with a fresh session must NOT create an empty directory on disk
+      const freshSess = "sess_lazy_check_0001";
+      const listRes = await fetch(`${url}/api/plans`, {
+        headers: { "X-UniAtlas-Session": freshSess },
+      });
+      assert.equal(listRes.status, 200);
+      assert.equal(fs.existsSync(path.join(secDir, "sessions", freshSess)), false);
+
+      // 2. LRU cache eviction keeps persisted sessions readable after > maxCachedSessions unique IDs
+      const preset = clonePreset(0);
+      for (const sId of ["sess_lru_alpha_0001", "sess_lru_bravo_0002", "sess_lru_charlie_03"]) {
+        const r = await fetch(`${url}/api/plans`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-UniAtlas-Session": sId },
+          body: JSON.stringify({ title: sId, profile: preset.profile, options: preset.options }),
+        });
+        assert.equal(r.status, 201);
+      }
+      const alphaCheck = await fetch(`${url}/api/plans`, {
+        headers: { "X-UniAtlas-Session": "sess_lru_alpha_0001" },
+      });
+      const alphaData = (await alphaCheck.json()) as { plans: SavedPlan[] };
+      assert.equal(alphaData.plans.length, 1);
+
+      // 3. Enforce max 20 plans per session -> 21st returns HTTP 409
+      const capSess = "sess_plan_cap_00001";
+      for (let i = 1; i <= 20; i++) {
+        const res = await fetch(`${url}/api/plans`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-UniAtlas-Session": capSess },
+          body: JSON.stringify({ title: `Plan ${i}`, profile: preset.profile, options: preset.options }),
+        });
+        assert.equal(res.status, 201, `Plan #${i} should succeed`);
+      }
+      const res21 = await fetch(`${url}/api/plans`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-UniAtlas-Session": capSess },
+        body: JSON.stringify({ title: "Plan 21", profile: preset.profile, options: preset.options }),
+      });
+      assert.equal(res21.status, 409);
+
+      // 4. trustProxy isolates rate limits per X-Forwarded-For client IP
+      const tpApp = createApp({ dataDir: secDir, rateLimitMax: 1, trustProxy: 1 });
+      const tpServer = tpApp.listen(0, "127.0.0.1");
+      await new Promise<void>((resolve) => tpServer.once("listening", resolve));
+      const tpUrl = `http://127.0.0.1:${(tpServer.address() as AddressInfo).port}/api/chat`;
+      try {
+        const a1 = await fetch(tpUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.10" },
+          body: JSON.stringify({ message: "hello" }),
+        });
+        const a2 = await fetch(tpUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.10" },
+          body: JSON.stringify({ message: "hello" }),
+        });
+        const b1 = await fetch(tpUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.20" },
+          body: JSON.stringify({ message: "hello" }),
+        });
+        assert.equal(a1.status, 200);
+        assert.equal(a2.status, 429);
+        assert.equal(b1.status, 200);
+      } finally {
+        await new Promise<void>((resolve) => tpServer.close(() => resolve()));
+      }
+    } finally {
+      await new Promise<void>((resolve) => secServer.close(() => resolve()));
+      fs.rmSync(secDir, { recursive: true, force: true });
+    }
   });
 });

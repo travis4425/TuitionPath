@@ -74,7 +74,8 @@ async function checkUrl(entry: AuditEntry): Promise<AuditResult> {
     // Some servers reset connections on HEAD; fall back to GET below.
   }
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const maxAttempts = 3;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const getRes = await fetchWithTimeout(entry.url, "GET", 18_000);
       await getRes.body?.cancel().catch(() => undefined);
@@ -85,7 +86,7 @@ async function checkUrl(entry: AuditEntry): Promise<AuditResult> {
         note: classifyStatus(getRes.status),
       };
     } catch (err) {
-      if (attempt === 1) {
+      if (attempt === maxAttempts - 1) {
         return {
           url: entry.url,
           refs: entry.refs,
@@ -93,6 +94,7 @@ async function checkUrl(entry: AuditEntry): Promise<AuditResult> {
           note: err instanceof Error ? err.message : "network error",
         };
       }
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
     }
   }
 

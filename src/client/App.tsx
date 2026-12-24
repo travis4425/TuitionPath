@@ -1,10 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  applyScholarshipToOption,
-  clearScholarshipFromOption,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import {
+  applyScholarshipToOptionWithBase,
+  clearScholarshipFromOptionWithBase,
+  filterScholarshipsForInstitution,
   getScholarshipType,
-  getScholarshipsForInstitution,
-} from "../core/scholarships";
+} from "../core/scholarship-utils";
 import {
   CONTINENT_CODES,
   MAJOR_FIELD_CODES,
@@ -14,6 +23,7 @@ import {
   type CollegeOption,
   type ComparisonSummary,
   type ContinentCode,
+  type DisplayCurrency,
   type HuntingRoadmapStage,
   type InstitutionBenchmark,
   type InstitutionScholarship,
@@ -27,19 +37,36 @@ import {
   type StudentProfile,
   type WhatIfParams,
 } from "../core/types";
-import { AssistantChatbox } from "./components/AssistantChatbox";
-import { ComparisonChart } from "./components/ComparisonChart";
-import { DegreeTimelineRibbon } from "./components/DegreeTimelineRibbon";
-import { KnapsackPanel } from "./components/KnapsackPanel";
 import { LanguagePicker } from "./components/LanguagePicker";
 import { GUIDE_DISMISSED_STORAGE_KEY, OnboardingBanner } from "./components/OnboardingBanner";
-import { PlaybookPanel } from "./components/PlaybookPanel";
-import { ProfileEditorBar } from "./components/ProfileEditorBar";
-import { ScholarshipHubPanel } from "./components/ScholarshipHubPanel";
 import { UniAtlasLogo } from "./components/UniAtlasLogo";
-import { WhatIfPanel } from "./components/WhatIfPanel";
 import { formatMoney } from "./format";
 import { useI18nTheme, type TKey } from "./i18n";
+
+const AssistantChatbox = lazy(() =>
+  import("./components/AssistantChatbox").then((m) => ({ default: m.AssistantChatbox })),
+);
+const ComparisonChart = lazy(() =>
+  import("./components/ComparisonChart").then((m) => ({ default: m.ComparisonChart })),
+);
+const DegreeTimelineRibbon = lazy(() =>
+  import("./components/DegreeTimelineRibbon").then((m) => ({ default: m.DegreeTimelineRibbon })),
+);
+const KnapsackPanel = lazy(() =>
+  import("./components/KnapsackPanel").then((m) => ({ default: m.KnapsackPanel })),
+);
+const PlaybookPanel = lazy(() =>
+  import("./components/PlaybookPanel").then((m) => ({ default: m.PlaybookPanel })),
+);
+const ProfileEditorBar = lazy(() =>
+  import("./components/ProfileEditorBar").then((m) => ({ default: m.ProfileEditorBar })),
+);
+const ScholarshipHubPanel = lazy(() =>
+  import("./components/ScholarshipHubPanel").then((m) => ({ default: m.ScholarshipHubPanel })),
+);
+const WhatIfPanel = lazy(() =>
+  import("./components/WhatIfPanel").then((m) => ({ default: m.WhatIfPanel })),
+);
 
 const SERIES_COLORS = ["#059669", "#1d4ed8", "#d97706", "#7c3aed", "#0f766e", "#be123c"];
 const DEFAULT_MAX_WEEKLY_HOURS = 14;
@@ -212,6 +239,8 @@ export function App() {
 
   const simSeqRef = useRef(0);
   const optSeqRef = useRef(0);
+  const simAbortRef = useRef<AbortController | null>(null);
+  const optAbortRef = useRef<AbortController | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
   const money = useCallback((v: number) => formatMoney(v, currency, language), [currency, language]);
@@ -315,13 +344,22 @@ export function App() {
       if (noticeTimerRef.current !== null) {
         window.clearTimeout(noticeTimerRef.current);
       }
+      simAbortRef.current?.abort();
+      optAbortRef.current?.abort();
     };
   }, []);
 
   const runSimulation = useCallback(
-    async (nextProfile: StudentProfile, nextOptions: CollegeOption[], nextWhatIf: WhatIfParams) => {
+    async (
+      nextProfile: StudentProfile,
+      nextOptions: CollegeOption[],
+      nextWhatIf: WhatIfParams,
+      nextCurrency: DisplayCurrency,
+    ) => {
+      simAbortRef.current?.abort();
       const seq = ++simSeqRef.current;
       if (nextOptions.length === 0) {
+        simAbortRef.current = null;
         setSummary(null);
         setMarkdownExport("");
         setCsvExport("");
@@ -329,15 +367,19 @@ export function App() {
         setSimulating(false);
         return;
       }
+      const controller = new AbortController();
+      simAbortRef.current = controller;
       setSimulating(true);
       try {
         const res = await fetch("/api/simulate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             profile: nextProfile,
             options: nextOptions,
             whatIf: nextWhatIf,
+            currency: nextCurrency,
           }),
         });
         const data = (await res.json()) as {
@@ -346,7 +388,7 @@ export function App() {
           csv?: string;
           error?: string;
         };
-        if (seq !== simSeqRef.current) return;
+        if (seq !== simSeqRef.current || controller.signal.aborted) return;
         if (!res.ok || !data.summary) {
           throw new Error(data.error ?? "Simulation failed.");
         }
@@ -355,7 +397,13 @@ export function App() {
         setCsvExport(data.csv ?? "");
         setSimError(null);
       } catch (err) {
-        if (seq !== simSeqRef.current) return;
+        if (
+          seq !== simSeqRef.current ||
+          controller.signal.aborted ||
+          (err instanceof DOMException && err.name === "AbortError")
+        ) {
+          return;
+        }
         setSimError(err instanceof Error ? err.message : "Could not calculate scenarios.");
       } finally {
         if (seq === simSeqRef.current) setSimulating(false);
@@ -366,29 +414,40 @@ export function App() {
 
   const runOptimize = useCallback(
     async (items: AidItem[], hours: number, targetGapUsd: number) => {
+      optAbortRef.current?.abort();
       const seq = ++optSeqRef.current;
       if (items.length === 0) {
+        optAbortRef.current = null;
         setOptimization(null);
         setOptError(null);
         setOptimizing(false);
         return;
       }
+      const controller = new AbortController();
+      optAbortRef.current = controller;
       setOptimizing(true);
       try {
         const res = await fetch("/api/optimize", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({ items, maxWeeklyHours: hours, targetGapUsd }),
         });
         const data = (await res.json()) as OptimizationResult & { error?: string };
-        if (seq !== optSeqRef.current) return;
+        if (seq !== optSeqRef.current || controller.signal.aborted) return;
         if (!res.ok) {
           throw new Error(data.error ?? "Optimization failed.");
         }
         setOptimization(data);
         setOptError(null);
       } catch (err) {
-        if (seq !== optSeqRef.current) return;
+        if (
+          seq !== optSeqRef.current ||
+          controller.signal.aborted ||
+          (err instanceof DOMException && err.name === "AbortError")
+        ) {
+          return;
+        }
         setOptError(err instanceof Error ? err.message : "Could not run knapsack optimizer.");
       } finally {
         if (seq === optSeqRef.current) setOptimizing(false);
@@ -457,6 +516,7 @@ export function App() {
 
   useEffect(() => {
     if (options.length === 0) {
+      simAbortRef.current?.abort();
       simSeqRef.current += 1;
       setSummary(null);
       setMarkdownExport("");
@@ -466,10 +526,13 @@ export function App() {
       return;
     }
     const timer = window.setTimeout(() => {
-      runSimulation(profile, options, whatIf);
-    }, 100);
-    return () => window.clearTimeout(timer);
-  }, [profile, options, whatIf, runSimulation]);
+      runSimulation(profile, options, whatIf, currency);
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      simAbortRef.current?.abort();
+    };
+  }, [profile, options, whatIf, currency, runSimulation]);
 
   const activeTargetResult: SimulationResult | undefined = useMemo(() => {
     if (!summary) return undefined;
@@ -489,13 +552,17 @@ export function App() {
 
   useEffect(() => {
     if (!hasSummary) {
+      optAbortRef.current?.abort();
       setOptimization(null);
       return;
     }
     const timer = window.setTimeout(() => {
       runOptimize(aidCatalog, maxWeeklyHours, activeTargetGapUsd);
-    }, 90);
-    return () => window.clearTimeout(timer);
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      optAbortRef.current?.abort();
+    };
   }, [hasSummary, aidCatalog, maxWeeklyHours, activeTargetGapUsd, runOptimize]);
 
   const baselineInflationPercent = useMemo(() => {
@@ -561,16 +628,30 @@ export function App() {
     showNotice(t("notice.clearedCompare"));
   };
 
+  const findBaseInstitution = useCallback(
+    (institutionId?: string) =>
+      institutionId ? institutions.find((i) => i.id === institutionId) : undefined,
+    [institutions],
+  );
+
   const handleApplyScholarship = (optionId: string, scholarship: InstitutionScholarship) => {
     setOptions((prev) =>
-      prev.map((opt) => (opt.id === optionId ? applyScholarshipToOption(opt, scholarship) : opt)),
+      prev.map((opt) =>
+        opt.id === optionId
+          ? applyScholarshipToOptionWithBase(opt, scholarship, findBaseInstitution(opt.institutionId))
+          : opt,
+      ),
     );
     showNotice(t("notice.applied", { name: scholarship.name }));
   };
 
   const handleClearScholarship = (optionId: string) => {
     setOptions((prev) =>
-      prev.map((opt) => (opt.id === optionId ? clearScholarshipFromOption(opt) : opt)),
+      prev.map((opt) =>
+        opt.id === optionId
+          ? clearScholarshipFromOptionWithBase(opt, findBaseInstitution(opt.institutionId))
+          : opt,
+      ),
     );
     showNotice(t("notice.cleared"));
   };
@@ -584,14 +665,20 @@ export function App() {
     if (existingIdx >= 0) {
       setOptions((prev) =>
         prev.map((opt, idx) =>
-          idx === existingIdx ? applyScholarshipToOption(opt, scholarship) : opt,
+          idx === existingIdx
+            ? applyScholarshipToOptionWithBase(opt, scholarship, institution)
+            : opt,
         ),
       );
       showNotice(t("notice.applied", { name: scholarship.name }));
       return;
     }
     if (options.length < MAX_COMPARE_SCHOOLS) {
-      const nextOpt = applyScholarshipToOption(institutionToOption(institution), scholarship);
+      const nextOpt = applyScholarshipToOptionWithBase(
+        institutionToOption(institution),
+        scholarship,
+        institution,
+      );
       setOptions((prev) => [...prev, nextOpt]);
       showNotice(
         t("notice.loadedWith", {
@@ -606,7 +693,11 @@ export function App() {
     setOptions((prev) =>
       prev.map((opt, idx) =>
         idx === safeSlot
-          ? applyScholarshipToOption(institutionToOption(institution), scholarship)
+          ? applyScholarshipToOptionWithBase(
+              institutionToOption(institution),
+              scholarship,
+              institution,
+            )
           : opt,
       ),
     );
@@ -1191,7 +1282,12 @@ export function App() {
 
                     <div className="catalog-grid">
                       {filteredInlineInstitutions.map((inst) => {
-                        const instSchols = getScholarshipsForInstitution(inst.id, inst.region);
+                        const instSchols = filterScholarshipsForInstitution(
+                          scholarships,
+                          inst.id,
+                          inst.region,
+                          institutions,
+                        );
                         const scholTypes = Array.from(
                           new Set(instSchols.map((s) => t(`stype.${getScholarshipType(s)}` as TKey))),
                         );
@@ -1554,7 +1650,7 @@ export function App() {
             )}
 
             {page === "scholarships" && (
-              <>
+              <Suspense fallback={<div className="panel loading-panel">{t("loading.init")}</div>}>
                 <OnboardingBanner
                   visible={guideOpen}
                   onDismiss={handleDismissGuide}
@@ -1584,11 +1680,11 @@ export function App() {
                   onSwapAndApply={handleAddOrApplyScholarship}
                   onGoToTuition={() => navigateTo("tuition")}
                 />
-              </>
+              </Suspense>
             )}
 
             {page === "simulator" && (
-              <>
+              <Suspense fallback={<div className="panel loading-panel">{t("loading.init")}</div>}>
                 <OnboardingBanner
                   visible={guideOpen}
                   onDismiss={handleDismissGuide}
@@ -1721,7 +1817,7 @@ export function App() {
                     </ul>
                   )}
                 </section>
-              </>
+              </Suspense>
             )}
           </>
         )}
@@ -1734,13 +1830,15 @@ export function App() {
         </p>
       </footer>
 
-      <AssistantChatbox
-        language={language}
-        currency={currency}
-        profile={profile}
-        hunter={hunter}
-        selectedInstitutionIds={Array.from(selectedInstitutionIds)}
-      />
+      <Suspense fallback={null}>
+        <AssistantChatbox
+          language={language}
+          currency={currency}
+          profile={profile}
+          hunter={hunter}
+          selectedInstitutionIds={Array.from(selectedInstitutionIds)}
+        />
+      </Suspense>
     </div>
   );
 }

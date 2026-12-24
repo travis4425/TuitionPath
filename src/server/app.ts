@@ -11,7 +11,7 @@ import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/
 import type { SavedPlan } from "../core/types";
 import { answerStudyAbroadQuestion, type ChatQuickIntent, type ChatRequestPayload } from "./chat";
 import { getOrTranslateBundle } from "./i18n-translator";
-import { createPlanStore } from "./store";
+import { createPlanStore, MAX_PLANS_PER_SESSION, PlanLimitExceededError } from "./store";
 import {
   validateCreatePlanRequest,
   validateOptimizeRequest,
@@ -24,6 +24,10 @@ export interface AppOptions {
   staticDir?: string;
   /** Max requests per minute per IP for chat & mutating plan endpoints (default: 60). */
   rateLimitMax?: number;
+  /** Optional Express `trust proxy` setting (falls back to TRUST_PROXY env var when unset). */
+  trustProxy?: boolean | number | string;
+  /** Max in-memory PlanStore handles cached per server instance (default: 500). */
+  maxCachedSessions?: number;
 }
 
 const VALID_CHAT_INTENTS: ReadonlySet<ChatQuickIntent> = new Set([
@@ -34,6 +38,19 @@ const VALID_CHAT_INTENTS: ReadonlySet<ChatQuickIntent> = new Set([
 ]);
 
 const SESSION_ID_REGEX = /^[a-zA-Z0-9_-]{12,64}$/;
+const DEFAULT_MAX_CACHED_SESSIONS = 500;
+
+function resolveTrustProxy(
+  explicit?: boolean | number | string,
+): boolean | number | string | undefined {
+  if (explicit !== undefined) return explicit;
+  const raw = process.env.TRUST_PROXY?.trim();
+  if (!raw) return undefined;
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  return raw;
+}
 
 function createRateLimiter(maxPerMinute: number): express.RequestHandler {
   const windowMs = 60_000;
@@ -69,6 +86,7 @@ export function createApp(options: AppOptions = {}): express.Express {
   const staticDir = path.resolve(options.staticDir ?? path.join(process.cwd(), "dist"));
   const defaultStore = createPlanStore(dataDir);
   const sessionStores = new Map<string, ReturnType<typeof createPlanStore>>();
+  const maxCachedSessions = Math.max(1, options.maxCachedSessions ?? DEFAULT_MAX_CACHED_SESSIONS);
   const rateLimitMax = options.rateLimitMax ?? 60;
   const chatRateLimiter = createRateLimiter(rateLimitMax);
   const planWriteRateLimiter = createRateLimiter(rateLimitMax);
@@ -84,17 +102,31 @@ export function createApp(options: AppOptions = {}): express.Express {
       res.status(400).json({ error: "Invalid session identifier" });
       return null;
     }
-    let s = sessionStores.get(sessionId);
-    if (!s) {
-      const sessionDir = path.join(dataDir, "sessions", sessionId);
-      s = createPlanStore(sessionDir);
-      sessionStores.set(sessionId, s);
+    const existing = sessionStores.get(sessionId);
+    if (existing) {
+      // Promote to MRU position.
+      sessionStores.delete(sessionId);
+      sessionStores.set(sessionId, existing);
+      return existing;
     }
-    return s;
+    if (sessionStores.size >= maxCachedSessions) {
+      const oldestKey = sessionStores.keys().next().value;
+      if (oldestKey !== undefined) {
+        sessionStores.delete(oldestKey);
+      }
+    }
+    const sessionDir = path.join(dataDir, "sessions", sessionId);
+    const created = createPlanStore(sessionDir);
+    sessionStores.set(sessionId, created);
+    return created;
   }
 
   const app = express();
   app.disable("x-powered-by");
+  const trustProxySetting = resolveTrustProxy(options.trustProxy);
+  if (trustProxySetting !== undefined) {
+    app.set("trust proxy", trustProxySetting);
+  }
 
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -201,10 +233,15 @@ export function createApp(options: AppOptions = {}): express.Express {
       return;
     }
 
+    const rawCurrency =
+      req.body && typeof req.body === "object"
+        ? (req.body as Record<string, unknown>).currency
+        : undefined;
+    const currency = rawCurrency === "VND" ? "VND" : "USD";
     const { profile, options: collegeOptions, whatIf } = parsed.value;
     const summary = compareOptions(collegeOptions, profile, whatIf);
-    const markdown = exportComparisonMarkdown(profile, summary);
-    const csv = exportComparisonCsv(summary);
+    const markdown = exportComparisonMarkdown(profile, summary, currency);
+    const csv = exportComparisonCsv(summary, currency);
 
     res.status(200).json({ summary, markdown, csv });
   });
@@ -248,7 +285,17 @@ export function createApp(options: AppOptions = {}): express.Express {
       summary,
     };
 
-    store.add(plan);
+    try {
+      store.add(plan);
+    } catch (err) {
+      if (err instanceof PlanLimitExceededError) {
+        res.status(409).json({
+          error: `Maximum of ${MAX_PLANS_PER_SESSION} saved plans per session reached. Delete an older plan to save a new one.`,
+        });
+        return;
+      }
+      throw err;
+    }
     res.status(201).json({ plan });
   });
 

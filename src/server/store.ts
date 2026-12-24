@@ -3,14 +3,24 @@ import fs from "node:fs";
 import path from "node:path";
 import type { SavedPlan } from "../core/types";
 
+export const MAX_PLANS_PER_SESSION = 20;
+
+export class PlanLimitExceededError extends Error {
+  constructor(maxPlans = MAX_PLANS_PER_SESSION) {
+    super(`Maximum of ${maxPlans} saved plans per session reached.`);
+    this.name = "PlanLimitExceededError";
+  }
+}
+
 export class PlanStore {
   private readonly dataDir: string;
   private readonly filePath: string;
+  private readonly maxPlans: number;
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, maxPlans = MAX_PLANS_PER_SESSION) {
     this.dataDir = dataDir;
     this.filePath = path.join(dataDir, "plans.json");
-    fs.mkdirSync(this.dataDir, { recursive: true });
+    this.maxPlans = maxPlans;
   }
 
   list(): SavedPlan[] {
@@ -49,7 +59,11 @@ export class PlanStore {
   }
 
   add(plan: SavedPlan): SavedPlan[] {
-    const next = [...this.list(), plan];
+    const current = this.list();
+    if (current.length >= this.maxPlans) {
+      throw new PlanLimitExceededError(this.maxPlans);
+    }
+    const next = [...current, plan];
     this.writeAtomic(next);
     return next;
   }

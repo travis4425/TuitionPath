@@ -122,7 +122,7 @@ describe("exportComparisonMarkdown", () => {
 
     const md = exportComparisonMarkdown(SAMPLE_PROFILE, summary);
 
-    assert.match(md, /^# TuitionPath 4-Year Comparison — Alex Rivera/m);
+    assert.match(md, /^# UniAtlas Cost & Debt Comparison — Alex Rivera/m);
     assert.match(md, /College\/University/);
     assert.match(md, /Computer Science/);
     assert.match(md, /\$82,000/);
@@ -178,7 +178,7 @@ describe("exportComparisonMarkdown", () => {
 
     // Header must remain a single line without injected markdown heading
     const firstLine = md.split("\n")[0];
-    assert.equal(firstLine, "# TuitionPath 4-Year Comparison — Jordan \\| Hacker ## Injected Heading");
+    assert.equal(firstLine, "# UniAtlas Cost & Debt Comparison — Jordan \\| Hacker ## Injected Heading");
     assert.equal(md.includes("\n## Injected Heading"), false);
 
     // Table data row must contain escaped pipes and no raw newline inside the row
@@ -212,6 +212,46 @@ describe("exportComparisonMarkdown", () => {
     assert.ok(tableLines[2].includes("| School\\\\\\|Name |"));
     assert.ok(md.includes("- **Lowest Debt:** School\\\\\\|Name"));
     assert.equal(md.includes("School\\\\|Name"), false);
+  });
+
+  it("formats VND exports cleanly and includes includeLivingCosts and academic What-If overrides", () => {
+    const opt = makeResult({
+      optionId: "vn-opt",
+      optionName: "HUST",
+      totalGrossCost: 10_000,
+      totalAid: 2_000,
+      totalDebtAtGraduation: 5_000,
+      monthlyLoanPayment: 100,
+      totalLoanInterest: 500,
+    });
+    const summary = makeSummary([opt], {
+      lowestDebtOptionId: "vn-opt",
+      fastestRoiOptionId: "vn-opt",
+      maxDebtSavingsUsd: 1_000,
+      appliedWhatIf: {
+        loseMeritAfterYear1: false,
+        includeLivingCosts: false,
+        creditsPerSemesterOverride: 18,
+        apOrTransferCreditsOverride: 15,
+        summerCreditsPerYearOverride: 3,
+        failedOrRetakenCreditsOverride: 6,
+      },
+    });
+
+    const mdVnd = exportComparisonMarkdown(SAMPLE_PROFILE, summary, "VND");
+    assert.match(mdVnd, /^# UniAtlas Cost & Debt Comparison — Alex Rivera/m);
+    assert.ok(mdVnd.includes("Currency:** VND (1 USD = 25,400 VND)"));
+    assert.ok(mdVnd.includes("254,000,000 VND"));
+    assert.ok(mdVnd.includes("includeLivingCosts: false"));
+    assert.ok(mdVnd.includes("creditsPerSemesterOverride: 18 cr/sem"));
+    assert.ok(mdVnd.includes("apOrTransferCreditsOverride: 15 cr"));
+    assert.ok(mdVnd.includes("summerCreditsPerYearOverride: 3 cr/yr"));
+    assert.ok(mdVnd.includes("failedOrRetakenCreditsOverride: 6 cr"));
+
+    const csvVnd = exportComparisonCsv(summary, "VND");
+    const lines = csvVnd.trimEnd().split("\n");
+    assert.ok(lines[0].includes("total_gross_cost_vnd,total_aid_vnd"));
+    assert.ok(lines[1].includes("254000000,50800000"));
   });
 });
 

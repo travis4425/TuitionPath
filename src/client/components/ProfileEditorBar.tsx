@@ -67,18 +67,66 @@ function CurrencyAmountInput({
       step={stepVal}
       value={draft !== null ? draft : displayVal}
       onFocus={() => setDraft(String(displayVal))}
-      onBlur={() => setDraft(null)}
+      onBlur={() => {
+        if (draft !== null && draft.trim() !== "") {
+          const parsed = Number(draft);
+          if (Number.isFinite(parsed)) {
+            const nextUsdRaw = isVnd ? parsed / USD_TO_VND_RATE : parsed;
+            const clampedUsd = Math.max(minUsd, Math.min(maxUsd, nextUsdRaw));
+            onChangeUsd(Math.round(clampedUsd * 100) / 100);
+          }
+        }
+        setDraft(null);
+      }}
       onChange={(e) => {
         const raw = e.target.value;
         setDraft(raw);
+        if (raw.trim() === "") return;
         const parsed = Number(raw);
         if (!Number.isFinite(parsed)) return;
         const nextUsdRaw = isVnd ? parsed / USD_TO_VND_RATE : parsed;
         const clampedUsd = Math.max(minUsd, Math.min(maxUsd, nextUsdRaw));
-        const normalizedUsd = isVnd
-          ? Math.round(clampedUsd * 100) / 100
-          : Math.round(clampedUsd * 100) / 100;
-        onChangeUsd(normalizedUsd);
+        onChangeUsd(Math.round(clampedUsd * 100) / 100);
+      }}
+    />
+  );
+}
+
+interface NumericDraftInputProps {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onCommit: (next: number) => void;
+}
+
+function NumericDraftInput({ value, min, max, step, onCommit }: NumericDraftInputProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  return (
+    <input
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={draft !== null ? draft : value}
+      onFocus={() => setDraft(String(value))}
+      onBlur={() => {
+        if (draft !== null && draft.trim() !== "") {
+          const parsed = Number(draft);
+          if (Number.isFinite(parsed)) {
+            onCommit(Math.max(min, Math.min(max, parsed)));
+          }
+        }
+        setDraft(null);
+      }}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraft(raw);
+        if (raw.trim() === "") return;
+        const parsed = Number(raw);
+        if (!Number.isFinite(parsed)) return;
+        onCommit(Math.max(min, Math.min(max, parsed)));
       }}
     />
   );
@@ -95,7 +143,7 @@ export function ProfileEditorBar({
 }: ProfileEditorBarProps) {
   const { language, t } = useI18nTheme();
   const vnGpa10 = Math.min(10, Math.round((hunter.gpaScale4 / 4) * 10 * 10) / 10);
-  const currLabel = currency === "VND" ? "VNĐ" : "USD";
+  const currLabel = currency === "VND" ? (language === "vi" ? "VNĐ" : "VND") : "USD";
 
   return (
     <section className="panel profile-bar-panel" aria-label={t("profile.aria")}>
@@ -137,8 +185,8 @@ export function ProfileEditorBar({
                   minUsd={0}
                   maxUsd={500_000}
                   usdStep={500}
-                  vndRoundUnit={1_000_000}
-                  vndStep={5_000_000}
+                  vndRoundUnit={100_000}
+                  vndStep={1_000_000}
                   onChangeUsd={(v) =>
                     onProfileChange({ ...profile, annualFamilyContribution: v })
                   }
@@ -152,8 +200,8 @@ export function ProfileEditorBar({
                   minUsd={1_000}
                   maxUsd={1_000_000}
                   usdStep={1_000}
-                  vndRoundUnit={1_000_000}
-                  vndStep={5_000_000}
+                  vndRoundUnit={100_000}
+                  vndStep={1_000_000}
                   onChangeUsd={(v) =>
                     onProfileChange({ ...profile, expectedStartingSalary: v })
                   }
@@ -167,8 +215,8 @@ export function ProfileEditorBar({
                   minUsd={0}
                   maxUsd={250}
                   usdStep={0.5}
-                  vndRoundUnit={5_000}
-                  vndStep={10_000}
+                  vndRoundUnit={1_000}
+                  vndStep={5_000}
                   onChangeUsd={(v) => onProfileChange({ ...profile, hourlyWage: v })}
                 />
               </label>
@@ -195,47 +243,37 @@ export function ProfileEditorBar({
               </label>
               <label>
                 <span>{t("profile.gpa4")}</span>
-                <input
-                  type="number"
+                <NumericDraftInput
+                  value={hunter.gpaScale4}
                   min={0}
                   max={4}
                   step={0.05}
-                  value={hunter.gpaScale4}
-                  onChange={(e) => {
-                    const v = Math.max(0, Math.min(4, Number(e.target.value) || 0));
-                    onHunterChange({ ...hunter, gpaScale4: v });
-                  }}
+                  onCommit={(v) => onHunterChange({ ...hunter, gpaScale4: v })}
                 />
               </label>
               <label>
                 <span>{t("profile.gpa10")}</span>
-                <input
-                  type="number"
+                <NumericDraftInput
+                  value={vnGpa10}
                   min={0}
                   max={10}
                   step={0.1}
-                  value={vnGpa10}
-                  onChange={(e) => {
-                    const g10 = Math.max(0, Math.min(10, Number(e.target.value) || 0));
+                  onCommit={(g10) =>
                     onHunterChange({
                       ...hunter,
                       gpaScale4: Math.round((g10 / 10) * 4 * 100) / 100,
-                    });
-                  }}
+                    })
+                  }
                 />
               </label>
               <label>
                 <span>{t("profile.ielts")}</span>
-                <input
-                  type="number"
+                <NumericDraftInput
+                  value={hunter.ieltsScore}
                   min={0}
                   max={9}
                   step={0.5}
-                  value={hunter.ieltsScore}
-                  onChange={(e) => {
-                    const v = Math.max(0, Math.min(9, Number(e.target.value) || 0));
-                    onHunterChange({ ...hunter, ieltsScore: v });
-                  }}
+                  onCommit={(v) => onHunterChange({ ...hunter, ieltsScore: v })}
                 />
               </label>
             </div>
