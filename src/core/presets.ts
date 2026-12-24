@@ -1,6 +1,5 @@
 import type { StudentPreset } from "./types";
 import { findInstitutionById, institutionToCollegeOption } from "./institutions";
-import { applyScholarshipToOption, INSTITUTION_SCHOLARSHIPS } from "./scholarships";
 
 function fromInst(
   id: string,
@@ -10,14 +9,6 @@ function fromInst(
   const inst = findInstitutionById(id);
   if (!inst) throw new Error(`Missing benchmark institution: ${id}`);
   return { ...institutionToCollegeOption(inst, overrideId), ...patch };
-}
-
-function withScholarship(
-  opt: ReturnType<typeof institutionToCollegeOption>,
-  scholarshipId: string,
-) {
-  const s = INSTITUTION_SCHOLARSHIPS.find((x) => x.id === scholarshipId);
-  return s ? applyScholarshipToOption(opt, s) : opt;
 }
 
 /**
@@ -77,7 +68,7 @@ export const STUDENT_PRESETS: StudentPreset[] = [
     label: "Vietnam Tư thục & Quốc tế",
     region: "VN",
     tagline:
-      "ĐH FPT (OJT + Học bổng 50%) vs Fulbright VN (Need-Based 80%) vs RMIT Việt Nam (3 năm) từ biểu phí 2025–2026.",
+      "So sánh học phí niêm yết (chưa tính học bổng): ĐH FPT (9 kỳ + OJT) vs Fulbright VN (467,6tr/năm) vs RMIT Việt Nam (24 môn / 3 năm).",
     profile: {
       name: "Trang Le",
       division: "College/University",
@@ -92,14 +83,14 @@ export const STUDENT_PRESETS: StudentPreset[] = [
       loanTermYears: 7,
       totalDegreeCredits: 120,
       apOrTransferCredits: 0,
-      creditsPerSemester: 15,
+      creditsPerSemester: 16,
       summerCreditsPerYear: 0,
       failedOrRetakenCredits: 0,
     },
     options: [
-      withScholarship(fromInst("fpt-university", "vn-fpt"), "fpt-nguyen-van-dao-50"),
-      withScholarship(fromInst("fulbright-vietnam", "vn-fulbright"), "fulbright-vn-need-80"),
-      withScholarship(fromInst("rmit-vietnam", "vn-rmit"), "rmit-vn-vc-50"),
+      fromInst("fpt-university", "vn-fpt"),
+      fromInst("fulbright-vietnam", "vn-fulbright"),
+      fromInst("rmit-vietnam", "vn-rmit"),
     ],
     aidCatalog: [
       { id: "vnp-merit", name: "Student Ambassador / Club Lead Stipend", category: "scholarship", annualValueUsd: 700, weeklyHours: 0, notes: "Leadership recognition across private campuses." },
@@ -133,9 +124,9 @@ export const STUDENT_PRESETS: StudentPreset[] = [
       failedOrRetakenCredits: 0,
     },
     options: [
-      withScholarship(fromInst("nus-singapore", "gl-nus"), "nus-intl-ug-100"),
-      withScholarship(fromInst("kaist-korea", "gl-kaist"), "kaist-intl-full"),
-      withScholarship(fromInst("utokyo-japan", "gl-utokyo"), "mext-embassy-jp"),
+      fromInst("nus-singapore", "gl-nus"),
+      fromInst("kaist-korea", "gl-kaist"),
+      fromInst("utokyo-japan", "gl-utokyo"),
     ],
     aidCatalog: [
       { id: "gl-summer", name: "Summer Research Lab Fellowship", category: "grant", annualValueUsd: 2_400, weeklyHours: 0, notes: "URP / UROP paid undergraduate research." },
@@ -168,18 +159,9 @@ export const STUDENT_PRESETS: StudentPreset[] = [
       failedOrRetakenCredits: 0,
     },
     options: [
-      fromInst("de-anza-uc-berkeley-2plus2", "us-2plus2", {
-        annualNeedGrant: 4_500,
-      }),
-      fromInst("purdue-instate", "us-purdue", {
-        annualMeritScholarship: 3_000,
-        annualNeedGrant: 2_000,
-        scholarshipRenewalGpa: 3.0,
-      }),
-      withScholarship(
-        fromInst("usc-private", "us-usc", { annualNeedGrant: 4_000 }),
-        "usc-presidential-50",
-      ),
+      fromInst("de-anza-uc-berkeley-2plus2", "us-2plus2"),
+      fromInst("purdue-instate", "us-purdue"),
+      fromInst("usc-private", "us-usc"),
     ],
     aidCatalog: [
       { id: "us-pell-state", name: "Cal / State Supplemental Grant", category: "grant", annualValueUsd: 3_400, weeklyHours: 0, notes: "Need-based renewable grant." },
@@ -214,9 +196,9 @@ export const STUDENT_PRESETS: StudentPreset[] = [
       failedOrRetakenCredits: 0,
     },
     options: [
-      withScholarship(fromInst("unimelb-au", "intl-melb"), "unimelb-intl-50"),
-      withScholarship(fromInst("tum-munich", "intl-tum"), "tum-intl-waiver"),
-      withScholarship(fromInst("waterloo-coop", "intl-waterloo"), "waterloo-intl-stem"),
+      fromInst("unimelb-au", "intl-melb"),
+      fromInst("tum-munich", "intl-tum"),
+      fromInst("waterloo-coop", "intl-waterloo"),
     ],
     aidCatalog: [
       { id: "int-research", name: "Undergraduate Research Stipend", category: "grant", annualValueUsd: 2_800, weeklyHours: 0, notes: "Departmental project grant." },

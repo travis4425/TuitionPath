@@ -101,4 +101,73 @@ describe("v3 multi-province Vietnam + 8-country global catalog & scholarships", 
     assert.equal(tum.calendarYearsToGraduate, 3);
     assert.ok(waterloo.calendarYearsToGraduate >= 4);
   });
+
+  it("blocks ineligible scholarships strictly (incoming vs current stage, GPA, IELTS, financial need)", () => {
+    const rmitCurrent = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "rmit-vn-current-academic")!;
+    const fpt100 = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "fpt-nguyen-van-dao-100")!;
+    const fulbrightNeed = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "fulbright-vn-need-80")!;
+
+    const incomingAverage: StudentHunterProfile = {
+      gpaScale4: 3.5,
+      ieltsScore: 6.5,
+      studentStage: "incoming",
+      hasResearchOrOlympiad: false,
+      hasCommunityLeadership: false,
+      needsFinancialAid: false,
+    };
+
+    const rmitRes = evaluateScholarshipReadiness(rmitCurrent, incomingAverage);
+    assert.equal(rmitRes.eligible, false);
+    assert.ok(rmitRes.blockingReasons.some((r) => r.toLowerCase().includes("currently enrolled")));
+
+    const needRes = evaluateScholarshipReadiness(fulbrightNeed, incomingAverage);
+    assert.equal(needRes.eligible, false);
+    assert.ok(needRes.blockingReasons.some((r) => r.toLowerCase().includes("financial need")));
+
+    // FPT Nguyễn Văn Đạo does not require IELTS 6.5 (only Olympiad/portfolio + GPA + leadership)
+    const fptQualified: StudentHunterProfile = {
+      gpaScale4: 3.7,
+      ieltsScore: 5.5,
+      studentStage: "incoming",
+      hasResearchOrOlympiad: true,
+      hasCommunityLeadership: true,
+      needsFinancialAid: false,
+    };
+    const fptRes = evaluateScholarshipReadiness(fpt100, fptQualified);
+    assert.equal(fptRes.eligible, true);
+    assert.equal(fptRes.blockingReasons.length, 0);
+
+    // Enrolled student qualifies for RMIT Academic Achievement when GPA >= 3.4
+    const rmitCurrentRes = evaluateScholarshipReadiness(rmitCurrent, {
+      ...incomingAverage,
+      studentStage: "current",
+      gpaScale4: 3.5,
+    });
+    assert.equal(rmitCurrentRes.eligible, true);
+  });
+
+  it("starts all 5 presets at honest published sticker price with zero pre-applied scholarships", () => {
+    for (const preset of STUDENT_PRESETS) {
+      for (const opt of preset.options) {
+        assert.equal(opt.activeScholarshipId, undefined, `${preset.id}/${opt.id} has pre-applied scholarship`);
+        assert.equal(opt.tuitionPercentScholarship ?? 0, 0, `${preset.id}/${opt.id} has pre-baked % waiver`);
+        assert.equal(opt.annualMeritScholarship, 0, `${preset.id}/${opt.id} has pre-baked merit`);
+      }
+    }
+  });
+
+  it("models multi-year tuition step schedules and per-course billing (RMIT 24 courses / 3 yrs)", () => {
+    const preset = STUDENT_PRESETS.find((p) => p.id === "vn-tech-pathways")!;
+    const summary = compareOptions(preset.options, preset.profile);
+    const rmit = summary.results.find((r) => r.institutionId === "rmit-vietnam")!;
+    assert.equal(rmit.billingModel, "per_course");
+    assert.equal(rmit.calendarYearsToGraduate, 3);
+    assert.ok(rmit.years[2].tuition > rmit.years[0].tuition, "RMIT tuition should rise from Year 1 to Year 3");
+
+    const vn3 = STUDENT_PRESETS.find((p) => p.id === "vn-3-mien")!;
+    const vn3Summary = compareOptions(vn3.options, vn3.profile);
+    const hust = vn3Summary.results.find((r) => r.institutionId === "hust-standard")!;
+    assert.equal(hust.billingModel, "per_credit");
+    assert.ok(hust.years[3].tuition > hust.years[0].tuition, "HUST tuition should rise across years");
+  });
 });

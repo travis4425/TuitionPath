@@ -29,20 +29,21 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
       "ctu-cantho",
     ],
     regions: ["VN"],
+    eligibleStage: "current",
     tuitionPercentWaiver: 100,
     annualFixedUsd: 0,
     oneTimeUsd: 0,
     maxSemesters: 8,
     renewalGpa: 3.6,
-    minGpa4: 3.5,
+    minGpa4: 3.6,
     requiresEssayOrInterview: false,
     requiresFinancialNeed: false,
-    deadlineWindow: "Xét tự động cuối mỗi học kỳ",
+    deadlineWindow: "Xét cuối mỗi học kỳ (SV đang học)",
     officialUrl: "https://hcmut.edu.vn",
-    coverageSummary: "100% học phí học kỳ (loại Xuất sắc) hoặc 50–70% (loại Giỏi/Khá).",
+    coverageSummary: "Chỉ xét sau khi đã hoàn thành học kỳ tại trường công lập: 100% học phí kỳ (Xuất sắc) hoặc 50–70% (Giỏi/Khá).",
     huntingTips: [
-      "Giữ điểm GPA >= 3.6/4.0 và điểm rèn luyện >= 80–90 mỗi kỳ — đây là kênh hoàn học phí chắc chắn nhất tại trường công.",
-      "Đừng dồn quá nhiều môn đại cương khó cùng 1 kỳ; xen kẽ môn dễ để bảo vệ mức xét học bổng liên tục.",
+      "Không cấp trước khi nhập học — phải giữ GPA học kỳ >= 3.6/4.0 và điểm rèn luyện >= 80–90 ở trường công.",
+      "Đừng dồn quá nhiều môn đại cương khó cùng 1 kỳ; xen kẽ môn để bảo vệ mức xét học bổng liên tục.",
     ],
   },
   {
@@ -60,6 +61,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
       "hue-university",
     ],
     regions: ["VN"],
+    eligibleStage: "current",
     tuitionPercentWaiver: 0,
     annualFixedUsd: 900,
     oneTimeUsd: 0,
@@ -71,7 +73,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     requiresFinancialNeed: false,
     deadlineWindow: "Tháng 8–10 hàng năm (qua Phòng CTSV)",
     officialUrl: "https://hust.edu.vn",
-    coverageSummary: "~20–25 triệu VNĐ/năm (~$900 USD) + cơ hội thực tập / mentor kỹ sư.",
+    coverageSummary: "~20–25 triệu VNĐ/năm (~$900 USD) + cơ hội thực tập / mentor kỹ sư (xét cho SV đang học).",
     huntingTips: [
       "Thắng giải Hackathon / ICPC / NCKH sinh viên sẽ giúp hồ sơ vượt xa sinh viên chỉ có GPA cao.",
       "Theo dõi fanpage Phòng Công tác Sinh viên và Đoàn trường đầu mỗi học kỳ vì nhiều suất hết hạn rất nhanh.",
@@ -83,44 +85,45 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     provider: "University",
     institutionIds: ["fpt-university", "fpt-danang"],
     regions: ["VN"],
+    eligibleStage: "incoming",
     tuitionPercentWaiver: 100,
     annualFixedUsd: 0,
     oneTimeUsd: 0,
-    maxSemesters: 8,
-    renewalGpa: 3.2,
+    maxSemesters: 9,
+    renewalGpa: 3.0,
     minGpa4: 3.6,
-    minIelts: 6.5,
     requiresEssayOrInterview: true,
     requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
-    deadlineWindow: "Kỳ thi học bổng FPT: Tháng 3–5 hàng năm",
+    deadlineWindow: "Xét tuyển / Hội đồng Nhân tài: Tháng 3–6 hàng năm",
     officialUrl: "https://fpt.edu.vn",
-    coverageSummary: "Miễn 100% học phí chuyên ngành 9 học kỳ (tiết kiệm ~300–400 triệu VNĐ).",
+    coverageSummary: "Miễn 100% học phí 9 kỳ chuyên ngành (xét thẳng giải HSG Quốc gia/Olympic hoặc qua Hội đồng Tìm kiếm Nhân tài Kỷ nguyên số). Không bắt buộc IELTS 6.5 (IELTS 6.0 chỉ để miễn tiếng Anh dự bị).",
     huntingTips: [
-      "Ôn kỹ tư duy logic/toán (kiểu thi học bổng FPT) hoặc nộp giải HSG Quốc gia/Tỉnh để được xét thẳng.",
-      "Đăng ký đợt thi sớm (tháng 3–4) khi chỉ tiêu học bổng 70%–100% còn rộng.",
+      "Cấp thẳng cho giải Nhất/Nhì/Ba HSG Quốc gia hoặc đội tuyển Olympic quốc tế; hoặc nộp hồ sơ dự án + video + phỏng vấn Hội đồng.",
+      "Nên có IELTS >= 6.0 để được miễn 1–6 mức Tiếng Anh dự bị (~9,17–13,1tr/mức).",
     ],
   },
   {
     id: "fpt-nguyen-van-dao-50",
-    name: "Học bổng Nguyễn Văn Đạo — 50% (ĐH FPT)",
+    name: "Học bổng Nguyễn Văn Đạo — 50% Toàn khóa (ĐH FPT)",
     provider: "University",
     institutionIds: ["fpt-university", "fpt-danang"],
     regions: ["VN"],
+    eligibleStage: "incoming",
     tuitionPercentWaiver: 50,
     annualFixedUsd: 0,
     oneTimeUsd: 0,
-    maxSemesters: 8,
+    maxSemesters: 9,
     renewalGpa: 3.0,
-    minGpa4: 3.2,
-    requiresEssayOrInterview: false,
+    minGpa4: 3.4,
+    requiresEssayOrInterview: true,
     requiresFinancialNeed: false,
     deadlineWindow: "Tháng 3–6 hàng năm",
     officialUrl: "https://fpt.edu.vn",
-    coverageSummary: "Giảm 50% học phí chuyên ngành toàn khóa (cả TP.HCM, HN và Đà Nẵng).",
+    coverageSummary: "Giảm 50% học phí chuyên ngành toàn khóa (cả TP.HCM, HN và Đà Nẵng), xét theo học bạ Top đầu + hồ sơ năng lực/phỏng vấn.",
     huntingTips: [
-      "Có thể dùng điểm SchoolRank top 10–20% để đăng ký thi giữ suất trước kỳ thi tốt nghiệp THPT.",
-      "Cân nhắc cơ sở Đà Nẵng/Cần Thơ (đã giảm sẵn 30% học phí) kết hợp học bổng 50% để tối ưu chi phí.",
+      "Chuẩn bị bảng điểm THPT Top đầu, hồ sơ năng lực và video giới thiệu bản thân/dự án cho vòng xét Hội đồng.",
+      "Cân nhắc cơ sở Đà Nẵng/Cần Thơ (đã giảm sẵn 30% học phí vùng) để tối ưu tổng chi phí.",
     ],
   },
   {
@@ -171,49 +174,100 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     ],
   },
   {
-    id: "rmit-vn-vc-50",
-    name: "RMIT Vietnam Academic Achievement — 50%",
+    id: "rmit-vn-vc-100",
+    name: "RMIT Vietnam Vice-Chancellor’s Scholars (100%)",
     provider: "University",
     institutionIds: ["rmit-vietnam"],
     regions: ["VN"],
-    tuitionPercentWaiver: 50,
+    eligibleStage: "incoming",
+    tuitionPercentWaiver: 100,
     annualFixedUsd: 0,
     oneTimeUsd: 0,
     maxSemesters: 6,
+    renewalGpa: 3.2,
+    minGpa4: 3.7,
+    minIelts: 6.5,
+    requiresEssayOrInterview: true,
+    requiresPortfolioOrOlympiad: true,
+    requiresFinancialNeed: false,
+    deadlineWindow: "Tháng 5–7 (sau khi có Thư mời nhập học)",
+    officialUrl: "https://www.rmit.edu.vn/study-at-rmit/scholarships",
+    coverageSummary: "Học bổng danh giá nhất của RMIT VN cho tân sinh viên: 100% học phí chương trình Cử nhân (cần Thư mời nhập học, hồ sơ lãnh đạo, thư giới thiệu & phỏng vấn).",
+    huntingTips: [
+      "Phải có Thư mời nhập học (Letter of Offer) từ RMIT trước khi nộp hồ sơ học bổng.",
+      "Chuẩn bị video giới thiệu, thư giới thiệu giáo viên và bằng chứng tác động cộng đồng cụ thể.",
+    ],
+  },
+  {
+    id: "rmit-vn-current-academic",
+    name: "RMIT Vietnam Academic Achievement (SV đang học — 50% phần còn lại)",
+    provider: "University",
+    institutionIds: ["rmit-vietnam"],
+    regions: ["VN"],
+    eligibleStage: "current",
+    tuitionPercentWaiver: 50,
+    annualFixedUsd: 0,
+    oneTimeUsd: 0,
+    maxSemesters: 4,
+    renewalGpa: 3.4,
+    minGpa4: 3.4,
+    requiresEssayOrInterview: false,
+    requiresFinancialNeed: false,
+    deadlineWindow: "Xét theo đợt cho SV RMIT đã hoàn thành >= 96 credit points",
+    officialUrl: "https://www.rmit.edu.vn/study-at-rmit/scholarships",
+    coverageSummary: "CHỈ dành cho sinh viên đang học tại RMIT VN đã hoàn thành tối thiểu 96 credit points với GPA >= 3.4/4.0: giảm 25%–50% học phí các môn còn lại.",
+    huntingTips: [
+      "Tân sinh viên chưa thể nhận suất này ngay năm 1 — cần hoàn thành ít nhất 8 môn (96 credit points) tại RMIT trước.",
+      "Xếp hạng cạnh tranh thuần theo GPA tích lũy và số tín chỉ đã hoàn thành.",
+    ],
+  },
+  {
+    id: "fulbright-vn-merit-60",
+    name: "Fulbright Vietnam Merit Scholarship (Dean / Provost 60%–80%)",
+    provider: "University",
+    institutionIds: ["fulbright-vietnam"],
+    regions: ["VN"],
+    eligibleStage: "incoming",
+    tuitionPercentWaiver: 60,
+    annualFixedUsd: 0,
+    oneTimeUsd: 0,
+    maxSemesters: 8,
     renewalGpa: 3.0,
     minGpa4: 3.5,
     minIelts: 6.5,
     requiresEssayOrInterview: true,
+    requiresPortfolioOrOlympiad: true,
     requiresFinancialNeed: false,
-    deadlineWindow: "Tháng 5–7 (kỳ tháng 10)",
-    officialUrl: "https://www.rmit.edu.vn",
-    coverageSummary: "Giảm 50% học phí cho toàn bộ 3 năm Cử nhân (~550 triệu VNĐ).",
+    deadlineWindow: "Priority Cycle: Tháng 11–12 | Spring: Tháng 3–4",
+    officialUrl: "https://fulbright.edu.vn/vi/hoc-phi-va-ho-tro-tai-chinh/",
+    coverageSummary: "Học bổng thành tích (President 100%, Provost 80%, Dean 60%, 10%–50%) xét toàn diện qua bài luận, hoạt động và phỏng vấn — không yêu cầu chứng minh khó khăn tài chính.",
     huntingTips: [
-      "Chuẩn bị video giới thiệu 2 phút rõ ràng, có dẫn chứng tác động cộng đồng và thành tích học tập thật.",
-      "Kiểm tra điều kiện IELTS sớm (6.5+ không kỹ năng dưới 6.0) để không tốn học phí tiếng Anh dự bị.",
+      "Thể hiện rõ 3 giá trị Fulbright tìm kiếm: Intellectual Curiosity, Pioneering Spirit và Care for Others.",
+      "Nộp hồ sơ học bổng song song với hồ sơ tuyển sinh ở vòng Priority để cạnh tranh ngân sách cao nhất.",
     ],
   },
   {
     id: "fulbright-vn-need-80",
-    name: "Fulbright Vietnam Need-Based Financial Aid — 80%",
+    name: "Fulbright Vietnam Need-Based Financial Aid — Hỗ trợ tài chính",
     provider: "University",
     institutionIds: ["fulbright-vietnam"],
     regions: ["VN"],
+    eligibleStage: "incoming",
     tuitionPercentWaiver: 80,
     annualFixedUsd: 0,
     oneTimeUsd: 0,
     maxSemesters: 8,
     renewalGpa: 2.5,
-    minGpa4: 3.1,
+    minGpa4: 3.0,
     minIelts: 6.5,
     requiresEssayOrInterview: true,
     requiresFinancialNeed: true,
     deadlineWindow: "Priority Cycle: Tháng 11–12 | Spring: Tháng 3–4",
     officialUrl: "https://fulbright.edu.vn/vi/hoc-phi-va-ho-tro-tai-chinh/",
-    coverageSummary: "Hỗ trợ tới 80–100% học phí (và cả phí KTX với hộ khó khăn) dựa trên năng lực chi trả gia đình.",
+    coverageSummary: "Hỗ trợ 10%–100% học phí (và KTX với hộ khó khăn) dựa hoàn toàn trên hồ sơ chứng minh thu nhập gia đình.",
     huntingTips: [
-      "Xét hoàn toàn dựa trên minh bạch tài chính gia đình (sao kê, thu nhập, người phụ thuộc) — không cắt vì điểm thấp như học bổng thành tích.",
-      "Nộp Priority Cycle để hội đồng có đủ thời gian phỏng vấn và cấp ngân sách hỗ trợ cao nhất.",
+      "Bắt buộc kê khai minh bạch thu nhập, tài sản và người phụ thuộc của gia đình — không dành cho hồ sơ không có nhu cầu tài chính.",
+      "Nộp Priority Cycle để hội đồng có đủ thời gian thẩm định hồ sơ tài chính.",
     ],
   },
   {
@@ -594,8 +648,23 @@ export function evaluateScholarshipReadiness(
   hunter: StudentHunterProfile,
 ): ScholarshipMatchResult {
   const gaps: string[] = [];
+  const blockingReasons: string[] = [];
   const strengths: string[] = [];
   let score = 55;
+
+  const stage = hunter.studentStage ?? "incoming";
+  const reqStage = scholarship.eligibleStage ?? "both";
+  if (reqStage === "current" && stage !== "current") {
+    score -= 35;
+    const msg = "Only for currently enrolled university students (requires completed semesters/credits)";
+    gaps.push(msg);
+    blockingReasons.push(msg);
+  } else if (reqStage === "incoming" && stage === "current") {
+    score -= 35;
+    const msg = "Only for incoming freshmen applying for admission (not current students)";
+    gaps.push(msg);
+    blockingReasons.push(msg);
+  }
 
   if (hunter.gpaScale4 >= scholarship.minGpa4) {
     score += 20;
@@ -603,7 +672,9 @@ export function evaluateScholarshipReadiness(
   } else {
     const diff = scholarship.minGpa4 - hunter.gpaScale4;
     score -= diff >= 0.4 ? 28 : 14;
-    gaps.push(`Need GPA ${scholarship.minGpa4.toFixed(2)}+ (currently ${hunter.gpaScale4.toFixed(2)})`);
+    const msg = `Need GPA ${scholarship.minGpa4.toFixed(2)}+ (currently ${hunter.gpaScale4.toFixed(2)})`;
+    gaps.push(msg);
+    blockingReasons.push(msg);
   }
 
   if (scholarship.minIelts !== undefined) {
@@ -612,7 +683,9 @@ export function evaluateScholarshipReadiness(
       strengths.push(`IELTS ${hunter.ieltsScore.toFixed(1)} clears ${scholarship.minIelts.toFixed(1)}+`);
     } else {
       score -= 18;
-      gaps.push(`Need IELTS ${scholarship.minIelts.toFixed(1)}+ (currently ${hunter.ieltsScore.toFixed(1)})`);
+      const msg = `Need IELTS ${scholarship.minIelts.toFixed(1)}+ (currently ${hunter.ieltsScore.toFixed(1)})`;
+      gaps.push(msg);
+      blockingReasons.push(msg);
     }
   }
 
@@ -621,8 +694,10 @@ export function evaluateScholarshipReadiness(
       score += 10;
       strengths.push("Has Olympiad / research / shipped project spike");
     } else {
-      score -= 14;
-      gaps.push("Stronger with Olympiad, research, or major shipped project");
+      score -= 16;
+      const msg = "Requires Olympiad / research / verifiable project proof";
+      gaps.push(msg);
+      blockingReasons.push(msg);
     }
   }
 
@@ -631,8 +706,10 @@ export function evaluateScholarshipReadiness(
       score += 6;
       strengths.push("Leadership story ready for essays & interviews");
     } else {
-      score -= 5;
-      gaps.push("Prepare strong essay / leadership proof");
+      score -= 10;
+      const msg = "Requires leadership profile & essay/interview readiness";
+      gaps.push(msg);
+      blockingReasons.push(msg);
     }
   }
 
@@ -642,19 +719,21 @@ export function evaluateScholarshipReadiness(
       strengths.push("Matches financial-need eligibility");
     } else {
       score -= 30;
-      gaps.push("Requires documented family financial need");
+      const msg = "Requires documented family financial need";
+      gaps.push(msg);
+      blockingReasons.push(msg);
     }
   }
 
+  const eligible = blockingReasons.length === 0;
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
-  const tier: ScholarshipMatchResult["tier"] =
-    gaps.length === 0 || (clamped >= 72 && !gaps.some((g) => g.includes("financial need")))
-      ? "strong_match"
-      : clamped >= 45
-        ? "stretch"
-        : "gap";
+  const tier: ScholarshipMatchResult["tier"] = eligible
+    ? "strong_match"
+    : clamped >= 45
+      ? "stretch"
+      : "gap";
 
-  return { scholarship, tier, readinessScore: clamped, gaps, strengths };
+  return { scholarship, tier, readinessScore: clamped, eligible, blockingReasons, gaps, strengths };
 }
 
 export function applyScholarshipToOption(

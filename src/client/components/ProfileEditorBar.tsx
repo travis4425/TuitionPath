@@ -103,6 +103,21 @@ export function ProfileEditorBar({
             <div className="profile-group-title">{t("profile.hunterGroup")}</div>
             <div className="profile-fields">
               <label>
+                <span>{t("profile.stage")}</span>
+                <select
+                  value={hunter.studentStage ?? "incoming"}
+                  onChange={(e) =>
+                    onHunterChange({
+                      ...hunter,
+                      studentStage: e.target.value === "current" ? "current" : "incoming",
+                    })
+                  }
+                >
+                  <option value="incoming">{t("profile.stageIncoming")}</option>
+                  <option value="current">{t("profile.stageCurrent")}</option>
+                </select>
+              </label>
+              <label>
                 <span>{t("profile.gpa4")}</span>
                 <input
                   type="number"

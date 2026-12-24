@@ -30,6 +30,7 @@ interface ScholarshipHubPanelProps {
     institution: InstitutionBenchmark,
     scholarship: InstitutionScholarship,
   ) => void;
+  onGoToTuition?: () => void;
 }
 
 type HubTab = "compared" | "finder" | "roadmap";
@@ -51,6 +52,7 @@ export function ScholarshipHubPanel({
   onApplyScholarship,
   onClearScholarship,
   onSwapAndApply,
+  onGoToTuition,
 }: ScholarshipHubPanelProps) {
   const { locale, t } = useI18nTheme();
   const [tab, setTab] = useState<HubTab>("compared");
@@ -124,6 +126,15 @@ export function ScholarshipHubPanel({
         </div>
       </div>
 
+      <div className="schol-gate-notice" role="note">
+        <span>{t("hub.gateHint")}</span>
+        {onGoToTuition && (
+          <button type="button" className="btn-link" onClick={onGoToTuition}>
+            {t("hub.viewTuition")}
+          </button>
+        )}
+      </div>
+
       {tab === "compared" && (
         <div className="compared-scholarships-grid">
           {visibleOptions.map((opt) => {
@@ -157,17 +168,18 @@ export function ScholarshipHubPanel({
                   const tipsOpen = Boolean(expandedTips[`${opt.id}-${s.id}`]);
                   const tierCls = TIER_CLASS[match.tier];
                   const tierLabel = t(`tier.${match.tier}` as TKey);
+                  const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
 
                   return (
                     <article
                       key={s.id}
-                      className={`schol-card ${isActive ? "is-active" : ""}`}
+                      className={`schol-card ${isActive ? "is-active" : ""} ${!match.eligible ? "is-ineligible" : ""}`}
                     >
                       <div className="schol-card-top">
                         <span className={`tier-badge ${tierCls}`}>
                           {tierLabel} · {match.readinessScore}%
                         </span>
-                        <span className="schol-provider">{s.provider}</span>
+                        <span className="schol-stage-tag">{t(stageKey)}</span>
                       </div>
                       <h4 className="schol-name">{s.name}</h4>
                       <p className="schol-coverage">{s.coverageSummary}</p>
@@ -182,9 +194,9 @@ export function ScholarshipHubPanel({
 
                       {s.bondNote && <div className="schol-bond">⚠ {s.bondNote}</div>}
 
-                      {match.gaps.length > 0 && (
+                      {match.blockingReasons.length > 0 && (
                         <ul className="schol-gaps">
-                          {match.gaps.map((g, i) => (
+                          {match.blockingReasons.map((g, i) => (
                             <li key={i}>{g}</li>
                           ))}
                         </ul>
@@ -203,9 +215,11 @@ export function ScholarshipHubPanel({
                           <button
                             type="button"
                             className="btn btn-apply-schol btn-sm"
-                            onClick={() => onApplyScholarship(opt.id, s)}
+                            disabled={!match.eligible}
+                            title={!match.eligible ? match.blockingReasons.join("; ") : undefined}
+                            onClick={() => match.eligible && onApplyScholarship(opt.id, s)}
                           >
-                            {t("hub.apply")}
+                            {match.eligible ? t("hub.apply") : t("hub.notEligible")}
                           </button>
                         )}
                         <button
@@ -309,29 +323,43 @@ export function ScholarshipHubPanel({
               const primaryInst = institutions.find((i) => i.id === s.institutionIds[0]);
               const tipsOpen = Boolean(expandedTips[`finder-${s.id}`]);
 
+              const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
+
               return (
-                <article key={s.id} className="schol-card">
+                <article key={s.id} className={`schol-card ${!match.eligible ? "is-ineligible" : ""}`}>
                   <div className="schol-card-top">
                     <span className={`tier-badge ${tierCls}`}>
                       {tierLabel} · {match.readinessScore}%
                     </span>
-                    <span className="schol-provider">
-                      {s.regions.map((r) => t(`region.${r}` as TKey)).join(", ")} · {s.provider}
-                    </span>
+                    <span className="schol-stage-tag">{t(stageKey)}</span>
+                  </div>
+                  <div className="schol-provider">
+                    {s.regions.map((r) => t(`region.${r}` as TKey)).join(", ")} · {s.provider}
                   </div>
                   <h4 className="schol-name">{s.name}</h4>
                   <p className="schol-coverage">{s.coverageSummary}</p>
                   <div className="schol-deadline">{t("hub.deadline", { d: s.deadlineWindow })}</div>
                   {s.bondNote && <div className="schol-bond">⚠ {s.bondNote}</div>}
+                  {match.blockingReasons.length > 0 && (
+                    <ul className="schol-gaps">
+                      {match.blockingReasons.map((g, i) => (
+                        <li key={i}>{g}</li>
+                      ))}
+                    </ul>
+                  )}
 
                   <div className="schol-actions">
                     {primaryInst && (
                       <button
                         type="button"
                         className="btn btn-apply-schol btn-sm"
-                        onClick={() => onSwapAndApply(targetSlot, primaryInst, s)}
+                        disabled={!match.eligible}
+                        title={!match.eligible ? match.blockingReasons.join("; ") : undefined}
+                        onClick={() => match.eligible && onSwapAndApply(targetSlot, primaryInst, s)}
                       >
-                        {t("hub.swapApply", { n: targetSlot + 1 })}
+                        {match.eligible
+                          ? t("hub.swapApply", { n: targetSlot + 1 })
+                          : t("hub.notEligible")}
                       </button>
                     )}
                     <button

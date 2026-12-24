@@ -9,7 +9,6 @@ import {
   type AidItem,
   type CollegeOption,
   type ComparisonSummary,
-  type DisplayCurrency,
   type HuntingRoadmapStage,
   type InstitutionBenchmark,
   type InstitutionScholarship,
@@ -46,11 +45,23 @@ const MAX_INFLATION_INPUT = 20;
 const VN_CITIES = ["ALL", "Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ"] as const;
 const ALL_REGIONS: Array<"ALL" | RegionCode> = ["ALL", "VN", "US", "SG", "KR", "JP", "AU", "CA", "DE"];
 
+type AppPage = "tuition" | "scholarships" | "simulator";
+
+function readPageFromHash(): AppPage {
+  if (typeof window === "undefined") return "tuition";
+  const hash = window.location.hash.replace(/^#\/?/, "");
+  if (hash === "scholarships" || hash === "simulator" || hash === "tuition") {
+    return hash;
+  }
+  return "tuition";
+}
+
 const DEFAULT_HUNTER: StudentHunterProfile = {
-  gpaScale4: 3.6,
-  ieltsScore: 7.0,
-  hasResearchOrOlympiad: true,
-  hasCommunityLeadership: true,
+  gpaScale4: 3.5,
+  ieltsScore: 6.5,
+  studentStage: "incoming",
+  hasResearchOrOlympiad: false,
+  hasCommunityLeadership: false,
   needsFinancialAid: false,
 };
 
@@ -90,19 +101,24 @@ function institutionToSwapPatch(
     academicYear: inst.academicYear,
     localCurrencyNote: inst.localCurrencyNote,
     billingBadge: inst.billingBadge,
+    billingModel: inst.billingModel,
+    creditsPerCourse: inst.creditsPerCourse,
+    costPerCourseUsd: inst.costPerCourseUsd,
+    tuitionStepSchedule: inst.tuitionStepSchedule ? [...inst.tuitionStepSchedule] : undefined,
+    escalationNote: inst.escalationNote,
     bondWarning: inst.bondWarning,
     totalDegreeCredits: inst.totalDegreeCredits,
     annualTuitionYears1To2: inst.annualTuitionYears1To2,
     annualTuitionYears3To4: inst.annualTuitionYears3To4,
     annualLivingCost: inst.annualLivingCost,
-    annualMeritScholarship: inst.defaultMeritScholarship ?? 0,
-    annualNeedGrant: inst.defaultNeedGrant ?? 0,
+    annualMeritScholarship: 0,
+    annualNeedGrant: 0,
     tuitionInflationPercent: inst.tuitionInflationPercent,
     scholarshipRenewalGpa: inst.scholarshipRenewalGpa,
     flatRateMinCredits: inst.flatRateMinCredits,
     flatRateMaxCredits: inst.flatRateMaxCredits,
     perCreditOverloadUsd: inst.perCreditOverloadUsd,
-    tuitionPercentScholarship: inst.defaultTuitionPercentScholarship ?? 0,
+    tuitionPercentScholarship: 0,
     oneTimeEntryGrantUsd: 0,
     maxScholarshipSemesters: inst.maxScholarshipSemesters,
     coopSemestersCount: inst.defaultCoopSemesters,
@@ -111,8 +127,8 @@ function institutionToSwapPatch(
 }
 
 export function App() {
-  const { locale, setLocale, theme, toggleTheme, t } = useI18nTheme();
-  const [currency, setCurrency] = useState<DisplayCurrency>("USD");
+  const { locale, setLocale, theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
+  const [page, setPage] = useState<AppPage>(() => readPageFromHash());
   const [presets, setPresets] = useState<StudentPreset[]>([]);
   const [institutions, setInstitutions] = useState<InstitutionBenchmark[]>([]);
   const [scholarships, setScholarships] = useState<InstitutionScholarship[]>([]);
@@ -126,7 +142,24 @@ export function App() {
   const [activePresetId, setActivePresetId] = useState<string>("");
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [hunter, setHunter] = useState<StudentHunterProfile>(DEFAULT_HUNTER);
-  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(true);
+
+  const navigateTo = useCallback((next: AppPage) => {
+    setPage(next);
+    if (typeof window !== "undefined") {
+      if (window.location.hash !== `#${next}`) {
+        window.history.replaceState(null, "", `#${next}`);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onHashChange = () => setPage(readPageFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   const [options, setOptions] = useState<CollegeOption[]>([]);
   const [aidCatalog, setAidCatalog] = useState<AidItem[]>([]);
@@ -335,7 +368,6 @@ export function App() {
     setEditorNotices({});
     setSwapSlotIndex(null);
     setMaxWeeklyHours(preset.region === "VN" ? 14 : DEFAULT_MAX_WEEKLY_HOURS);
-    setCurrency(preset.region === "VN" ? "VND" : "USD");
     setSimulating(false);
     setOptimizing(false);
     setSimError(null);
@@ -533,8 +565,7 @@ export function App() {
 
   const handleJumpToScholarships = (optionId: string) => {
     setFocusedScholOptionId(optionId);
-    const el = document.getElementById("scholarship-hub");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    navigateTo("scholarships");
   };
 
   const handleSavePlan = async (e: FormEvent) => {
@@ -743,11 +774,37 @@ export function App() {
             </div>
           </div>
 
-          <div className="hero-meta-row">
-            <span className="hero-badge">{t("badge.event")}</span>
-            <span className="hero-badge badge-gold">
-              {t("badge.counts", { schools: institutions.length, scholarships: scholarships.length })}
-            </span>
+          <nav className="page-nav-bar" aria-label={t("nav.aria")}>
+            <button
+              type="button"
+              className={`page-nav-btn ${page === "tuition" ? "active" : ""}`}
+              aria-current={page === "tuition" ? "page" : undefined}
+              onClick={() => navigateTo("tuition")}
+            >
+              <span>{t("nav.tuition")}</span>
+            </button>
+            <button
+              type="button"
+              className={`page-nav-btn ${page === "scholarships" ? "active" : ""}`}
+              aria-current={page === "scholarships" ? "page" : undefined}
+              onClick={() => navigateTo("scholarships")}
+            >
+              <span>{t("nav.scholarships")}</span>
+              {options.filter((o) => Boolean(o.activeScholarshipId)).length > 0 && (
+                <span className="nav-count-badge">
+                  {options.filter((o) => Boolean(o.activeScholarshipId)).length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              className={`page-nav-btn ${page === "simulator" ? "active" : ""}`}
+              aria-current={page === "simulator" ? "page" : undefined}
+              onClick={() => navigateTo("simulator")}
+            >
+              <span>{t("nav.simulator")}</span>
+              {hasActiveOverrides && <span className="nav-dot" aria-hidden="true" />}
+            </button>
             {profile && (
               <span className="hero-profile-note mono">
                 {t("hero.profileNote", {
@@ -757,7 +814,7 @@ export function App() {
                 })}
               </span>
             )}
-          </div>
+          </nav>
 
           {showSaveForm && (
             <form className="save-inline-bar" onSubmit={handleSavePlan}>
@@ -860,19 +917,13 @@ export function App() {
           </div>
         )}
 
-        {profile && (
-          <ProfileEditorBar
-            profile={profile}
-            hunter={hunter}
-            currency={currency}
-            open={profileEditorOpen}
-            onToggleOpen={() => setProfileEditorOpen((o) => !o)}
-            onProfileChange={setProfile}
-            onHunterChange={setHunter}
-          />
-        )}
+        {page === "tuition" && (
+          <>
+            <div className="static-data-note" role="note">
+              {t("tuition.staticNote")}
+            </div>
 
-        <section className="preset-section" aria-labelledby="presets-heading">
+            <section className="preset-section" aria-labelledby="presets-heading">
           <div className="preset-bar-header">
             <h2 id="presets-heading" className="section-heading">
               {explorerMode === "combos"
@@ -1061,6 +1112,8 @@ export function App() {
             </div>
           )}
         </section>
+          </>
+        )}
 
         {loadingInit ? (
           <div className="panel loading-panel">
@@ -1070,13 +1123,15 @@ export function App() {
           summary &&
           profile && (
             <>
-              <DegreeTimelineRibbon
-                results={summary.results}
-                expectedStartingSalary={profile.expectedStartingSalary}
-                currency={currency}
-              />
+              {page === "tuition" && (
+                <>
+                  <DegreeTimelineRibbon
+                    results={summary.results}
+                    expectedStartingSalary={profile.expectedStartingSalary}
+                    currency={currency}
+                  />
 
-              <section className="scenarios-section" aria-labelledby="scenarios-heading">
+                  <section className="scenarios-section" aria-labelledby="scenarios-heading">
                 <div className="preset-bar-header">
                   <div>
                     <h2 id="scenarios-heading" className="section-heading">
@@ -1134,8 +1189,10 @@ export function App() {
                           {res.cityOrProvince && (
                             <span className="citation-chip">{res.cityOrProvince}</span>
                           )}
-                          {res.billingBadge && (
-                            <span className="citation-chip chip-muted">{res.billingBadge}</span>
+                          {res.billingModel && (
+                            <span className="citation-chip chip-billing">
+                              {t(`billing.${res.billingModel}` as TKey)}
+                            </span>
                           )}
                           {res.officialSourceUrl && (
                             <a
@@ -1151,6 +1208,21 @@ export function App() {
 
                         {res.localCurrencyNote && (
                           <div className="local-currency-note mono">{res.localCurrencyNote}</div>
+                        )}
+
+                        {res.escalationNote && (
+                          <div className="escalation-note">
+                            <span>{res.escalationNote}</span>
+                            {res.years.length > 1 && (
+                              <span className="escalation-steps mono">
+                                {t("scenario.feeSchedule")}{" "}
+                                {res.years
+                                  .slice(0, 4)
+                                  .map((y) => `Y${y.year}: ${money(y.tuition)}`)
+                                  .join(" → ")}
+                              </span>
+                            )}
+                          </div>
                         )}
 
                         {res.activeScholarshipName && (
@@ -1419,49 +1491,80 @@ export function App() {
                 </div>
               </section>
 
-              <ScholarshipHubPanel
-                options={options}
-                institutions={institutions}
-                scholarships={scholarships}
-                huntingPlaybook={huntingPlaybook}
-                hunter={hunter}
-                currency={currency}
-                focusedOptionId={focusedScholOptionId}
-                onApplyScholarship={handleApplyScholarship}
-                onClearScholarship={handleClearScholarship}
-                onSwapAndApply={handleSwapAndApply}
-              />
+              <ComparisonChart results={summary.results} currency={currency} />
 
               <PlaybookPanel actions={summary.playbook} currency={currency} />
+                </>
+              )}
 
-              <div className="analysis-split">
-                <WhatIfPanel
-                  profile={profile}
-                  whatIf={whatIf}
-                  baselineInflationPercent={baselineInflationPercent}
-                  hasActiveOverrides={hasActiveOverrides}
-                  onChange={setWhatIf}
-                  onReset={() => setWhatIf({ loseMeritAfterYear1: false })}
-                />
-                <ComparisonChart results={summary.results} currency={currency} />
-              </div>
+              {page === "scholarships" && (
+                <>
+                  <ProfileEditorBar
+                    profile={profile}
+                    hunter={hunter}
+                    currency={currency}
+                    open={profileEditorOpen}
+                    onToggleOpen={() => setProfileEditorOpen((o) => !o)}
+                    onProfileChange={setProfile}
+                    onHunterChange={setHunter}
+                  />
 
-              <KnapsackPanel
-                items={aidCatalog}
-                results={summary.results}
-                targetOptionId={activeTargetResult?.optionId ?? ""}
-                targetGapUsd={activeTargetGapUsd}
-                maxWeeklyHours={maxWeeklyHours}
-                optimization={optimization}
-                loading={optimizing}
-                currency={currency}
-                errorMsg={optError}
-                onDismissError={() => setOptError(null)}
-                onTargetOptionChange={setTargetOptionId}
-                onMaxHoursChange={setMaxWeeklyHours}
-              />
+                  <ScholarshipHubPanel
+                    options={options}
+                    institutions={institutions}
+                    scholarships={scholarships}
+                    huntingPlaybook={huntingPlaybook}
+                    hunter={hunter}
+                    currency={currency}
+                    focusedOptionId={focusedScholOptionId}
+                    onApplyScholarship={handleApplyScholarship}
+                    onClearScholarship={handleClearScholarship}
+                    onSwapAndApply={handleSwapAndApply}
+                    onGoToTuition={() => navigateTo("tuition")}
+                  />
+                </>
+              )}
 
-              <section className="panel saved-panel" aria-labelledby="saved-heading">
+              {page === "simulator" && (
+                <>
+                  <ProfileEditorBar
+                    profile={profile}
+                    hunter={hunter}
+                    currency={currency}
+                    open={profileEditorOpen}
+                    onToggleOpen={() => setProfileEditorOpen((o) => !o)}
+                    onProfileChange={setProfile}
+                    onHunterChange={setHunter}
+                  />
+
+                  <div className="analysis-split">
+                    <WhatIfPanel
+                      profile={profile}
+                      whatIf={whatIf}
+                      baselineInflationPercent={baselineInflationPercent}
+                      hasActiveOverrides={hasActiveOverrides}
+                      onChange={setWhatIf}
+                      onReset={() => setWhatIf({ loseMeritAfterYear1: false })}
+                    />
+                    <ComparisonChart results={summary.results} currency={currency} />
+                  </div>
+
+                  <KnapsackPanel
+                    items={aidCatalog}
+                    results={summary.results}
+                    targetOptionId={activeTargetResult?.optionId ?? ""}
+                    targetGapUsd={activeTargetGapUsd}
+                    maxWeeklyHours={maxWeeklyHours}
+                    optimization={optimization}
+                    loading={optimizing}
+                    currency={currency}
+                    errorMsg={optError}
+                    onDismissError={() => setOptError(null)}
+                    onTargetOptionChange={setTargetOptionId}
+                    onMaxHoursChange={setMaxWeeklyHours}
+                  />
+
+                  <section className="panel saved-panel" aria-labelledby="saved-heading">
                 <div className="panel-head-row">
                   <div>
                     <h2 id="saved-heading" className="panel-title">
@@ -1527,6 +1630,8 @@ export function App() {
                   </ul>
                 )}
               </section>
+                </>
+              )}
             </>
           )
         )}

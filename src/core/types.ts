@@ -2,6 +2,14 @@ export type RegionCode = "VN" | "US" | "CA" | "AU" | "SG" | "DE" | "JP" | "KR";
 
 export type DisplayCurrency = "USD" | "VND";
 
+export type BillingModel =
+  | "per_credit"
+  | "per_course"
+  | "per_semester_block"
+  | "flat_rate_band";
+
+export type StudentStage = "incoming" | "current";
+
 export const USD_TO_VND_RATE = 25_400;
 
 export const REGION_LABELS: Record<RegionCode, string> = {
@@ -44,12 +52,18 @@ export interface InstitutionBenchmark {
   sourceLabel: string;
   citationNote: string;
   billingBadge: string;
+  billingModel?: BillingModel;
+  creditsPerCourse?: number;
+  costPerCourseUsd?: number;
+  tuitionStepSchedule?: number[];
+  escalationNote?: string;
 }
 
 export interface StudentHunterProfile {
   gpaScale4: number;
   ieltsScore: number;
   satScore?: number;
+  studentStage?: StudentStage;
   hasResearchOrOlympiad: boolean;
   hasCommunityLeadership: boolean;
   needsFinancialAid: boolean;
@@ -61,6 +75,7 @@ export interface InstitutionScholarship {
   provider: "University" | "Government" | "Corporate";
   institutionIds: string[];
   regions: RegionCode[];
+  eligibleStage?: "incoming" | "current" | "both";
   tuitionPercentWaiver: number;
   annualFixedUsd: number;
   oneTimeUsd: number;
@@ -82,6 +97,8 @@ export interface ScholarshipMatchResult {
   scholarship: InstitutionScholarship;
   tier: "strong_match" | "stretch" | "gap";
   readinessScore: number;
+  eligible: boolean;
+  blockingReasons: string[];
   gaps: string[];
   strengths: string[];
 }
@@ -124,6 +141,11 @@ export interface CollegeOption {
   academicYear?: string;
   localCurrencyNote?: string;
   billingBadge?: string;
+  billingModel?: BillingModel;
+  creditsPerCourse?: number;
+  costPerCourseUsd?: number;
+  tuitionStepSchedule?: number[];
+  escalationNote?: string;
   activeScholarshipId?: string;
   activeScholarshipName?: string;
   bondWarning?: string;
@@ -226,6 +248,11 @@ export interface SimulationResult {
   academicYear?: string;
   localCurrencyNote?: string;
   billingBadge?: string;
+  billingModel?: BillingModel;
+  creditsPerCourse?: number;
+  costPerCourseUsd?: number;
+  tuitionStepSchedule?: number[];
+  escalationNote?: string;
   activeScholarshipId?: string;
   activeScholarshipName?: string;
   bondWarning?: string;

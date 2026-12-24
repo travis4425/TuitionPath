@@ -236,8 +236,31 @@ export function simulateCollegeOption(
     studySemIndex += 1;
     const baseAnnualTuition =
       academicYear <= 2 ? option.annualTuitionYears1To2 : option.annualTuitionYears3To4;
-    const inflationFactor = Math.pow(growthBase, academicYear - 1);
-    const inflatedAnnualTuition = round2(baseAnnualTuition * inflationFactor);
+    const stepSchedule =
+      whatIf?.tuitionInflationPercentOverride === undefined &&
+      option.tuitionStepSchedule &&
+      option.tuitionStepSchedule.length > 0
+        ? option.tuitionStepSchedule
+        : undefined;
+
+    let inflatedAnnualTuition: number;
+    let inflationFactor: number;
+    if (stepSchedule) {
+      if (academicYear <= stepSchedule.length) {
+        inflatedAnnualTuition = round2(stepSchedule[academicYear - 1]);
+      } else {
+        const lastStep = stepSchedule[stepSchedule.length - 1];
+        inflatedAnnualTuition = round2(
+          lastStep * Math.pow(growthBase, academicYear - stepSchedule.length),
+        );
+      }
+      const year1Ref = stepSchedule[0] > 0 ? stepSchedule[0] : baseAnnualTuition;
+      inflationFactor =
+        year1Ref > 0 ? inflatedAnnualTuition / year1Ref : 1;
+    } else {
+      inflationFactor = Math.pow(growthBase, academicYear - 1);
+      inflatedAnnualTuition = round2(baseAnnualTuition * inflationFactor);
+    }
     const inflatedPerCredit = round2(basePerCredit * inflationFactor);
 
     const creditsTaken = Math.min(remainingCredits, creditsPerSemester);
@@ -247,12 +270,45 @@ export function simulateCollegeOption(
       term === "Fall"
         ? round2(inflatedAnnualTuition / 2)
         : round2(inflatedAnnualTuition - round2(inflatedAnnualTuition / 2));
-    const tuitionBase =
-      creditsTaken < flatMin
-        ? round2(fullSemTuition * (creditsTaken / DEFAULT_CREDITS_PER_SEM))
-        : fullSemTuition;
-    const overloadCredits = Math.max(0, creditsTaken - flatMax);
-    const overloadTuition = round2(overloadCredits * inflatedPerCredit);
+
+    const billingModel = option.billingModel ?? "flat_rate_band";
+    let tuitionBase: number;
+    let overloadTuition: number;
+
+    if (billingModel === "per_credit") {
+      // Pay strictly for the credits of the courses enrolled this semester (e.g., 1 course = 2–4 cr).
+      const standardSemCredits = Math.max(12, Math.round(totalDegreeCredits / 8));
+      const semPerCredit = inflatedAnnualTuition / (standardSemCredits * 2);
+      tuitionBase = round2(creditsTaken * semPerCredit);
+      overloadTuition = 0;
+    } else if (billingModel === "per_course") {
+      // Pay per discrete course (e.g., RMIT: 12 RMIT CP/course, 4 courses/sem × 6 sems = 24 courses).
+      const cpc = Math.max(1, option.creditsPerCourse ?? 4);
+      const coursesTaken = Math.max(1, Math.ceil(creditsTaken / cpc));
+      const baseCoursesPerSem = Math.max(1, Math.round(DEFAULT_CREDITS_PER_SEM / cpc));
+      const unitCoursePrice =
+        option.costPerCourseUsd !== undefined && option.costPerCourseUsd > 0
+          ? round2(option.costPerCourseUsd * inflationFactor)
+          : round2(fullSemTuition / baseCoursesPerSem);
+      tuitionBase = round2(coursesTaken * unitCoursePrice);
+      overloadTuition = 0;
+    } else if (billingModel === "per_semester_block") {
+      // Fixed semester package within standard credit cap; underload reduces proportionally, overload adds per-credit fee.
+      tuitionBase =
+        creditsTaken < flatMin
+          ? round2(fullSemTuition * (creditsTaken / flatMin))
+          : fullSemTuition;
+      const overloadCredits = Math.max(0, creditsTaken - flatMax);
+      overloadTuition = round2(overloadCredits * inflatedPerCredit);
+    } else {
+      // US flat-rate band (default).
+      tuitionBase =
+        creditsTaken < flatMin
+          ? round2(fullSemTuition * (creditsTaken / DEFAULT_CREDITS_PER_SEM))
+          : fullSemTuition;
+      const overloadCredits = Math.max(0, creditsTaken - flatMax);
+      overloadTuition = round2(overloadCredits * inflatedPerCredit);
+    }
     const tuition = round2(tuitionBase + overloadTuition);
     overloadAndRetakeExtraTuitionUsd = round2(overloadAndRetakeExtraTuitionUsd + overloadTuition);
 
@@ -507,6 +563,11 @@ export function simulateCollegeOption(
     academicYear: option.academicYear,
     localCurrencyNote: option.localCurrencyNote,
     billingBadge: option.billingBadge,
+    billingModel: option.billingModel,
+    creditsPerCourse: option.creditsPerCourse,
+    costPerCourseUsd: option.costPerCourseUsd,
+    tuitionStepSchedule: option.tuitionStepSchedule,
+    escalationNote: option.escalationNote,
     activeScholarshipId: option.activeScholarshipId,
     activeScholarshipName: option.activeScholarshipName,
     bondWarning: option.bondWarning,

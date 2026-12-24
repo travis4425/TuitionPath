@@ -25,6 +25,13 @@ const AID_CATEGORIES: ReadonlySet<AidItem["category"]> = new Set([
   "assistantship",
 ]);
 
+const BILLING_MODELS: ReadonlySet<string> = new Set([
+  "per_credit",
+  "per_course",
+  "per_semester_block",
+  "flat_rate_band",
+]);
+
 const REGION_CODES: ReadonlySet<string> = new Set([
   "VN",
   "US",
@@ -371,6 +378,50 @@ function validateCollegeOption(raw: unknown, index: number): ValidationResult<Co
     const badge = validateNonEmptyString(raw.billingBadge, `${prefix}.billingBadge`, 80);
     if (!badge.ok) return badge;
     extra.billingBadge = badge.value;
+  }
+  if (raw.billingModel !== undefined) {
+    if (typeof raw.billingModel !== "string" || !BILLING_MODELS.has(raw.billingModel)) {
+      return { ok: false, error: `${prefix}.billingModel is invalid` };
+    }
+    extra.billingModel = raw.billingModel as CollegeOption["billingModel"];
+  }
+  if (raw.creditsPerCourse !== undefined) {
+    const cpc = validateFiniteNumber(raw.creditsPerCourse, `${prefix}.creditsPerCourse`, {
+      min: 1,
+      max: 16,
+      integer: true,
+    });
+    if (!cpc.ok) return cpc;
+    extra.creditsPerCourse = cpc.value;
+  }
+  if (raw.costPerCourseUsd !== undefined) {
+    const cp = validateFiniteNumber(raw.costPerCourseUsd, `${prefix}.costPerCourseUsd`, {
+      min: 0,
+      max: MAX_MONEY_USD,
+    });
+    if (!cp.ok) return cp;
+    extra.costPerCourseUsd = cp.value;
+  }
+  if (raw.tuitionStepSchedule !== undefined) {
+    if (!Array.isArray(raw.tuitionStepSchedule) || raw.tuitionStepSchedule.length > 8) {
+      return { ok: false, error: `${prefix}.tuitionStepSchedule must be an array of up to 8 numbers` };
+    }
+    const steps: number[] = [];
+    for (let i = 0; i < raw.tuitionStepSchedule.length; i++) {
+      const sv = validateFiniteNumber(
+        raw.tuitionStepSchedule[i],
+        `${prefix}.tuitionStepSchedule[${i}]`,
+        { min: 0, max: MAX_MONEY_USD },
+      );
+      if (!sv.ok) return sv;
+      steps.push(sv.value);
+    }
+    extra.tuitionStepSchedule = steps;
+  }
+  if (raw.escalationNote !== undefined) {
+    const en = validateNonEmptyString(raw.escalationNote, `${prefix}.escalationNote`, 240);
+    if (!en.ok) return en;
+    extra.escalationNote = en.value;
   }
   if (raw.flatRateMinCredits !== undefined) {
     const v = validateFiniteNumber(raw.flatRateMinCredits, `${prefix}.flatRateMinCredits`, { min: 1, max: 24, integer: true });
