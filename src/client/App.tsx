@@ -997,7 +997,7 @@ export function App() {
                     )}
                   </div>
 
-                  <div className="panel directory-inline-panel">
+                  <div className="directory-inline-panel">
                     <div className="modal-search-row">
                       <input
                         type="search"
@@ -1262,24 +1262,60 @@ export function App() {
                                 )}
                               </div>
 
-                              {res.localCurrencyNote && (
-                                <div className="local-currency-note mono">{res.localCurrencyNote}</div>
-                              )}
+                              {(() => {
+                                const perSemUsd = Math.round(year1Tuition / 2);
+                                const isZeroBaseTuition =
+                                  Boolean(
+                                    res.localCurrencyNote &&
+                                      /(?:€0|R\$0|\$0\s*tuition|miễn\s*học\s*phí)/i.test(
+                                        res.localCurrencyNote,
+                                      ),
+                                  ) || opt.annualTuitionYears1To2 <= 900;
+                                const yrsStr = res.calendarYearsToGraduate.toFixed(1);
+                                const termsCount = res.studySemestersCount;
+                                const inflPct = opt.tuitionInflationPercent;
 
-                              {res.escalationNote && (
-                                <div className="escalation-note">
-                                  <span>{res.escalationNote}</span>
-                                  {res.years.length > 1 && (
-                                    <span className="escalation-steps mono">
-                                      {t("scenario.feeSchedule")}{" "}
-                                      {res.years
-                                        .slice(0, 4)
-                                        .map((y) => `Y${y.year}: ${money(y.tuition)}`)
-                                        .join(" → ")}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
+                                return (
+                                  <div className="scenario-policy-block">
+                                    <p className="local-currency-note">
+                                      {isZeroBaseTuition
+                                        ? t("scenario.tuitionFreeNote", {
+                                            perSem: money(perSemUsd),
+                                            perYear: money(year1Tuition),
+                                            yrs: yrsStr,
+                                            terms: termsCount,
+                                          })
+                                        : t("scenario.tuitionPublishedNote", {
+                                            perSem: money(perSemUsd),
+                                            perYear: money(year1Tuition),
+                                            yrs: yrsStr,
+                                            terms: termsCount,
+                                          })}
+                                    </p>
+                                    <div className="escalation-note">
+                                      <span>
+                                        {inflPct > 0
+                                          ? t("scenario.inflationRise", {
+                                              pct: inflPct.toFixed(1),
+                                            })
+                                          : t("scenario.inflationFixed")}
+                                      </span>
+                                      {res.years.length > 1 && (
+                                        <span className="escalation-steps mono">
+                                          {t("scenario.feeSchedule")}{" "}
+                                          {res.years
+                                            .slice(0, 4)
+                                            .map(
+                                              (y) =>
+                                                `${t("scenario.yearShort", { n: y.year })}: ${money(y.tuition)}`,
+                                            )
+                                            .join(" → ")}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
 
                               {res.activeScholarshipName && (
                                 <div className="active-schol-pill">

@@ -143,7 +143,7 @@ export function ScholarshipHubPanel({
   return (
     <section
       id="scholarship-hub"
-      className="panel scholarship-hub-panel"
+      className="scholarship-hub-panel"
       aria-labelledby="scholarship-hub-heading"
     >
       <div className="panel-head-row">
@@ -259,7 +259,7 @@ export function ScholarshipHubPanel({
                           {s.tuitionPercentWaiver > 0 ? ` · ${s.tuitionPercentWaiver}%` : ""}
                         </span>
                       </div>
-                      <h4 className="schol-name">{s.name}</h4>
+                      <h3 className="schol-name">{s.name}</h3>
                       <p className="schol-coverage">{s.coverageSummary}</p>
                       <div className="schol-meta mono">
                         {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}
@@ -486,7 +486,7 @@ export function ScholarshipHubPanel({
                       </>
                     )}
                   </div>
-                  <h4 className="schol-name">{s.name}</h4>
+                  <h3 className="schol-name">{s.name}</h3>
                   <p className="schol-coverage">{s.coverageSummary}</p>
                   <div className="schol-meta mono">
                     {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}

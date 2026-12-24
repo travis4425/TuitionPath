@@ -14,7 +14,7 @@ export const LOCALE_LABELS: Record<Locale, { short: string; name: string }> = {
 const en = {
   // Header
   "brand.subtitle":
-    "{schools} verified universities across 6 continents & 31 countries — published tuition & verified scholarships",
+    "{schools} verified universities · 6 continents & 31 countries — official tuition & scholarships",
   "header.currencyAria": "Display currency",
   "header.languageAria": "Interface language",
   "header.themeToDark": "Switch to dark mode",
@@ -31,7 +31,7 @@ const en = {
   "tuition.staticNote":
     "Citation-first rule: Every figure shown in Tuition Comparison is strictly published university tuition with a direct official source link (2025–2027 schedules). Uncited living-cost estimates have been removed.",
   "picker.heading": "Choose universities to compare ({n} / 5 selected)",
-  "picker.subtitle": "Browse all {total} verified universities across 6 continents & 31 countries (including Western/Northern/Southern/Central Europe). Pick up to 5 schools to compare published tuition side-by-side.",
+  "picker.subtitle": "Filter {total} verified universities across 6 continents and 31 countries (including Western, Northern, Southern & Central Europe), then pick up to 5 schools to compare.",
   "picker.scholTypes": "Scholarships:",
   "stype.merit": "Merit",
   "stype.need_based": "Need-Based",
@@ -61,6 +61,11 @@ const en = {
   "billing.per_semester_block": "Per-semester package",
   "billing.flat_rate_band": "Flat-rate credit band",
   "scenario.feeSchedule": "Year-by-year tuition:",
+  "scenario.tuitionFreeNote": "Base tuition is free — mandatory semester fee only (~{perSem}/semester, {perYear}/year) across {yrs} yrs ({terms} semesters).",
+  "scenario.tuitionPublishedNote": "Published tuition: ~{perSem}/semester ({perYear}/year) across {yrs} yrs ({terms} semesters).",
+  "scenario.inflationFixed": "Published rate is fixed per official academic schedule.",
+  "scenario.inflationRise": "Historical annual adjustment: ~{pct}%/year across study years.",
+  "scenario.yearShort": "Yr {n}",
   "notice.downloaded": "Downloaded {file}",
   "badge.event": "Cosmo Hacks 2026 — College/University",
   "badge.counts": "{schools} verified universities · {scholarships} scholarships & hunting tactics",
@@ -378,7 +383,7 @@ const en = {
   "knap.progressAria": "Annual funding gap covered by optimizer",
   "knap.selected": "Selected",
   "knap.skipped": "Skipped",
-  "knap.hourlyEq": "~${n}/hr eq.",
+  "knap.hourlyEq": "~{v}/hr eq.",
   "aidcat.scholarship": "Scholarship",
   "aidcat.grant": "Grant",
   "aidcat.work_study": "Work-Study",
@@ -429,7 +434,7 @@ export type Dictionary = Record<TKey, string>;
 
 const fr: Dictionary = {
   "brand.subtitle":
-    "{schools} universités vérifiées sur 6 continents et 31 pays — frais publiés et bourses vérifiées",
+    "{schools} universités vérifiées · 6 continents et 31 pays — frais officiels et bourses",
   "header.currencyAria": "Devise d’affichage",
   "header.languageAria": "Langue de l’interface",
   "header.themeToDark": "Passer en mode sombre",
@@ -446,7 +451,7 @@ const fr: Dictionary = {
   "tuition.staticNote":
     "Règle de citation stricte : chaque chiffre affiché dans la comparaison correspond uniquement aux frais de scolarité officiellement publiés (2025–2027) avec lien source direct. Les estimations non sourcées du coût de la vie ont été retirées.",
   "picker.heading": "Choisir les universités à comparer ({n} / 5 sélectionnées)",
-  "picker.subtitle": "Parcourez les {total} universités vérifiées sur 6 continents et 31 pays (y compris l’Europe de l’Ouest, du Nord, du Sud et centrale). Sélectionnez jusqu’à 5 écoles pour comparer leurs frais publiés.",
+  "picker.subtitle": "Filtrez {total} universités vérifiées sur 6 continents et 31 pays (dont l’Europe de l’Ouest, du Nord, du Sud et centrale), puis choisissez jusqu’à 5 écoles.",
   "picker.scholTypes": "Bourses :",
   "stype.merit": "Mérite",
   "stype.need_based": "Critères sociaux",
@@ -476,6 +481,11 @@ const fr: Dictionary = {
   "billing.per_semester_block": "Forfait par semestre",
   "billing.flat_rate_band": "Plage de crédits forfaitaire",
   "scenario.feeSchedule": "Frais année par année :",
+  "scenario.tuitionFreeNote": "Scolarité gratuite — seule la contribution semestrielle obligatoire s’applique (~{perSem}/semestre, {perYear}/an) sur {yrs} ans ({terms} semestres).",
+  "scenario.tuitionPublishedNote": "Frais publiés : ~{perSem}/semestre ({perYear}/an) sur {yrs} ans ({terms} semestres).",
+  "scenario.inflationFixed": "Tarif publié fixe selon le barème universitaire officiel.",
+  "scenario.inflationRise": "Ajustement annuel estimé : ~{pct} %/an selon l’historique publié.",
+  "scenario.yearShort": "An {n}",
   "notice.downloaded": "{file} téléchargé",
   "badge.event": "Cosmo Hacks 2026 — Université",
   "badge.counts": "{schools} universités vérifiées · {scholarships} bourses et stratégies",
@@ -780,7 +790,7 @@ const fr: Dictionary = {
   "knap.progressAria": "Part de l’écart annuel couverte par l’optimiseur",
   "knap.selected": "Retenu",
   "knap.skipped": "Écarté",
-  "knap.hourlyEq": "~{n} $/h équiv.",
+  "knap.hourlyEq": "~{v}/h équiv.",
   "aidcat.scholarship": "Bourse",
   "aidcat.grant": "Subvention",
   "aidcat.work_study": "Job étudiant",
@@ -827,7 +837,7 @@ const fr: Dictionary = {
 
 const vi: Dictionary = {
   "brand.subtitle":
-    "{schools} trường đại học đã xác minh trên 6 châu lục & 31 quốc gia — học phí công bố & học bổng có dẫn chứng",
+    "{schools} trường đại học trên 6 châu lục & 31 quốc gia — học phí công bố và học bổng xác minh",
   "header.currencyAria": "Đơn vị tiền tệ hiển thị",
   "header.languageAria": "Ngôn ngữ giao diện",
   "header.themeToDark": "Chuyển sang giao diện tối",
@@ -844,7 +854,7 @@ const vi: Dictionary = {
   "tuition.staticNote":
     "Nguyên tắc dẫn chứng bắt buộc: Mọi con số ở phần So sánh học phí đều là học phí công bố chính thức kèm đường dẫn nguồn (niên khóa 2025–2027). Các con số ước tính sinh hoạt phí không có nguồn chuẩn đã được gỡ bỏ hoàn toàn.",
   "picker.heading": "Chọn trường muốn so sánh ({n} / 5 trường)",
-  "picker.subtitle": "Tự do tìm theo châu lục & quốc gia trong {total} trường trên 6 châu lục và 31 nước (đủ Tây Âu, Bắc Âu, Nam Âu, Trung Âu, châu Á, châu Mỹ, châu Đại Dương, Trung Đông & châu Phi). Chọn tối đa 5 trường để so sánh học phí.",
+  "picker.subtitle": "Lọc theo châu lục & quốc gia trong {total} trường trên 6 châu lục và 31 nước (đủ Tây Âu, Bắc Âu, Nam Âu, Trung Âu), sau đó chọn tối đa 5 trường để so sánh.",
   "picker.scholTypes": "Các loại học bổng:",
   "stype.merit": "Thành tích",
   "stype.need_based": "Hoàn cảnh",
@@ -873,7 +883,12 @@ const vi: Dictionary = {
   "billing.per_course": "Thu theo từng môn học",
   "billing.per_semester_block": "Trọn gói theo học kỳ",
   "billing.flat_rate_band": "Khung tín chỉ trọn gói",
-  "scenario.feeSchedule": "Lộ trình học phí theo năm:",
+  "scenario.feeSchedule": "Lộ trình theo từng năm:",
+  "scenario.tuitionFreeNote": "Miễn học phí gốc — chỉ đóng phí hành chính học kỳ bắt buộc (~{perSem}/học kỳ, khoảng {perYear}/năm) trong {yrs} năm ({terms} học kỳ).",
+  "scenario.tuitionPublishedNote": "Học phí công bố: khoảng {perSem}/học kỳ (~{perYear}/năm) cho chương trình {yrs} năm ({terms} học kỳ).",
+  "scenario.inflationFixed": "Mức công bố cố định theo biểu phí hiện hành của trường.",
+  "scenario.inflationRise": "Mức điều chỉnh học phí trung bình khoảng {pct}%/năm theo lộ trình.",
+  "scenario.yearShort": "Năm {n}",
   "notice.downloaded": "Đã tải {file}",
   "badge.event": "Cosmo Hacks 2026 — Bảng Đại học",
   "badge.counts": "{schools} trường đã xác minh · {scholarships} học bổng & chiến thuật săn",
@@ -1178,7 +1193,7 @@ const vi: Dictionary = {
   "knap.progressAria": "Phần khoản thiếu hằng năm được bộ tối ưu bù đắp",
   "knap.selected": "Đã chọn",
   "knap.skipped": "Bỏ qua",
-  "knap.hourlyEq": "~${n}/giờ quy đổi",
+  "knap.hourlyEq": "~{v}/giờ quy đổi",
   "aidcat.scholarship": "Học bổng",
   "aidcat.grant": "Trợ cấp",
   "aidcat.work_study": "Vừa học vừa làm",

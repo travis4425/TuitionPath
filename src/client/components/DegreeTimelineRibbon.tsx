@@ -22,7 +22,7 @@ export function DegreeTimelineRibbon({
   const salaryHalfYear = Math.round(expectedStartingSalary * 0.5);
 
   return (
-    <section className="panel blueprint-panel" aria-labelledby="timeline-heading">
+    <section className="blueprint-panel" aria-labelledby="timeline-heading">
       <div className="panel-head-row">
         <div>
           <h2 id="timeline-heading" className="panel-title">
@@ -105,7 +105,7 @@ export function DegreeTimelineRibbon({
                         {isCoop ? t("timeline.coopShort") : `S${sem.index}`}
                       </span>
                       <span className="block-sub">
-                        {isCoop ? `$0` : `${sem.creditsTaken}c`}
+                        {isCoop ? formatShortUsd(0) : `${sem.creditsTaken}c`}
                       </span>
                     </div>
                   );

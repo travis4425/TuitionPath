@@ -51,7 +51,7 @@ export function KnapsackPanel({
   });
 
   return (
-    <section className="panel" aria-label={t("knap.aria")}>
+    <section className="knapsack-panel" aria-label={t("knap.aria")}>
       <div className="panel-header">
         <div>
           <h2 className="panel-title">{t("knap.title")}</h2>
@@ -200,7 +200,9 @@ export function KnapsackPanel({
                   {t("unit.hrsWk", { n: item.weeklyHours })}
                 </span>
                 {hourlyEq !== null && (
-                  <span className="aid-efficiency">{t("knap.hourlyEq", { n: hourlyEq })}</span>
+                  <span className="aid-efficiency">
+                    {t("knap.hourlyEq", { v: formatUsd(hourlyEq) })}
+                  </span>
                 )}
               </div>
             </div>

@@ -15,7 +15,7 @@ export function PlaybookPanel({ actions, currency }: PlaybookPanelProps) {
     t(`impact.${action.category}`, { v: formatMoney(action.impactUsd, currency) });
 
   return (
-    <section className="panel playbook-panel" aria-labelledby="playbook-heading">
+    <section className="playbook-panel" aria-labelledby="playbook-heading">
       <div className="panel-head-row">
         <div>
           <h2 id="playbook-heading" className="panel-title">
