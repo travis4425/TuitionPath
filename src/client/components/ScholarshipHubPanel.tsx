@@ -19,7 +19,7 @@ import {
   type StudentHunterProfile,
 } from "../../core/types";
 import { formatMoney } from "../format";
-import { HUNTING_STAGES_I18N, useI18nTheme, type TKey } from "../i18n";
+import { useI18nTheme, type TKey } from "../i18n";
 
 function extractHost(url: string): string {
   try {
@@ -68,7 +68,7 @@ export function ScholarshipHubPanel({
   onSwapAndApply,
   onGoToTuition,
 }: ScholarshipHubPanelProps) {
-  const { locale, t } = useI18nTheme();
+  const { huntingStages, t } = useI18nTheme();
   const [tab, setTab] = useState<HubTab>(focusedOptionId ? "compared" : "finder");
   const [continentFilter, setContinentFilter] = useState<"ALL" | ContinentCode>("ALL");
   const [countryFilter, setCountryFilter] = useState<"ALL" | ScholarshipCountryCode>("ALL");
@@ -139,7 +139,7 @@ export function ScholarshipHubPanel({
       .sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.readinessScore - a.readinessScore);
   }, [scholarships, continentFilter, countryFilter, searchQuery, fullRideOnly, strongOnly, hunter, t]);
 
-  const localizedStages = HUNTING_STAGES_I18N[locale] ?? huntingPlaybook;
+  const localizedStages = huntingStages.length > 0 ? huntingStages : huntingPlaybook;
 
   return (
     <section

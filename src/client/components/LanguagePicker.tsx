@@ -3,7 +3,7 @@ import { useI18nTheme } from "../i18n";
 import { getWorldLanguage, WORLD_LANGUAGES } from "../world-languages";
 
 export function LanguagePicker() {
-  const { language, setLanguage, t } = useI18nTheme();
+  const { language, setLanguage, translating, t } = useI18nTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -68,7 +68,9 @@ export function LanguagePicker() {
           <line x1="2" y1="12" x2="22" y2="12" />
           <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
         </svg>
-        <span className="lang-picker-current">{current.nativeName}</span>
+        <span className="lang-picker-current">
+          {translating ? `${current.nativeName}…` : current.nativeName}
+        </span>
         <span className="lang-picker-caret" aria-hidden="true">
           ▾
         </span>

@@ -2,12 +2,14 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { isWorldLanguageCode } from "../client/world-languages";
 import { exportComparisonCsv, exportComparisonMarkdown } from "../core/export";
 import { compareOptions, optimizeAidKnapsack } from "../core/finance";
 import { STUDENT_PRESETS } from "../core/presets";
 import { VERIFIED_INSTITUTIONS } from "../core/institutions";
 import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/scholarships";
 import type { SavedPlan } from "../core/types";
+import { getOrTranslateBundle } from "./i18n-translator";
 import { createPlanStore } from "./store";
 import {
   validateCreatePlanRequest,
@@ -73,6 +75,22 @@ export function createApp(options: AppOptions = {}): express.Express {
       scholarships: INSTITUTION_SCHOLARSHIPS,
       huntingPlaybook: SCHOLARSHIP_HUNTING_PLAYBOOK,
     });
+  });
+
+  app.get("/api/i18n/:lang", async (req: Request, res: Response) => {
+    const rawLang = String(req.params.lang ?? "").trim();
+    if (!isWorldLanguageCode(rawLang)) {
+      res.status(400).json({ error: "Unsupported language code" });
+      return;
+    }
+    try {
+      const bundle = await getOrTranslateBundle(rawLang, dataDir);
+      res.status(200).json(bundle);
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : "Translation service unavailable",
+      });
+    }
   });
 
   app.post("/api/simulate", (req: Request, res: Response) => {
@@ -151,7 +169,15 @@ export function createApp(options: AppOptions = {}): express.Express {
   });
 
   if (fs.existsSync(staticDir)) {
-    app.use(express.static(staticDir));
+    app.use(
+      express.static(staticDir, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith("index.html")) {
+            res.setHeader("Cache-Control", "no-store");
+          }
+        },
+      }),
+    );
     const indexHtml = path.join(staticDir, "index.html");
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.method !== "GET" || req.path === "/api" || req.path.startsWith("/api/")) {
@@ -162,6 +188,7 @@ export function createApp(options: AppOptions = {}): express.Express {
         next();
         return;
       }
+      res.setHeader("Cache-Control", "no-store");
       res.sendFile(indexHtml);
     });
   }

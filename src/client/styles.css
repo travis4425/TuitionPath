@@ -2604,6 +2604,10 @@ a:focus-visible {
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
 }
 
+.page-nav-btn:nth-of-type(1) > svg {
+  margin-left: -2.5px;
+}
+
 .schol-geo-line {
   display: flex;
   align-items: center;

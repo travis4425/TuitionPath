@@ -499,4 +499,25 @@ describe("TuitionPath API", () => {
     assert.equal(body.huntingPlaybook.length, 5);
     assert.ok(body.scholarships.every((s) => s.officialUrl.startsWith("https://")));
   });
+
+  it("GET /api/i18n/:lang serves native bundles offline and rejects unsupported or traversal codes", async () => {
+    const okRes = await fetch(`${baseUrl}/api/i18n/vi`);
+    assert.equal(okRes.status, 200);
+    const okBody = (await okRes.json()) as {
+      lang: string;
+      cached: boolean;
+      dict: Record<string, string>;
+      huntingStages: unknown[];
+    };
+    assert.equal(okBody.lang, "vi");
+    assert.equal(okBody.cached, true);
+    assert.ok(okBody.dict["hub.title"].length > 0);
+    assert.equal(okBody.huntingStages.length, 5);
+
+    const badRes = await fetch(`${baseUrl}/api/i18n/not-a-real-lang`);
+    assert.equal(badRes.status, 400);
+
+    const travRes = await fetch(`${baseUrl}/api/i18n/..%2Fsecret`);
+    assert.equal(travRes.status, 400);
+  });
 });
