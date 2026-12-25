@@ -201,4 +201,45 @@ describe("multilingual chat quick prompts, 16-language replies & agentic actions
     assertValidActions(overview.actions, "overview");
     assert.ok(overview.actions.some((a) => a.type === "navigate" && a.page === "tuition"));
   });
+
+  it("localizes country names and Min GPA labels natively across non-English replies", () => {
+    const deDeep = answerStudyAbroadQuestion({
+      message: "Tell me about TU Munich",
+      language: "de",
+      currency: "USD",
+      hunter: DEFAULT_HUNTER,
+    });
+    assert.ok(deDeep.reply.includes("Deutschland"), `Expected 'Deutschland' in German reply: ${deDeep.reply}`);
+    assert.ok(!deDeep.reply.includes(", Germany)"), "Must not leak English ', Germany)' in German reply");
+
+    const deSchol = answerStudyAbroadQuestion({
+      message: "Vollstipendium Deutschland",
+      intent: "full_ride_profile",
+      language: "de",
+      currency: "USD",
+      hunter: DEFAULT_HUNTER,
+    });
+    assert.ok(deSchol.reply.includes("Min. GPA"), `Expected 'Min. GPA' in German scholarship reply: ${deSchol.reply}`);
+    assert.ok(!deSchol.reply.includes("Min GPA"), "Must not leak English 'Min GPA' in German reply");
+
+    const viSchol = answerStudyAbroadQuestion({
+      message: "Học bổng toàn phần",
+      intent: "full_ride_profile",
+      language: "vi",
+      currency: "USD",
+      hunter: DEFAULT_HUNTER,
+    });
+    assert.ok(viSchol.reply.includes("GPA tối thiểu"), `Expected 'GPA tối thiểu' in Vietnamese reply: ${viSchol.reply}`);
+    assert.ok(!viSchol.reply.includes("Min GPA"), "Must not leak English 'Min GPA' in Vietnamese reply");
+
+    const jaSchol = answerStudyAbroadQuestion({
+      message: "全額奨学金",
+      intent: "full_ride_profile",
+      language: "ja",
+      currency: "USD",
+      hunter: DEFAULT_HUNTER,
+    });
+    assert.ok(jaSchol.reply.includes("最低GPA"), `Expected '最低GPA' in Japanese reply: ${jaSchol.reply}`);
+    assert.ok(!jaSchol.reply.includes("Min GPA"), "Must not leak English 'Min GPA' in Japanese reply");
+  });
 });

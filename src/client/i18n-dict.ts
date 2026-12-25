@@ -567,6 +567,24 @@ const en = {
   "dti.noAlerts": "No cashflow or debt risk alerts triggered.",
   "notice.chatCompared": "Loaded {n} recommended universities into comparison.",
   "notice.chatFiltered": "Applied assistant filters to the university catalog.",
+
+  "knap.applyBtn": "Apply Optimal Package to Simulator",
+  "knap.undoBtn": "Undo Package",
+  "knap.appliedBanner": "Applied +{amount}/yr ({count} items · {hours} hrs/wk) → {school}",
+  "knap.applyDisabledZero": "No positive aid selected to apply.",
+  "notice.knapApplied": "Applied +{amount}/yr optimal aid package to {school}.",
+  "notice.knapUndone": "Removed applied aid package from {school}.",
+
+  "gradbuddy.title": "External Plan Sync (GradBuddy API Ready)",
+  "gradbuddy.subtitle": "100% offline verified by default ($0). Optionally cross-check with a configured HTTPS GradBuddy endpoint or export clean JSON.",
+  "gradbuddy.modeLive": "GradBuddy API Live",
+  "gradbuddy.modeOffline": "Offline Verified · $0",
+  "gradbuddy.crossCheckBtn": "Cross-Check Plan",
+  "gradbuddy.checking": "Cross-checking…",
+  "gradbuddy.exportJsonBtn": "Export Plan JSON",
+  "gradbuddy.resultOffline": "Verified {n} pathway(s) offline — GradBuddy-ready JSON schema generated ($0, no API key required).",
+  "gradbuddy.resultLive": "Verified {n} pathway(s) with {host} (HTTP {status}).",
+  "notice.jsonExported": "Exported {file}.",
 };
 
 export type TKey = keyof typeof en;
@@ -1112,6 +1130,24 @@ const fr: Dictionary = {
   "dti.noAlerts": "Aucune alerte de trésorerie ou d'endettement détectée.",
   "notice.chatCompared": "{n} universités recommandées chargées dans la comparaison.",
   "notice.chatFiltered": "Filtres de l'assistant appliqués au catalogue d'universités.",
+
+  "knap.applyBtn": "Appliquer au simulateur",
+  "knap.undoBtn": "Annuler le pack",
+  "knap.appliedBanner": "Appliqué +{amount}/an ({count} éléments · {hours} h/sem) → {school}",
+  "knap.applyDisabledZero": "Aucune aide positive sélectionnée à appliquer.",
+  "notice.knapApplied": "Pack d'aide optimal de +{amount}/an appliqué à {school}.",
+  "notice.knapUndone": "Pack d'aide retiré de {school}.",
+
+  "gradbuddy.title": "Synchronisation de plan (Compatible API GradBuddy)",
+  "gradbuddy.subtitle": "100 % vérifié hors ligne par défaut (0 $). Recoupez avec un point de terminaison HTTPS GradBuddy configuré ou exportez en JSON.",
+  "gradbuddy.modeLive": "API GradBuddy active",
+  "gradbuddy.modeOffline": "Vérifié hors ligne · 0 $",
+  "gradbuddy.crossCheckBtn": "Vérifier le plan",
+  "gradbuddy.checking": "Vérification…",
+  "gradbuddy.exportJsonBtn": "Exporter le plan JSON",
+  "gradbuddy.resultOffline": "{n} parcours vérifié(s) hors ligne — schéma JSON GradBuddy prêt (0 $, sans clé API).",
+  "gradbuddy.resultLive": "{n} parcours vérifié(s) via {host} (HTTP {status}).",
+  "notice.jsonExported": "{file} exporté.",
 };
 
 const vi: Dictionary = {
@@ -1654,6 +1690,24 @@ const vi: Dictionary = {
   "dti.noAlerts": "Không có cảnh báo rủi ro dòng tiền hoặc nợ vay.",
   "notice.chatCompared": "Đã nạp {n} trường gợi ý vào bảng so sánh.",
   "notice.chatFiltered": "Đã áp dụng bộ lọc của trợ lý vào danh mục trường.",
+
+  "knap.applyBtn": "Áp dụng gói tối ưu vào Mô phỏng",
+  "knap.undoBtn": "Hoàn tác gói",
+  "knap.appliedBanner": "Đã áp dụng +{amount}/năm ({count} mục · {hours} giờ/tuần) → {school}",
+  "knap.applyDisabledZero": "Chưa có khoản hỗ trợ dương nào để áp dụng.",
+  "notice.knapApplied": "Đã áp dụng gói hỗ trợ tối ưu +{amount}/năm cho {school}.",
+  "notice.knapUndone": "Đã gỡ gói hỗ trợ đã áp dụng khỏi {school}.",
+
+  "gradbuddy.title": "Đồng bộ Kế hoạch Tài chính (Sẵn sàng API GradBuddy)",
+  "gradbuddy.subtitle": "100% xác minh ngoại tuyến mặc định ($0). Tùy chọn đối chiếu qua endpoint HTTPS GradBuddy hoặc xuất JSON chuẩn.",
+  "gradbuddy.modeLive": "GradBuddy API Trực tuyến",
+  "gradbuddy.modeOffline": "Xác minh Ngoại tuyến · $0",
+  "gradbuddy.crossCheckBtn": "Đối chiếu Kế hoạch",
+  "gradbuddy.checking": "Đang đối chiếu…",
+  "gradbuddy.exportJsonBtn": "Xuất JSON Kế hoạch",
+  "gradbuddy.resultOffline": "Đã xác minh {n} lộ trình ngoại tuyến — tạo sẵn JSON chuẩn GradBuddy ($0, không cần API key).",
+  "gradbuddy.resultLive": "Đã đối chiếu {n} lộ trình với {host} (HTTP {status}).",
+  "notice.jsonExported": "Đã xuất {file}.",
 };
 
 export const TRANSLATIONS: Record<Locale, Dictionary> = { en, fr, vi };

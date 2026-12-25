@@ -528,6 +528,24 @@ export const de: Dictionary = {
   "dti.noAlerts": "Keine Cashflow- oder Schuldenwarnungen ausgelöst.",
   "notice.chatCompared": "{n} empfohlene Hochschulen in den Vergleich geladen.",
   "notice.chatFiltered": "Assistenten-Filter auf den Hochschulkatalog angewendet.",
+
+  "knap.applyBtn": "Optimales Paket auf Simulator anwenden",
+  "knap.undoBtn": "Paket rückgängig",
+  "knap.appliedBanner": "Angewendet +{amount}/Jahr ({count} Posten · {hours} Std./Wo.) → {school}",
+  "knap.applyDisabledZero": "Keine positive Förderung zum Anwenden ausgewählt.",
+  "notice.knapApplied": "Optimales Förderpaket (+{amount}/Jahr) auf {school} angewendet.",
+  "notice.knapUndone": "Förderpaket von {school} entfernt.",
+
+  "gradbuddy.title": "Externe Plansynchronisierung (GradBuddy-API-bereit)",
+  "gradbuddy.subtitle": "Standardmäßig 100 % offline verifiziert (0 $). Optional mit konfiguriertem HTTPS-GradBuddy-Endpunkt prüfen oder JSON exportieren.",
+  "gradbuddy.modeLive": "GradBuddy-API aktiv",
+  "gradbuddy.modeOffline": "Offline verifiziert · 0 $",
+  "gradbuddy.crossCheckBtn": "Plan prüfen",
+  "gradbuddy.checking": "Prüfe…",
+  "gradbuddy.exportJsonBtn": "Plan-JSON exportieren",
+  "gradbuddy.resultOffline": "{n} Studienpfad(e) offline verifiziert — GradBuddy-kompatibles JSON erstellt (0 $, ohne API-Key).",
+  "gradbuddy.resultLive": "{n} Studienpfad(e) mit {host} geprüft (HTTP {status}).",
+  "notice.jsonExported": "{file} exportiert.",
 };
 
 export const es: Dictionary = {
@@ -1054,6 +1072,24 @@ export const es: Dictionary = {
   "dti.noAlerts": "No se activaron alertas de flujo de caja ni de deuda.",
   "notice.chatCompared": "Se cargaron {n} universidades recomendadas en la comparación.",
   "notice.chatFiltered": "Filtros del asistente aplicados al catálogo universitario.",
+
+  "knap.applyBtn": "Aplicar paquete óptimo al simulador",
+  "knap.undoBtn": "Deshacer paquete",
+  "knap.appliedBanner": "Aplicado +{amount}/año ({count} ítems · {hours} h/sem) → {school}",
+  "knap.applyDisabledZero": "No hay ayuda positiva seleccionada para aplicar.",
+  "notice.knapApplied": "Paquete óptimo de +{amount}/año aplicado a {school}.",
+  "notice.knapUndone": "Paquete de ayuda retirado de {school}.",
+
+  "gradbuddy.title": "Sincronización de plan (Listo para API GradBuddy)",
+  "gradbuddy.subtitle": "100 % verificado sin conexión por defecto ($0). Opcionalmente contrasta con un endpoint HTTPS de GradBuddy o exporta JSON.",
+  "gradbuddy.modeLive": "API GradBuddy activa",
+  "gradbuddy.modeOffline": "Verificado sin conexión · $0",
+  "gradbuddy.crossCheckBtn": "Verificar plan",
+  "gradbuddy.checking": "Verificando…",
+  "gradbuddy.exportJsonBtn": "Exportar plan JSON",
+  "gradbuddy.resultOffline": "{n} ruta(s) verificada(s) sin conexión — esquema JSON listo para GradBuddy ($0, sin clave API).",
+  "gradbuddy.resultLive": "{n} ruta(s) verificada(s) con {host} (HTTP {status}).",
+  "notice.jsonExported": "Exportado {file}.",
 };
 
 export const HUNTING_STAGES_DE: HuntingRoadmapStage[] = [

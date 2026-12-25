@@ -1,5 +1,6 @@
 import type {
   AidItem,
+  AppliedKnapsackState,
   CashflowAlert,
   CollegeOption,
   ComparisonSummary,
@@ -987,5 +988,62 @@ export function optimizeAidKnapsack(
     targetGapUsd: safeTargetGap,
     remainingGapUsd,
     gapCoveredPercent,
+  };
+}
+
+/**
+ * Reverses a previously applied Knapsack aid package on the matching CollegeOption,
+ * restoring its exact prior `annualNeedGrant` without affecting other schools.
+ */
+export function undoKnapsackPackageFromOptions(
+  options: CollegeOption[],
+  applied: AppliedKnapsackState | null,
+): CollegeOption[] {
+  if (!applied) return options;
+  let changed = false;
+  const next = options.map((opt) => {
+    if (opt.id !== applied.targetOptionId) return opt;
+    changed = true;
+    return { ...opt, annualNeedGrant: applied.prevAnnualNeedGrant };
+  });
+  return changed ? next : options;
+}
+
+/**
+ * Applies the optimal Knapsack aid package onto `targetOptionId` without double-counting
+ * or stacking: any previously applied package is cleanly undone first, then the optimal
+ * annual funding is added to `targetOption.annualNeedGrant`.
+ */
+export function applyKnapsackPackageToOptions(
+  options: CollegeOption[],
+  targetOptionId: string,
+  optimization: OptimizationResult,
+  previousApplied: AppliedKnapsackState | null,
+): { options: CollegeOption[]; applied: AppliedKnapsackState } | null {
+  const addedAnnualUsd = Math.round(optimization.totalAnnualValueUsd);
+  if (!Number.isFinite(addedAnnualUsd) || addedAnnualUsd <= 0) {
+    return null;
+  }
+  const cleanOptions = undoKnapsackPackageFromOptions(options, previousApplied);
+  const target = cleanOptions.find((o) => o.id === targetOptionId);
+  if (!target) return null;
+
+  const prevAnnualNeedGrant = target.annualNeedGrant;
+  const nextOptions = cleanOptions.map((opt) =>
+    opt.id === targetOptionId
+      ? { ...opt, annualNeedGrant: round2(opt.annualNeedGrant + addedAnnualUsd) }
+      : opt,
+  );
+
+  return {
+    options: nextOptions,
+    applied: {
+      targetOptionId: target.id,
+      targetOptionName: target.name,
+      prevAnnualNeedGrant,
+      addedAnnualUsd,
+      totalWeeklyHours: optimization.totalWeeklyHours,
+      itemCount: optimization.selectedItems.length,
+    },
   };
 }

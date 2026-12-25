@@ -10,6 +10,11 @@ import { VERIFIED_INSTITUTIONS } from "../core/institutions";
 import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/scholarships";
 import type { SavedPlan } from "../core/types";
 import { answerStudyAbroadQuestion, type ChatQuickIntent, type ChatRequestPayload } from "./chat";
+import {
+  benchmarkWithGradBuddy,
+  getGradBuddyStatus,
+  type GradBuddyConfig,
+} from "./gradbuddy";
 import { getOrTranslateBundle } from "./i18n-translator";
 import { createPlanStore, MAX_PLANS_PER_SESSION, PlanLimitExceededError } from "./store";
 import {
@@ -28,6 +33,10 @@ export interface AppOptions {
   trustProxy?: boolean | number | string;
   /** Max in-memory PlanStore handles cached per server instance (default: 500). */
   maxCachedSessions?: number;
+  /** Optional GradBuddy API configuration (defaults to GRADBUDDY_API_URL / GRADBUDDY_API_KEY env vars). */
+  gradBuddy?: GradBuddyConfig;
+  /** Optional fetch implementation override for testing the GradBuddy adapter. */
+  gradBuddyFetch?: typeof fetch;
 }
 
 const VALID_CHAT_INTENTS: ReadonlySet<ChatQuickIntent> = new Set([
@@ -223,6 +232,31 @@ export function createApp(options: AppOptions = {}): express.Express {
     };
 
     const result = answerStudyAbroadQuestion(payload);
+    res.status(200).json(result);
+  });
+
+  app.get("/api/gradbuddy/status", (_req: Request, res: Response) => {
+    res.json(getGradBuddyStatus(options.gradBuddy));
+  });
+
+  app.post("/api/gradbuddy/benchmark", chatRateLimiter, async (req: Request, res: Response) => {
+    const parsed = validateSimulateRequest(req.body);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    const rawCurrency = (req.body as Record<string, unknown>)?.currency;
+    const currency = rawCurrency === "VND" ? "VND" : "USD";
+    const result = await benchmarkWithGradBuddy(
+      parsed.value.profile,
+      parsed.value.options,
+      parsed.value.whatIf,
+      currency,
+      {
+        config: options.gradBuddy,
+        fetchImpl: options.gradBuddyFetch,
+      },
+    );
     res.status(200).json(result);
   });
 

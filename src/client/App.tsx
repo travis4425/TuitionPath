@@ -9,6 +9,10 @@ import {
   type FormEvent,
 } from "react";
 import {
+  applyKnapsackPackageToOptions,
+  undoKnapsackPackageFromOptions,
+} from "../core/finance";
+import {
   applyScholarshipToOptionWithBase,
   clearScholarshipFromOptionWithBase,
   filterScholarshipsForInstitution,
@@ -20,6 +24,7 @@ import {
   REGION_LABELS,
   REGION_TO_CONTINENT,
   type AidItem,
+  type AppliedKnapsackState,
   type ChatAction,
   type CollegeOption,
   type ComparisonSummary,
@@ -64,6 +69,9 @@ const ComparisonChart = lazy(() =>
 );
 const DegreeTimelineRibbon = lazy(() =>
   import("./components/DegreeTimelineRibbon").then((m) => ({ default: m.DegreeTimelineRibbon })),
+);
+const GradBuddySyncStrip = lazy(() =>
+  import("./components/GradBuddySyncStrip").then((m) => ({ default: m.GradBuddySyncStrip })),
 );
 const KnapsackPanel = lazy(() =>
   import("./components/KnapsackPanel").then((m) => ({ default: m.KnapsackPanel })),
@@ -232,6 +240,7 @@ export function App() {
   const [maxWeeklyHours, setMaxWeeklyHours] = useState<number>(DEFAULT_MAX_WEEKLY_HOURS);
   const [targetOptionId, setTargetOptionId] = useState<string>("");
   const [optimization, setOptimization] = useState<OptimizationResult | null>(null);
+  const [appliedKnapsack, setAppliedKnapsack] = useState<AppliedKnapsackState | null>(null);
   const [focusedScholOptionId, setFocusedScholOptionId] = useState<string | null>(null);
 
   const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([]);
@@ -258,6 +267,8 @@ export function App() {
   tRef.current = t;
   const institutionsRef = useRef<InstitutionBenchmark[]>([]);
   institutionsRef.current = institutions;
+  const optionsRef = useRef<CollegeOption[]>([]);
+  optionsRef.current = options;
 
   const money = useCallback((v: number) => formatMoney(v, currency, language), [currency, language]);
 
@@ -757,6 +768,7 @@ export function App() {
       setActivePresetId(null);
     }
     setViewingSharedLink(false);
+    setAppliedKnapsack(null);
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", `#${page}`);
     }
@@ -772,6 +784,7 @@ export function App() {
     setAidCatalog(structuredClone(preset.aidCatalog));
     setWhatIf({ loseMeritAfterYear1: false });
     setActivePresetId(preset.id);
+    setAppliedKnapsack(null);
     setFocusedScholOptionId(null);
     setTargetOptionId("");
     exitSharedMode();
@@ -806,9 +819,12 @@ export function App() {
   };
 
   const handleToggleInstitution = (inst: InstitutionBenchmark) => {
-    const exists = options.some((o) => (o.institutionId ?? o.id) === inst.id);
-    if (exists) {
+    const existing = options.find((o) => (o.institutionId ?? o.id) === inst.id);
+    if (existing) {
       setOptions((prev) => prev.filter((o) => (o.institutionId ?? o.id) !== inst.id));
+      if (appliedKnapsack?.targetOptionId === existing.id) {
+        setAppliedKnapsack(null);
+      }
       setActivePresetId(null);
       exitSharedMode();
       showNotice(t("notice.removedCompare", { school: inst.shortName }));
@@ -826,6 +842,9 @@ export function App() {
 
   const handleRemoveOption = (optionId: string, name: string) => {
     setOptions((prev) => prev.filter((o) => o.id !== optionId));
+    if (appliedKnapsack?.targetOptionId === optionId) {
+      setAppliedKnapsack(null);
+    }
     setActivePresetId(null);
     exitSharedMode();
     showNotice(t("notice.removedCompare", { school: name }));
@@ -834,6 +853,7 @@ export function App() {
   const handleClearAllCompare = () => {
     setOptions([]);
     setActivePresetId(null);
+    setAppliedKnapsack(null);
     setFocusedScholOptionId(null);
     exitSharedMode();
     showNotice(t("notice.clearedCompare"));
@@ -985,6 +1005,7 @@ export function App() {
     setOptions(structuredClone(plan.options.slice(0, MAX_COMPARE_SCHOOLS)));
     setWhatIf(structuredClone(plan.whatIf ?? { loseMeritAfterYear1: false }));
     setActivePresetId(null);
+    setAppliedKnapsack(null);
     exitSharedMode();
     setSummary(plan.summary);
     setOptimization(null);
@@ -999,15 +1020,51 @@ export function App() {
     showNotice(t("notice.loaded", { title: plan.title }));
   };
 
+  const handleApplyKnapsack = () => {
+    if (!optimization || !activeTargetResult) return;
+    const res = applyKnapsackPackageToOptions(
+      options,
+      activeTargetResult.optionId,
+      optimization,
+      appliedKnapsack,
+    );
+    if (!res) return;
+    setOptions(res.options);
+    setAppliedKnapsack(res.applied);
+    exitSharedMode();
+    showNotice(
+      t("notice.knapApplied", {
+        amount: money(res.applied.addedAnnualUsd),
+        school: res.applied.targetOptionName,
+      }),
+    );
+  };
+
+  const handleUndoKnapsack = () => {
+    if (!appliedKnapsack) return;
+    const school = appliedKnapsack.targetOptionName;
+    setOptions((prev) => undoKnapsackPackageFromOptions(prev, appliedKnapsack));
+    setAppliedKnapsack(null);
+    exitSharedMode();
+    showNotice(t("notice.knapUndone", { school }));
+  };
+
   const handleChatAction = useCallback(
     (action: ChatAction) => {
       if (action.type === "compare_schools") {
         const instById = new Map(institutions.map((i) => [i.id, i]));
+        const existingById = new Map(
+          optionsRef.current.map((o) => [o.institutionId ?? o.id, o]),
+        );
         const resolved = action.schoolIds
-          .map((id) => instById.get(id))
-          .filter((inst): inst is InstitutionBenchmark => Boolean(inst))
-          .slice(0, MAX_COMPARE_SCHOOLS)
-          .map((inst) => institutionToOption(inst));
+          .map((id) => {
+            const existing = existingById.get(id);
+            if (existing) return existing;
+            const inst = instById.get(id);
+            return inst ? institutionToOption(inst) : null;
+          })
+          .filter((opt): opt is CollegeOption => Boolean(opt))
+          .slice(0, MAX_COMPARE_SCHOOLS);
         if (resolved.length === 0) return;
         const nextPage = action.targetPage ?? "tuition";
         setOptions(resolved);
@@ -1990,8 +2047,14 @@ export function App() {
                   currency={currency}
                   open={profileEditorOpen}
                   onToggleOpen={() => setProfileEditorOpen((o) => !o)}
-                  onProfileChange={setProfile}
-                  onHunterChange={setHunter}
+                  onProfileChange={(next) => {
+                    exitSharedMode();
+                    setProfile(next);
+                  }}
+                  onHunterChange={(next) => {
+                    exitSharedMode();
+                    setHunter(next);
+                  }}
                 />
 
                 <ScholarshipHubPanel
@@ -2005,7 +2068,10 @@ export function App() {
                   onApplyScholarship={handleApplyScholarship}
                   onClearScholarship={handleClearScholarship}
                   onSwapAndApply={handleAddOrApplyScholarship}
-                  onApplyHunterPatch={(patch) => setHunter((prev) => ({ ...prev, ...patch }))}
+                  onApplyHunterPatch={(patch) => {
+                    exitSharedMode();
+                    setHunter((prev) => ({ ...prev, ...patch }));
+                  }}
                   onGoToTuition={() => navigateTo("tuition")}
                 />
                 </Suspense>
@@ -2027,8 +2093,14 @@ export function App() {
                   currency={currency}
                   open={profileEditorOpen}
                   onToggleOpen={() => setProfileEditorOpen((o) => !o)}
-                  onProfileChange={setProfile}
-                  onHunterChange={setHunter}
+                  onProfileChange={(next) => {
+                    exitSharedMode();
+                    setProfile(next);
+                  }}
+                  onHunterChange={(next) => {
+                    exitSharedMode();
+                    setHunter(next);
+                  }}
                 />
 
                 {options.length === 0 || !summary ? (
@@ -2057,8 +2129,14 @@ export function App() {
                         whatIf={whatIf}
                         baselineInflationPercent={baselineInflationPercent}
                         hasActiveOverrides={hasActiveOverrides}
-                        onChange={setWhatIf}
-                        onReset={() => setWhatIf({ loseMeritAfterYear1: false })}
+                        onChange={(next) => {
+                          exitSharedMode();
+                          setWhatIf(next);
+                        }}
+                        onReset={() => {
+                          exitSharedMode();
+                          setWhatIf({ loseMeritAfterYear1: false });
+                        }}
                       />
                       <ComparisonChart results={summary.results} currency={currency} />
                     </div>
@@ -2083,9 +2161,23 @@ export function App() {
                       loading={optimizing}
                       currency={currency}
                       errorMsg={optError}
+                      appliedPackage={appliedKnapsack}
                       onDismissError={() => setOptError(null)}
                       onTargetOptionChange={setTargetOptionId}
                       onMaxHoursChange={setMaxWeeklyHours}
+                      onApplyPackage={handleApplyKnapsack}
+                      onUndoPackage={handleUndoKnapsack}
+                    />
+
+                    <GradBuddySyncStrip
+                      profile={profile}
+                      options={options}
+                      whatIf={whatIf}
+                      currency={currency}
+                      onExportJson={(filename, jsonText) => {
+                        triggerDownload(filename, jsonText, "application/json;charset=utf-8");
+                        showNotice(t("notice.jsonExported", { file: filename }));
+                      }}
                     />
                   </>
                 )}

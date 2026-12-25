@@ -528,6 +528,24 @@ export const zhTW: Dictionary = {
   "dti.noAlerts": "未觸發任何現金流或負債風險警示。",
   "notice.chatCompared": "已將推薦的 {n} 所大學載入比較。",
   "notice.chatFiltered": "已將助理篩選條件套用至大學目錄。",
+
+  "knap.applyBtn": "套用最佳組合至模擬器",
+  "knap.undoBtn": "復原組合",
+  "knap.appliedBanner": "已套用 +{amount}/年（{count} 項 · {hours} 小時/週）→ {school}",
+  "knap.applyDisabledZero": "沒有可套用的補助金額。",
+  "notice.knapApplied": "已將 +{amount}/年 最佳補助組合套用至 {school}。",
+  "notice.knapUndone": "已移除 {school} 套用的補助組合。",
+
+  "gradbuddy.title": "外部財務計畫同步（支援 GradBuddy API）",
+  "gradbuddy.subtitle": "預設 100% 離線驗證（$0）。可選連接已設定的 HTTPS GradBuddy 端點交叉驗證或匯出標準 JSON。",
+  "gradbuddy.modeLive": "GradBuddy API 連線中",
+  "gradbuddy.modeOffline": "離線已驗證 · $0",
+  "gradbuddy.crossCheckBtn": "交叉驗證計畫",
+  "gradbuddy.checking": "驗證中…",
+  "gradbuddy.exportJsonBtn": "匯出計畫 JSON",
+  "gradbuddy.resultOffline": "已離線驗證 {n} 條升學路徑 — 已產生 GradBuddy 標準 JSON（$0，免 API 金鑰）。",
+  "gradbuddy.resultLive": "已透過 {host} 驗證 {n} 條路徑（HTTP {status}）。",
+  "notice.jsonExported": "已匯出 {file}。",
 };
 
 export const th: Dictionary = {
@@ -1057,6 +1075,24 @@ export const th: Dictionary = {
   "dti.noAlerts": "ไม่พบการแจ้งเตือนความเสี่ยงด้านกระแสเงินสดหรือหนี้สิน",
   "notice.chatCompared": "โหลด {n} มหาวิทยาลัยที่แนะนำเข้าสู่ตารางเปรียบเทียบแล้ว",
   "notice.chatFiltered": "ใช้ตัวกรองจากผู้ช่วยกับแคตตาล็อกมหาวิทยาลัยแล้ว",
+
+  "knap.applyBtn": "ใช้แพ็กเกจที่เหมาะสมในเครื่องจำลอง",
+  "knap.undoBtn": "ยกเลิกแพ็กเกจ",
+  "knap.appliedBanner": "ใช้งานแล้ว +{amount}/ปี ({count} รายการ · {hours} ชม./สัปดาห์) → {school}",
+  "knap.applyDisabledZero": "ไม่มีทุนช่วยเหลือที่เลือกเพื่อนำไปใช้",
+  "notice.knapApplied": "นำแพ็กเกจช่วยเหลือ +{amount}/ปี ไปใช้กับ {school} แล้ว",
+  "notice.knapUndone": "ยกเลิกแพ็กเกจช่วยเหลือจาก {school} แล้ว",
+
+  "gradbuddy.title": "ซิงก์แผนการเงินภายนอก (พร้อมรองรับ GradBuddy API)",
+  "gradbuddy.subtitle": "ตรวจสอบแบบออฟไลน์ 100% เป็นค่าเริ่มต้น ($0) หรือเลือกตรวจสอบกับปลายทาง HTTPS ของ GradBuddy และส่งออก JSON ได้",
+  "gradbuddy.modeLive": "GradBuddy API ออนไลน์",
+  "gradbuddy.modeOffline": "ตรวจสอบออฟไลน์ · $0",
+  "gradbuddy.crossCheckBtn": "ตรวจสอบแผน",
+  "gradbuddy.checking": "กำลังตรวจสอบ…",
+  "gradbuddy.exportJsonBtn": "ส่งออกแผน JSON",
+  "gradbuddy.resultOffline": "ตรวจสอบ {n} เส้นทางแบบออฟไลน์แล้ว — สร้าง JSON มาตรฐาน GradBuddy ($0 ไม่ต้องใช้คีย์ API)",
+  "gradbuddy.resultLive": "ตรวจสอบ {n} เส้นทางกับ {host} สำเร็จ (HTTP {status})",
+  "notice.jsonExported": "ส่งออก {file} แล้ว",
 };
 
 export const HUNTING_STAGES_ZH_TW: HuntingRoadmapStage[] = [

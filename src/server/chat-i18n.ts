@@ -1,4 +1,4 @@
-import type { ContinentCode, MajorField } from "../core/types";
+import { REGION_LABELS, type ContinentCode, type MajorField, type RegionCode } from "../core/types";
 
 export type ReplyLang =
   | "vi"
@@ -54,6 +54,7 @@ export interface ChatPhrases {
   current: string;
   scholarshipsWord: string;
   upTo: string;
+  minGpa: string;
   whyRedHead: string;
   whyRedStats: string;
   whyRedTopReasons: string;
@@ -82,6 +83,28 @@ export interface ChatPhrases {
   actApplyFilter: string;
   actOpenScholarships: string;
   actOpenTuition: string;
+}
+
+const regionDisplayCache = new Map<string, Intl.DisplayNames | null>();
+
+export function getServerRegionName(lang: ReplyLang, code: RegionCode): string {
+  const isoCode = code === "UK" ? "GB" : code;
+  let dn = regionDisplayCache.get(lang);
+  if (dn === undefined) {
+    try {
+      dn = new Intl.DisplayNames([lang], { type: "region" });
+    } catch {
+      dn = null;
+    }
+    regionDisplayCache.set(lang, dn);
+  }
+  try {
+    const resolved = dn?.of(isoCode);
+    if (resolved && resolved !== isoCode) return resolved;
+  } catch {
+    // Fallback below
+  }
+  return REGION_LABELS[code] ?? code;
 }
 
 export function fmtTemplate(template: string, vars: Record<string, string | number>): string {
@@ -117,6 +140,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "Current student",
     scholarshipsWord: "scholarships",
     upTo: "up to",
+    minGpa: "Min GPA",
     whyRedHead: "Profile eligibility diagnosis (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• Across {total} checked scholarships: {eligible} Eligible (Green), {close} Missing 1 criterion (Amber), {red} Missing 2+ criteria (Red).",
     whyRedTopReasons: "Top reasons cards appear Red:",
@@ -172,6 +196,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "SV đang học",
     scholarshipsWord: "học bổng",
     upTo: "tối đa",
+    minGpa: "GPA tối thiểu",
     whyRedHead: "Phân tích hồ sơ hiện tại (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• Trong {total} học bổng đang xét: {eligible} Đủ điều kiện (Xanh), {close} Thiếu 1 tiêu chí (Vàng), {red} Thiếu ≥2 tiêu chí (Đỏ).",
     whyRedTopReasons: "Các lý do chính khiến thẻ bị Đỏ:",
@@ -227,6 +252,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "Étudiant inscrit",
     scholarshipsWord: "bourses",
     upTo: "jusqu'à",
+    minGpa: "GPA min.",
     whyRedHead: "Diagnostic d'éligibilité du profil (GPA {gpa}/4.0 · IELTS {ielts} · {stage}) :",
     whyRedStats: "• Sur {total} bourses analysées : {eligible} Éligibles (Vert), {close} 1 critère manquant (Ambre), {red} 2+ critères manquants (Rouge).",
     whyRedTopReasons: "Principales raisons des cartes rouges :",
@@ -282,6 +308,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "Eingeschrieben",
     scholarshipsWord: "Stipendien",
     upTo: "bis zu",
+    minGpa: "Min. GPA",
     whyRedHead: "Profil-Eignungsdiagnose (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• Von {total} geprüften Stipendien: {eligible} Berechtigt (Grün), {close} 1 Kriterium fehlt (Gelb), {red} 2+ fehlen (Rot).",
     whyRedTopReasons: "Hauptgründe für rote Karten:",
@@ -337,6 +364,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "Estudiante actual",
     scholarshipsWord: "becas",
     upTo: "hasta",
+    minGpa: "GPA mín.",
     whyRedHead: "Diagnóstico de elegibilidad del perfil (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• De {total} becas evaluadas: {eligible} Elegibles (Verde), {close} Falta 1 criterio (Ámbar), {red} Faltan 2+ (Rojo).",
     whyRedTopReasons: "Principales razones por las que aparecen en rojo:",
@@ -392,6 +420,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "在学生",
     scholarshipsWord: "件の奨学金",
     upTo: "最大",
+    minGpa: "最低GPA",
     whyRedHead: "プロフィール適格診断（GPA {gpa}/4.0・IELTS {ielts}・{stage}）：",
     whyRedStats: "• 対象 {total} 件中：適格 {eligible} 件（緑）、あと1条件 {close} 件（黄）、2条件以上不足 {red} 件（赤）。",
     whyRedTopReasons: "赤表示になる主な理由：",
@@ -447,6 +476,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "재학생",
     scholarshipsWord: "장학금",
     upTo: "최대",
+    minGpa: "최소 GPA",
     whyRedHead: "프로필 자격 진단 (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• 검토된 {total}개 중: 충족 {eligible}개(초록), 1개 부족 {close}개(주황), 2개+ 부족 {red}개(빨강).",
     whyRedTopReasons: "빨간색으로 표시되는 주요 원인:",
@@ -502,6 +532,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "在读生",
     scholarshipsWord: "项奖学金",
     upTo: "最高",
+    minGpa: "最低GPA",
     whyRedHead: "档案资格诊断（GPA {gpa}/4.0 · IELTS {ielts} · {stage}）：",
     whyRedStats: "• 在 {total} 项奖学金中：{eligible} 项符合（绿），{close} 项差1项条件（橙），{red} 项差2项及以上（红）。",
     whyRedTopReasons: "显示为红色的主要原因：",
@@ -557,6 +588,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "在學生",
     scholarshipsWord: "項獎學金",
     upTo: "最高",
+    minGpa: "最低GPA",
     whyRedHead: "檔案資格診斷（GPA {gpa}/4.0 · IELTS {ielts} · {stage}）：",
     whyRedStats: "• 在 {total} 項獎學金中：{eligible} 項符合（綠）、{close} 項差 1 項條件（橘）、{red} 項差 2 項以上（紅）。",
     whyRedTopReasons: "顯示為紅色的主要原因：",
@@ -612,6 +644,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "Estudante atual",
     scholarshipsWord: "bolsas",
     upTo: "até",
+    minGpa: "GPA mín.",
     whyRedHead: "Diagnóstico de elegibilidade do perfil (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• Em {total} bolsas analisadas: {eligible} Elegíveis (Verde), {close} Falta 1 critério (Âmbar), {red} Faltam 2+ (Vermelho).",
     whyRedTopReasons: "Principais motivos para cartões vermelhos:",
@@ -667,6 +700,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "Studente iscritto",
     scholarshipsWord: "borse",
     upTo: "fino a",
+    minGpa: "GPA min.",
     whyRedHead: "Diagnosi di idoneità del profilo (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• Su {total} borse valutate: {eligible} Idonee (Verde), {close} Manca 1 requisito (Ambra), {red} Mancano 2+ (Rosso).",
     whyRedTopReasons: "Cause principali dei blocchi rossi:",
@@ -722,6 +756,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "Текущий студент",
     scholarshipsWord: "стипендий",
     upTo: "до",
+    minGpa: "Мин. GPA",
     whyRedHead: "Диагностика соответствия профиля (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• Из {total} стипендий: {eligible} подходят (Зелёный), {close} не хватает 1 критерия (Жёлтый), {red} не хватает 2+ (Красный).",
     whyRedTopReasons: "Основные причины красного статуса:",
@@ -777,6 +812,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "طالب حالي",
     scholarshipsWord: "منح",
     upTo: "حتى",
+    minGpa: "الحد الأدنى للمعدل",
     whyRedHead: "تشخيص أهلية الملف الشخصي (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• من أصل {total} منحة: {eligible} مؤهل (أخضر)، {close} ينقص شرط واحد (برتقالي)، {red} ينقص شرطان+ (أحمر).",
     whyRedTopReasons: "أبرز أسباب ظهور البطاقات باللون الأحمر:",
@@ -832,6 +868,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "นักศึกษาปัจจุบัน",
     scholarshipsWord: "ทุน",
     upTo: "สูงสุด",
+    minGpa: "GPA ขั้นต่ำ",
     whyRedHead: "ผลวิเคราะห์คุณสมบัติโปรไฟล์ (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• จาก {total} ทุนที่ตรวจสอบ: ผ่านเกณฑ์ {eligible} (เขียว), ขาด 1 ข้อ {close} (เหลือง), ขาด 2+ ข้อ {red} (แดง)",
     whyRedTopReasons: "สาเหตุหลักที่ขึ้นสีแดง:",
@@ -887,6 +924,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "Mahasiswa aktif",
     scholarshipsWord: "beasiswa",
     upTo: "hingga",
+    minGpa: "GPA Min.",
     whyRedHead: "Diagnosis kelayakan profil (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• Dari {total} beasiswa: {eligible} Memenuhi syarat (Hijau), {close} Kurang 1 syarat (Kuning), {red} Kurang 2+ syarat (Merah).",
     whyRedTopReasons: "Alasan utama kartu berwarna merah:",
@@ -942,6 +980,7 @@ export const CHAT_PHRASES: Record<ReplyLang, ChatPhrases> = {
     current: "Huidige student",
     scholarshipsWord: "beurzen",
     upTo: "tot",
+    minGpa: "Min. GPA",
     whyRedHead: "Profielgeschiktheidsdiagnose (GPA {gpa}/4.0 · IELTS {ielts} · {stage}):",
     whyRedStats: "• Van {total} beurzen: {eligible} Geschikt (Groen), {close} 1 criterium tekort (Oranje), {red} 2+ tekort (Rood).",
     whyRedTopReasons: "Belangrijkste redenen voor rode kaarten:",

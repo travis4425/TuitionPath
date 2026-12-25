@@ -7,7 +7,6 @@ import {
   INSTITUTION_SCHOLARSHIPS,
 } from "../core/scholarships";
 import {
-  REGION_LABELS,
   REGION_TO_CONTINENT,
   USD_TO_VND_RATE,
   type ChatAction,
@@ -24,6 +23,7 @@ import {
 import {
   CHAT_PHRASES,
   fmtTemplate,
+  getServerRegionName,
   resolveReplyLang,
   type ReplyLang,
 } from "./chat-i18n";
@@ -759,7 +759,7 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       lines.push(
         fmtTemplate(p.cmpLine, {
           name: inst.name,
-          region: REGION_LABELS[inst.region],
+          region: getServerRegionName(lang, inst.region),
           tuition: tuitionStr,
           living: livingStr,
           perYear: p.perYear,
@@ -813,7 +813,7 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       const livingStr = fmtMoney(inst.annualLivingCost, currency, lang);
       const majorList = (inst.majors ?? []).map((m) => p.majors[m]).join(", ");
 
-      lines.push(`**${inst.name}** (${inst.cityOrProvince}, ${REGION_LABELS[inst.region]}):`);
+      lines.push(`**${inst.name}** (${inst.cityOrProvince}, ${getServerRegionName(lang, inst.region)}):`);
       lines.push(
         fmtTemplate(p.deepTuition, {
           tuition: tuitionStr,
@@ -893,7 +893,7 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
           ? ` + ${fmtMoney(s.annualFixedUsd, currency, lang)}${p.perYear}`
           : "";
       lines.push(
-        `• ${s.name} (${REGION_LABELS[getScholarshipCountry(s)]}) — ${waiver}${extra} · Min GPA ${s.minGpa4.toFixed(2)}${s.minIelts ? `, IELTS ${s.minIelts.toFixed(1)}` : ""} · [${getCriteriaSummary(m)}]`,
+        `• ${s.name} (${getServerRegionName(lang, getScholarshipCountry(s))}) — ${waiver}${extra} · ${p.minGpa} ${s.minGpa4.toFixed(2)}${s.minIelts ? `, IELTS ${s.minIelts.toFixed(1)}` : ""} · [${getCriteriaSummary(m)}]`,
       );
       addCitation(citations, seenUrls, s.name, s.officialUrl);
       for (const instId of s.institutionIds) {
@@ -946,7 +946,7 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       );
       for (const inst of fallback) {
         lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}): ${fmtMoney(inst.annualTuitionYears1To2, currency, lang)}${p.perYear}`,
+          `• ${inst.name} (${getServerRegionName(lang, inst.region)}): ${fmtMoney(inst.annualTuitionYears1To2, currency, lang)}${p.perYear}`,
         );
         addCitation(citations, seenUrls, `${inst.shortName} (${inst.sourceLabel})`, inst.officialSourceUrl);
       }
@@ -978,7 +978,8 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
     const top = filtered.slice(0, 5);
     const filterSummaryParts: string[] = [];
     if (major) filterSummaryParts.push(p.majors[major]);
-    if (countries.length > 0) filterSummaryParts.push(countries.map((c) => REGION_LABELS[c]).join(", "));
+    if (countries.length > 0)
+      filterSummaryParts.push(countries.map((c) => getServerRegionName(lang, c)).join(", "));
     else if (continents.length > 0)
       filterSummaryParts.push(continents.map((c) => p.continents[c]).join(", "));
     if (maxBudgetUsd !== null)
@@ -1001,7 +1002,7 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
         maxWaiver > 0
           ? ` · ${schols.length} ${p.scholarshipsWord} (${p.upTo} ${maxWaiver}%)`
           : "";
-      lines.push(`• ${inst.name} (${REGION_LABELS[inst.region]}): ${tuitionStr}${p.perYear}${waiverNote}`);
+      lines.push(`• ${inst.name} (${getServerRegionName(lang, inst.region)}): ${tuitionStr}${p.perYear}${waiverNote}`);
       addCitation(citations, seenUrls, `${inst.shortName} (${inst.sourceLabel})`, inst.officialSourceUrl);
     }
 

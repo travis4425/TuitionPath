@@ -539,6 +539,15 @@ export interface OptimizationResult {
   gapCoveredPercent: number;
 }
 
+export interface AppliedKnapsackState {
+  targetOptionId: string;
+  targetOptionName: string;
+  prevAnnualNeedGrant: number;
+  addedAnnualUsd: number;
+  totalWeeklyHours: number;
+  itemCount: number;
+}
+
 export interface StudentPreset {
   id: string;
   label: string;

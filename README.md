@@ -3,7 +3,7 @@
 [![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-0B1F3A)](https://cosmohacks.devpost.com/)
 [![Zero API Keys](https://img.shields.io/badge/Runtime%20Cost-%240%20%7C%20100%25%20Offline%20Ready-F59E0B)](#quickstart)
 [![Languages](https://img.shields.io/badge/Languages-16%20Verified%20Offline-047857)](#16-verified-offline-languages)
-[![Tests](https://img.shields.io/badge/Tests-98%20passing-059669)](#verification--security)
+[![Tests](https://img.shields.io/badge/Tests-104%20passing-059669)](#verification--security)
 
 > **Cosmo Hacks 2026 Submission · Division: `College/University`**
 > Helping students worldwide compare verified university tuition, check real scholarship eligibility criteria, and stress-test graduation timelines before committing to student debt.
@@ -30,7 +30,7 @@
 
 4. **16 Verified Offline Languages with Dynamic Code-Splitting (`src/client/i18n.tsx`)**
    - `vi` (Tiếng Việt), `en` (English), `fr` (Français), `de` (Deutsch), `es` (Español), `ja` (日本語), `ko` (한국어), `zh-CN` (中文 简体), `zh-TW` (中文 繁體), `pt` (Português), `it` (Italiano), `ru` (Русский), `ar` (العربية · full `dir="rtl"`), `th` (ไทย), `id` (Bahasa Indonesia), `nl` (Nederlands).
-   - Every language covers 100% of all **500 UI keys** and the **5-stage hunting roadmap** with lazy-loaded Vite chunks — zero runtime translation API calls, zero HTTP 429 rate-limit failures, and fast initial page loads.
+   - Every language covers 100% of all **516 UI keys** and the **5-stage hunting roadmap** with lazy-loaded Vite chunks — zero runtime translation API calls, zero HTTP 429 rate-limit failures, and fast initial page loads.
 
 5. **Citation-Grounded AI Study-Abroad Assistant (`src/server/chat.ts` + `AssistantChatbox.tsx`)**
    - Answers budget, country, major, scholarship-eligibility, and side-by-side comparison questions strictly from verified catalog records — returning clickable official source URLs with every response and zero invented numbers.
@@ -59,6 +59,8 @@
 | `POST` | `/api/chat` | Citation-grounded study-abroad assistant (rate-limited) |
 | `POST` | `/api/simulate` | Semester-by-semester simulation, Playbook, Markdown & CSV exports |
 | `POST` | `/api/optimize` | Exact 0/1 knapsack DP aid & work-hour optimizer |
+| `GET` | `/api/gradbuddy/status` | Reports GradBuddy adapter mode (`offline_verified` by default or `live` when env-configured; never exposes secrets) |
+| `POST` | `/api/gradbuddy/benchmark` | Cross-checks verified pathways with optional HTTPS GradBuddy API (5s timeout + $0 offline fallback) and returns clean `uniatlas-gradbuddy-v1` JSON |
 | `GET` / `POST` / `DELETE` | `/api/plans` | Per-session isolated atomic JSON snapshots (`X-UniAtlas-Session`) |
 
 ---
@@ -73,6 +75,7 @@ npm run dev
 - **Frontend (Vite):** `http://127.0.0.1:5173` (proxies `/api` to `http://127.0.0.1:4177`)
 - **Single-port production serve:** `npm run build` then `npx tsx src/server/index.ts` → `http://127.0.0.1:4177`
 - **Catalog URL audit:** `npm run verify-links`
+- **Optional GradBuddy API Bridge ($0 Offline Default):** UniAtlas runs 100% offline with zero API keys by default (`mode: "offline_verified"`). To enable live cross-checking against a GradBuddy-compatible HTTPS endpoint, optionally set `GRADBUDDY_API_URL` (strict SSRF-validated HTTPS host) and `GRADBUDDY_API_KEY` before starting the server; any timeout or upstream error falls back gracefully to UniAtlas's verified local engine.
 
 ---
 
@@ -80,7 +83,7 @@ npm run dev
 
 ```bash
 npm run typecheck    # tsc --noEmit (strict mode) -> exit 0
-npm test             # 98/98 pass (18 suites: finance & DTI, v2 trajectory, v3 catalog, workspace-state, 16-lang agentic chat, i18n 16-lang parity, export, API & session isolation)
+npm test             # 104/104 pass (20 suites: finance & DTI/knapsack apply, GradBuddy bridge & SSRF, v2 trajectory, v3 catalog, workspace-state, 16-lang agentic chat, i18n 16-lang parity, export, API & session isolation)
 npm run build        # Vite production bundle with lazy-loaded language chunks -> exit 0
 ```
 
@@ -101,4 +104,4 @@ npm run build        # Vite production bundle with lazy-loaded language chunks -
 
 ## AI Usage Disclosure
 
-Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, multilingual dictionary authoring, automated test suites, UI/UX design refinement, and security auditing. Every tuition figure and scholarship entry links to its official university or government source, and all financial calculations, 16-language parity checks, security guards, and responsive user flows are verified by 98 automated tests and live browser QA.
+Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, multilingual dictionary authoring, automated test suites, UI/UX design refinement, and security auditing. Every tuition figure and scholarship entry links to its official university or government source, and all financial calculations, 16-language parity checks, security guards, and responsive user flows are verified by 104 automated tests and live browser QA.

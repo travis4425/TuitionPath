@@ -4327,3 +4327,128 @@ a:focus-visible {
 [dir="rtl"] .chat-action-chip {
   text-align: right;
 }
+
+/* ==================== KNAPSACK APPLY BAR & GRADBUDDY SYNC STRIP ==================== */
+.knap-apply-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.knap-apply-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.knap-applied-status {
+  font-size: 13px;
+  font-weight: 600;
+  color: #047857;
+}
+
+[data-theme="dark"] .knap-applied-status {
+  color: #6ee7b7;
+}
+
+.gradbuddy-strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gradbuddy-strip-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gradbuddy-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gradbuddy-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gradbuddy-mode-badge.is-offline {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.gradbuddy-mode-badge.is-live {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.gradbuddy-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gradbuddy-result-line {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: #047857;
+}
+
+.gradbuddy-error-line {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+[data-theme="dark"] .gradbuddy-mode-badge.is-offline {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+[data-theme="dark"] .gradbuddy-mode-badge.is-live {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.42);
+}
+
+[data-theme="dark"] .gradbuddy-result-line {
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .gradbuddy-error-line {
+  color: #fca5a5;
+}
+
+[dir="rtl"] .knap-apply-bar,
+[dir="rtl"] .gradbuddy-strip {
+  text-align: right;
+}

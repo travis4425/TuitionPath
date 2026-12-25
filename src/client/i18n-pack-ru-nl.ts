@@ -528,6 +528,24 @@ export const ru: Dictionary = {
   "dti.noAlerts": "Предупреждений по денежному потоку и долгам нет.",
   "notice.chatCompared": "Загружено рекомендованных вузов в сравнение: {n}.",
   "notice.chatFiltered": "Фильтры ассистента применены к каталогу вузов.",
+
+  "knap.applyBtn": "Применить оптимальный пакет в симулятор",
+  "knap.undoBtn": "Отменить пакет",
+  "knap.appliedBanner": "Применено +{amount}/год ({count} поз. · {hours} ч/нед) → {school}",
+  "knap.applyDisabledZero": "Нет положительной поддержки для применения.",
+  "notice.knapApplied": "Оптимальный пакет +{amount}/год применён к {school}.",
+  "notice.knapUndone": "Пакет поддержки снят с {school}.",
+
+  "gradbuddy.title": "Синхронизация плана (Готово к GradBuddy API)",
+  "gradbuddy.subtitle": "По умолчанию 100% офлайн-проверка ($0). Опционально сверяйте с HTTPS-точкой GradBuddy или выгрузите JSON.",
+  "gradbuddy.modeLive": "GradBuddy API активен",
+  "gradbuddy.modeOffline": "Проверено офлайн · $0",
+  "gradbuddy.crossCheckBtn": "Проверить план",
+  "gradbuddy.checking": "Проверка…",
+  "gradbuddy.exportJsonBtn": "Экспорт плана JSON",
+  "gradbuddy.resultOffline": "Проверено офлайн траекторий: {n} — сформирован JSON для GradBuddy ($0, без API-ключа).",
+  "gradbuddy.resultLive": "Проверено траекторий: {n} через {host} (HTTP {status}).",
+  "notice.jsonExported": "Экспортирован {file}.",
 };
 
 export const nl: Dictionary = {
@@ -1057,6 +1075,24 @@ export const nl: Dictionary = {
   "dti.noAlerts": "Geen kasstroom- of schuldrisicomeldingen actief.",
   "notice.chatCompared": "{n} aanbevolen universiteiten in vergelijking geladen.",
   "notice.chatFiltered": "Assistentfilters toegepast op de universiteitscatalogus.",
+
+  "knap.applyBtn": "Optimaal pakket toepassen op simulator",
+  "knap.undoBtn": "Pakket ongedaan maken",
+  "knap.appliedBanner": "Toegepast +{amount}/jaar ({count} items · {hours} u/wk) → {school}",
+  "knap.applyDisabledZero": "Geen positieve steun geselecteerd om toe te passen.",
+  "notice.knapApplied": "Optimaal steunpakket van +{amount}/jaar toegepast op {school}.",
+  "notice.knapUndone": "Steunpakket verwijderd van {school}.",
+
+  "gradbuddy.title": "Externe plansynchronisatie (GradBuddy API-gereed)",
+  "gradbuddy.subtitle": "Standaard 100% offline geverifieerd ($0). Controleer optioneel met een HTTPS GradBuddy-endpoint of exporteer JSON.",
+  "gradbuddy.modeLive": "GradBuddy API actief",
+  "gradbuddy.modeOffline": "Offline geverifieerd · $0",
+  "gradbuddy.crossCheckBtn": "Plan controleren",
+  "gradbuddy.checking": "Controleren…",
+  "gradbuddy.exportJsonBtn": "Plan JSON exporteren",
+  "gradbuddy.resultOffline": "{n} traject(en) offline geverifieerd — GradBuddy-JSON gegenereerd ($0, geen API-sleutel nodig).",
+  "gradbuddy.resultLive": "{n} traject(en) gecontroleerd met {host} (HTTP {status}).",
+  "notice.jsonExported": "{file} geëxporteerd.",
 };
 
 export const HUNTING_STAGES_RU: HuntingRoadmapStage[] = [

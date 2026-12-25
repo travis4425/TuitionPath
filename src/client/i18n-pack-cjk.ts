@@ -524,6 +524,24 @@ export const ja: Dictionary = {
   "dti.noAlerts": "キャッシュフロー・負債リスクの警告はありません。",
   "notice.chatCompared": "おすすめ {n} 校を比較リストに読み込みました。",
   "notice.chatFiltered": "アシスタントの条件を大学カタログに適用しました。",
+
+  "knap.applyBtn": "最適パッケージをシミュレーターに適用",
+  "knap.undoBtn": "適用を元に戻す",
+  "knap.appliedBanner": "適用中 +{amount}/年（{count} 件・週 {hours} 時間）→ {school}",
+  "knap.applyDisabledZero": "適用できる支援額がありません。",
+  "notice.knapApplied": "{school} に最適支援パッケージ（+{amount}/年）を適用しました。",
+  "notice.knapUndone": "{school} の適用済みパッケージを解除しました。",
+
+  "gradbuddy.title": "外部プラン連携（GradBuddy API 対応）",
+  "gradbuddy.subtitle": "既定で100%オフライン検証（$0）。設定済みHTTPSエンドポイントでの照合やJSON出力に対応します。",
+  "gradbuddy.modeLive": "GradBuddy API 接続中",
+  "gradbuddy.modeOffline": "オフライン検証済み・$0",
+  "gradbuddy.crossCheckBtn": "プランを照合",
+  "gradbuddy.checking": "照合中…",
+  "gradbuddy.exportJsonBtn": "プランJSONを出力",
+  "gradbuddy.resultOffline": "{n} 件の進路をオフライン検証済み — GradBuddy互換JSONを生成（$0・APIキー不要）。",
+  "gradbuddy.resultLive": "{host} で {n} 件の進路を照合完了（HTTP {status}）。",
+  "notice.jsonExported": "{file} を出力しました。",
 };
 
 export const ko: Dictionary = {
@@ -1048,6 +1066,24 @@ export const ko: Dictionary = {
   "dti.noAlerts": "발생한 현금흐름 또는 부채 리스크 경고가 없습니다.",
   "notice.chatCompared": "추천 대학 {n}곳을 비교 목록에 불러왔습니다.",
   "notice.chatFiltered": "어시스턴트 필터를 대학 카탈로그에 적용했습니다.",
+
+  "knap.applyBtn": "최적 패키지를 시뮬레이터에 적용",
+  "knap.undoBtn": "적용 취소",
+  "knap.appliedBanner": "적용됨 +{amount}/년 ({count}개 항목 · 주 {hours}시간) → {school}",
+  "knap.applyDisabledZero": "적용할 지원 금액이 없습니다.",
+  "notice.knapApplied": "{school}에 최적 지원 패키지(+{amount}/년)를 적용했습니다.",
+  "notice.knapUndone": "{school}에서 적용된 패키지를 제거했습니다.",
+
+  "gradbuddy.title": "외부 재무 플랜 연동 (GradBuddy API 준비)",
+  "gradbuddy.subtitle": "기본 100% 오프라인 검증($0). 설정된 HTTPS GradBuddy 엔드포인트와 교차 검증하거나 JSON으로 내보낼 수 있습니다.",
+  "gradbuddy.modeLive": "GradBuddy API 연결됨",
+  "gradbuddy.modeOffline": "오프라인 검증 · $0",
+  "gradbuddy.crossCheckBtn": "플랜 교차 검증",
+  "gradbuddy.checking": "검증 중…",
+  "gradbuddy.exportJsonBtn": "플랜 JSON 내보내기",
+  "gradbuddy.resultOffline": "오프라인으로 {n}개 경로 검증 완료 — GradBuddy 호환 JSON 생성 ($0, API 키 불필요).",
+  "gradbuddy.resultLive": "{host}에서 {n}개 경로 검증 완료 (HTTP {status}).",
+  "notice.jsonExported": "{file} 내보내기 완료.",
 };
 
 export const zhCN: Dictionary = {
@@ -1566,6 +1602,24 @@ export const zhCN: Dictionary = {
   "dti.noAlerts": "未触发任何现金流或负债风险预警。",
   "notice.chatCompared": "已将推荐的 {n} 所高校加入对比。",
   "notice.chatFiltered": "已将助手筛选条件应用到高校目录。",
+
+  "knap.applyBtn": "将最优方案应用到模拟器",
+  "knap.undoBtn": "撤销方案",
+  "knap.appliedBanner": "已应用 +{amount}/年（{count} 项 · {hours} 小时/周）→ {school}",
+  "knap.applyDisabledZero": "没有可应用的资助金额。",
+  "notice.knapApplied": "已将 +{amount}/年 最优资助方案应用到 {school}。",
+  "notice.knapUndone": "已撤销 {school} 的资助方案。",
+
+  "gradbuddy.title": "外部财务方案同步（支持 GradBuddy API）",
+  "gradbuddy.subtitle": "默认 100% 离线验证（$0）。可选连接已配置的 HTTPS GradBuddy 接口交叉核验或导出标准 JSON。",
+  "gradbuddy.modeLive": "GradBuddy API 在线",
+  "gradbuddy.modeOffline": "离线已验证 · $0",
+  "gradbuddy.crossCheckBtn": "交叉核验方案",
+  "gradbuddy.checking": "核验中…",
+  "gradbuddy.exportJsonBtn": "导出方案 JSON",
+  "gradbuddy.resultOffline": "已离线核验 {n} 条路径 — 已生成 GradBuddy 标准 JSON（$0，无需 API 密钥）。",
+  "gradbuddy.resultLive": "已通过 {host} 核验 {n} 条路径（HTTP {status}）。",
+  "notice.jsonExported": "已导出 {file}。",
 };
 
 export const HUNTING_STAGES_JA: HuntingRoadmapStage[] = [

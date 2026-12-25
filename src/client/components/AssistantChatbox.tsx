@@ -6,6 +6,7 @@ import type {
   StudentProfile,
 } from "../../core/types";
 import { useI18nTheme } from "../i18n";
+import { getWorldLanguage } from "../world-languages";
 
 interface ChatCitation {
   label: string;
@@ -145,6 +146,7 @@ export function AssistantChatbox({
     { text: t("chat.q3"), intent: "compare_selected" },
     { text: t("chat.q4"), intent: "full_ride_profile" },
   ];
+  const actionArrow = getWorldLanguage(language).rtl ? "←" : "→";
 
   return (
     <div className="chat-widget-root">
@@ -211,9 +213,14 @@ export function AssistantChatbox({
                         key={`${msg.id}-act-${aIdx}`}
                         type="button"
                         className="chat-action-chip"
-                        onClick={() => onExecuteAction(action)}
+                        onClick={() => {
+                          onExecuteAction(action);
+                          if (typeof window !== "undefined" && window.innerWidth <= 900) {
+                            closeChat();
+                          }
+                        }}
                       >
-                        {action.label} →
+                        {action.label} {actionArrow}
                       </button>
                     ))}
                   </div>

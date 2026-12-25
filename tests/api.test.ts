@@ -782,4 +782,46 @@ describe("UniAtlas API", () => {
       fs.rmSync(secDir, { recursive: true, force: true });
     }
   });
+
+  it("serves GET /api/gradbuddy/status and POST /api/gradbuddy/benchmark with offline fallback and validation", async () => {
+    const statusRes = await fetch(`${baseUrl}/api/gradbuddy/status`);
+    assert.equal(statusRes.status, 200);
+    const statusBody = (await statusRes.json()) as {
+      configured: boolean;
+      mode: string;
+      endpointHost: string | null;
+    };
+    assert.equal(statusBody.configured, false);
+    assert.equal(statusBody.mode, "offline_verified");
+    assert.equal(statusBody.endpointHost, null);
+
+    const preset = clonePreset(3);
+    const okRes = await fetch(`${baseUrl}/api/gradbuddy/benchmark`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile: preset.profile,
+        options: preset.options,
+        whatIf: {},
+        currency: "USD",
+      }),
+    });
+    assert.equal(okRes.status, 200);
+    const okBody = (await okRes.json()) as {
+      mode: string;
+      liveApiConnected: boolean;
+      exportPayload: { schemaVersion: string; pathways: unknown[] };
+    };
+    assert.equal(okBody.mode, "offline_verified");
+    assert.equal(okBody.liveApiConnected, false);
+    assert.equal(okBody.exportPayload.schemaVersion, "uniatlas-gradbuddy-v1");
+    assert.equal(okBody.exportPayload.pathways.length, preset.options.length);
+
+    const badRes = await fetch(`${baseUrl}/api/gradbuddy/benchmark`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile: {}, options: [] }),
+    });
+    assert.equal(badRes.status, 400);
+  });
 });

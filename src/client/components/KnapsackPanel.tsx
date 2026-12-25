@@ -1,4 +1,10 @@
-import type { AidItem, DisplayCurrency, OptimizationResult, SimulationResult } from "../../core/types";
+import type {
+  AidItem,
+  AppliedKnapsackState,
+  DisplayCurrency,
+  OptimizationResult,
+  SimulationResult,
+} from "../../core/types";
 import { formatMoney } from "../format";
 import { useI18nTheme } from "../i18n";
 
@@ -12,9 +18,12 @@ interface KnapsackPanelProps {
   loading: boolean;
   currency: DisplayCurrency;
   errorMsg?: string | null;
+  appliedPackage: AppliedKnapsackState | null;
   onDismissError?: () => void;
   onTargetOptionChange: (optionId: string) => void;
   onMaxHoursChange: (hours: number) => void;
+  onApplyPackage: () => void;
+  onUndoPackage: () => void;
 }
 
 const CATEGORY_BADGE_CLASS: Record<AidItem["category"], string> = {
@@ -34,9 +43,12 @@ export function KnapsackPanel({
   loading,
   currency,
   errorMsg,
+  appliedPackage,
   onDismissError,
   onTargetOptionChange,
   onMaxHoursChange,
+  onApplyPackage,
+  onUndoPackage,
 }: KnapsackPanelProps) {
   const { language, localizeAidItem, t } = useI18nTheme();
   const formatUsd = (amount: number) => formatMoney(amount, currency, language);
@@ -168,6 +180,43 @@ export function KnapsackPanel({
         >
           <div className="progress-fill" style={{ width: `${coveredPct}%` }} />
         </div>
+      </div>
+
+      <div className="knap-apply-bar">
+        <div className="knap-apply-actions">
+          <button
+            type="button"
+            className="btn btn-apply-schol btn-sm"
+            disabled={!optimization || optimization.totalAnnualValueUsd <= 0 || loading}
+            title={
+              !optimization || optimization.totalAnnualValueUsd <= 0
+                ? t("knap.applyDisabledZero")
+                : undefined
+            }
+            onClick={onApplyPackage}
+          >
+            {t("knap.applyBtn")}
+          </button>
+          {appliedPackage && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onUndoPackage}
+            >
+              {t("knap.undoBtn")}
+            </button>
+          )}
+        </div>
+        {appliedPackage && (
+          <span className="knap-applied-status" role="status">
+            {t("knap.appliedBanner", {
+              amount: formatUsd(appliedPackage.addedAnnualUsd),
+              count: appliedPackage.itemCount,
+              hours: appliedPackage.totalWeeklyHours,
+              school: appliedPackage.targetOptionName,
+            })}
+          </span>
+        )}
       </div>
 
       <div className="aid-grid">

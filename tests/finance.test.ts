@@ -2,11 +2,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   round2,
+  applyKnapsackPackageToOptions,
   calculateDtiMetrics,
   calculateMonthlyLoanPayment,
   simulateCollegeOption,
   compareOptions,
   optimizeAidKnapsack,
+  undoKnapsackPackageFromOptions,
 } from "../src/core/finance";
 import { STUDENT_PRESETS } from "../src/core/presets";
 import type { AidItem, CollegeOption, StudentProfile } from "../src/core/types";
@@ -511,5 +513,45 @@ describe("calculateDtiMetrics", () => {
     assert.equal(zeroSalaryDebtFree.monthlyGrossIncomeUsd, 0);
     assert.equal(zeroSalaryDebtFree.dtiPercent, 0);
     assert.equal(zeroSalaryDebtFree.band, "debt_free");
+  });
+});
+
+describe("applyKnapsackPackageToOptions & undoKnapsackPackageFromOptions", () => {
+  it("applies optimal funding cleanly without compounding, handles school switch, and restores on undo", () => {
+    const preset = STUDENT_PRESETS[3]; // us-cs-pathways
+    const optA = structuredClone(preset.options[0]);
+    const optB = structuredClone(preset.options[1]);
+    const initialA = optA.annualNeedGrant;
+    const initialB = optB.annualNeedGrant;
+
+    const optRes = optimizeAidKnapsack(preset.aidCatalog, 10, 12_000);
+    assert.ok(optRes.totalAnnualValueUsd > 0);
+
+    // First apply onto optA
+    const first = applyKnapsackPackageToOptions([optA, optB], optA.id, optRes, null);
+    assert.ok(first);
+    assert.equal(first.options[0].annualNeedGrant, round2(initialA + Math.round(optRes.totalAnnualValueUsd)));
+    assert.equal(first.options[1].annualNeedGrant, initialB);
+    assert.equal(first.applied.prevAnnualNeedGrant, initialA);
+
+    // Re-applying onto optA must NOT compound/double-count
+    const reapply = applyKnapsackPackageToOptions(first.options, optA.id, optRes, first.applied);
+    assert.ok(reapply);
+    assert.equal(reapply.options[0].annualNeedGrant, first.options[0].annualNeedGrant);
+
+    // Switching target to optB must restore optA and apply onto optB
+    const switched = applyKnapsackPackageToOptions(reapply.options, optB.id, optRes, reapply.applied);
+    assert.ok(switched);
+    assert.equal(switched.options[0].annualNeedGrant, initialA);
+    assert.equal(switched.options[1].annualNeedGrant, round2(initialB + Math.round(optRes.totalAnnualValueUsd)));
+
+    // Undo restores optB cleanly
+    const undone = undoKnapsackPackageFromOptions(switched.options, switched.applied);
+    assert.equal(undone[0].annualNeedGrant, initialA);
+    assert.equal(undone[1].annualNeedGrant, initialB);
+
+    // Zero-value optimization returns null
+    const zeroOpt = optimizeAidKnapsack([], 0, 10_000);
+    assert.equal(applyKnapsackPackageToOptions([optA], optA.id, zeroOpt, null), null);
   });
 });

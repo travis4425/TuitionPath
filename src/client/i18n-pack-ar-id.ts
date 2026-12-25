@@ -528,6 +528,24 @@ export const ar: Dictionary = {
   "dti.noAlerts": "لا توجد تنبيهات مخاطر للتدفق النقدي أو الديون.",
   "notice.chatCompared": "تم تحميل {n} جامعات موصى بها في المقارنة.",
   "notice.chatFiltered": "تم تطبيق مرشحات المساعد على دليل الجامعات.",
+
+  "knap.applyBtn": "تطبيق الحزمة المثلى على المحاكي",
+  "knap.undoBtn": "التراجع عن الحزمة",
+  "knap.appliedBanner": "تم تطبيق +{amount}/سنة ({count} عناصر · {hours} س/أسبوع) ← {school}",
+  "knap.applyDisabledZero": "لا يوجد دعم مالي موجب لتطبيقه.",
+  "notice.knapApplied": "تم تطبيق حزمة دعم +{amount}/سنة على {school}.",
+  "notice.knapUndone": "تمت إزالة حزمة الدعم المطبّقة من {school}.",
+
+  "gradbuddy.title": "مزامنة الخطة المالية (جاهز لواجهة GradBuddy API)",
+  "gradbuddy.subtitle": "موثق 100% دون اتصال افتراضيًا ($0). يمكنك التحقق عبر نقطة HTTPS مهيأة لـ GradBuddy أو تصدير JSON نظيف.",
+  "gradbuddy.modeLive": "واجهة GradBuddy نشطة",
+  "gradbuddy.modeOffline": "موثق دون اتصال · $0",
+  "gradbuddy.crossCheckBtn": "التحقق من الخطة",
+  "gradbuddy.checking": "جارٍ التحقق…",
+  "gradbuddy.exportJsonBtn": "تصدير الخطة JSON",
+  "gradbuddy.resultOffline": "تم التحقق من {n} مسار(ات) دون اتصال — تم إنشاء ملف JSON جاهز لـ GradBuddy ($0، دون مفتاح API).",
+  "gradbuddy.resultLive": "تم التحقق من {n} مسار(ات) عبر {host} (HTTP {status}).",
+  "notice.jsonExported": "تم تصدير {file}.",
 };
 
 export const id: Dictionary = {
@@ -1057,6 +1075,24 @@ export const id: Dictionary = {
   "dti.noAlerts": "Tidak ada peringatan risiko arus kas atau utang.",
   "notice.chatCompared": "Memuat {n} kampus rekomendasi ke perbandingan.",
   "notice.chatFiltered": "Filter asisten diterapkan ke katalog kampus.",
+
+  "knap.applyBtn": "Terapkan Paket Optimal ke Simulator",
+  "knap.undoBtn": "Batalkan Paket",
+  "knap.appliedBanner": "Diterapkan +{amount}/thn ({count} item · {hours} jam/mgg) → {school}",
+  "knap.applyDisabledZero": "Tidak ada bantuan positif yang dipilih untuk diterapkan.",
+  "notice.knapApplied": "Paket bantuan optimal +{amount}/thn diterapkan ke {school}.",
+  "notice.knapUndone": "Paket bantuan dihapus dari {school}.",
+
+  "gradbuddy.title": "Sinkronisasi Rencana Eksternal (Siap API GradBuddy)",
+  "gradbuddy.subtitle": "100% terverifikasi offline secara default ($0). Opsional cek silang ke endpoint HTTPS GradBuddy atau ekspor JSON.",
+  "gradbuddy.modeLive": "GradBuddy API Aktif",
+  "gradbuddy.modeOffline": "Terverifikasi Offline · $0",
+  "gradbuddy.crossCheckBtn": "Cek Silang Rencana",
+  "gradbuddy.checking": "Memeriksa…",
+  "gradbuddy.exportJsonBtn": "Ekspor Rencana JSON",
+  "gradbuddy.resultOffline": "{n} jalur diverifikasi offline — skema JSON siap GradBuddy dibuat ($0, tanpa kunci API).",
+  "gradbuddy.resultLive": "{n} jalur diverifikasi dengan {host} (HTTP {status}).",
+  "notice.jsonExported": "Mengekspor {file}.",
 };
 
 export const HUNTING_STAGES_AR: HuntingRoadmapStage[] = [
