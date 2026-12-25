@@ -526,6 +526,8 @@ export const ar: Dictionary = {
   "dti.totalInterest": "إجمالي الفوائد",
   "dti.breakEven": "فترة استرداد التكلفة",
   "dti.noAlerts": "لا توجد تنبيهات مخاطر للتدفق النقدي أو الديون.",
+  "notice.chatCompared": "تم تحميل {n} جامعات موصى بها في المقارنة.",
+  "notice.chatFiltered": "تم تطبيق مرشحات المساعد على دليل الجامعات.",
 };
 
 export const id: Dictionary = {
@@ -1053,6 +1055,8 @@ export const id: Dictionary = {
   "dti.totalInterest": "Total Bunga Pinjaman",
   "dti.breakEven": "Balik Modal (ROI)",
   "dti.noAlerts": "Tidak ada peringatan risiko arus kas atau utang.",
+  "notice.chatCompared": "Memuat {n} kampus rekomendasi ke perbandingan.",
+  "notice.chatFiltered": "Filter asisten diterapkan ke katalog kampus.",
 };
 
 export const HUNTING_STAGES_AR: HuntingRoadmapStage[] = [

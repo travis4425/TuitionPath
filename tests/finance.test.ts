@@ -494,13 +494,22 @@ describe("calculateDtiMetrics", () => {
     assert.equal(highBurden.band, "high_burden");
     assert.equal(highBurden.dtiPercent, 20);
 
-    // expectedStartingSalary === 0 guard -> no NaN/Infinity
-    const zeroSalary = calculateDtiMetrics(
+    // expectedStartingSalary === 0 with positive debt -> high_burden at 100% (never "safe"!)
+    const zeroSalaryWithDebt = calculateDtiMetrics(
       { ...baseRes, totalDebtAtGraduation: 25_000, monthlyLoanPayment: 280 },
       0,
     );
-    assert.equal(zeroSalary.monthlyGrossIncomeUsd, 0);
-    assert.equal(zeroSalary.dtiPercent, 0);
-    assert.ok(Number.isFinite(zeroSalary.dtiPercent));
+    assert.equal(zeroSalaryWithDebt.monthlyGrossIncomeUsd, 0);
+    assert.equal(zeroSalaryWithDebt.dtiPercent, 100);
+    assert.equal(zeroSalaryWithDebt.band, "high_burden");
+
+    // expectedStartingSalary === 0 with $0 debt -> debt_free at 0%
+    const zeroSalaryDebtFree = calculateDtiMetrics(
+      { ...baseRes, totalDebtAtGraduation: 0, monthlyLoanPayment: 0, totalLoanInterest: 0 },
+      0,
+    );
+    assert.equal(zeroSalaryDebtFree.monthlyGrossIncomeUsd, 0);
+    assert.equal(zeroSalaryDebtFree.dtiPercent, 0);
+    assert.equal(zeroSalaryDebtFree.band, "debt_free");
   });
 });

@@ -489,6 +489,26 @@ export interface DtiAffordabilityMetrics {
   breakEvenRoiYears: number;
 }
 
+export type ChatAction =
+  | {
+      type: "compare_schools";
+      label: string;
+      schoolIds: string[];
+      targetPage?: "tuition" | "simulator";
+    }
+  | {
+      type: "apply_filter";
+      label: string;
+      continent?: ContinentCode;
+      region?: RegionCode;
+      major?: MajorField;
+    }
+  | {
+      type: "navigate";
+      label: string;
+      page: "tuition" | "scholarships" | "simulator";
+    };
+
 export interface ComparisonSummary {
   results: SimulationResult[];
   lowestDebtOptionId: string;

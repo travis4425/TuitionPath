@@ -79,8 +79,8 @@ export function AffordabilityDtiPanel({
                     className={`dti-meter-fill dti-fill-${metrics.band}`}
                     style={{ width: `${fillPct}%` }}
                   />
-                  <span className="dti-meter-tick" style={{ left: "32%" }} aria-hidden="true" />
-                  <span className="dti-meter-tick" style={{ left: "60%" }} aria-hidden="true" />
+                  <span className="dti-meter-tick" style={{ insetInlineStart: "32%" }} aria-hidden="true" />
+                  <span className="dti-meter-tick" style={{ insetInlineStart: "60%" }} aria-hidden="true" />
                 </div>
               </div>
 

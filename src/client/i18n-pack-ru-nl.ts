@@ -526,6 +526,8 @@ export const ru: Dictionary = {
   "dti.totalInterest": "Переплата по процентам",
   "dti.breakEven": "Окупаемость ROI",
   "dti.noAlerts": "Предупреждений по денежному потоку и долгам нет.",
+  "notice.chatCompared": "Загружено рекомендованных вузов в сравнение: {n}.",
+  "notice.chatFiltered": "Фильтры ассистента применены к каталогу вузов.",
 };
 
 export const nl: Dictionary = {
@@ -1053,6 +1055,8 @@ export const nl: Dictionary = {
   "dti.totalInterest": "Totale leningrente",
   "dti.breakEven": "Terugverdientijd",
   "dti.noAlerts": "Geen kasstroom- of schuldrisicomeldingen actief.",
+  "notice.chatCompared": "{n} aanbevolen universiteiten in vergelijking geladen.",
+  "notice.chatFiltered": "Assistentfilters toegepast op de universiteitscatalogus.",
 };
 
 export const HUNTING_STAGES_RU: HuntingRoadmapStage[] = [

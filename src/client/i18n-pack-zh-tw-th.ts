@@ -526,6 +526,8 @@ export const zhTW: Dictionary = {
   "dti.totalInterest": "總貸款利息",
   "dti.breakEven": "回本年數 ROI",
   "dti.noAlerts": "未觸發任何現金流或負債風險警示。",
+  "notice.chatCompared": "已將推薦的 {n} 所大學載入比較。",
+  "notice.chatFiltered": "已將助理篩選條件套用至大學目錄。",
 };
 
 export const th: Dictionary = {
@@ -1053,6 +1055,8 @@ export const th: Dictionary = {
   "dti.totalInterest": "ดอกเบี้ยเงินกู้รวม",
   "dti.breakEven": "ระยะเวลาคืนทุน",
   "dti.noAlerts": "ไม่พบการแจ้งเตือนความเสี่ยงด้านกระแสเงินสดหรือหนี้สิน",
+  "notice.chatCompared": "โหลด {n} มหาวิทยาลัยที่แนะนำเข้าสู่ตารางเปรียบเทียบแล้ว",
+  "notice.chatFiltered": "ใช้ตัวกรองจากผู้ช่วยกับแคตตาล็อกมหาวิทยาลัยแล้ว",
 };
 
 export const HUNTING_STAGES_ZH_TW: HuntingRoadmapStage[] = [

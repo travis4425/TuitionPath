@@ -20,6 +20,7 @@ import {
   REGION_LABELS,
   REGION_TO_CONTINENT,
   type AidItem,
+  type ChatAction,
   type CollegeOption,
   type ComparisonSummary,
   type ContinentCode,
@@ -260,15 +261,33 @@ export function App() {
 
   const money = useCallback((v: number) => formatMoney(v, currency, language), [currency, language]);
 
-  const navigateTo = useCallback((next: AppPage) => {
-    setPage(next);
-    if (typeof window !== "undefined") {
-      if (window.location.hash !== `#${next}`) {
-        window.history.pushState(null, "", `#${next}`);
+  const navigateTo = useCallback(
+    (next: AppPage, preserveShared = viewingSharedLink) => {
+      setPage(next);
+      if (typeof window !== "undefined") {
+        const nextHash =
+          preserveShared && options.length > 0
+            ? buildShareUrl("", next, options)
+            : `#${next}`;
+        if (window.location.hash !== nextHash) {
+          window.history.pushState(null, "", nextHash);
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, []);
+    },
+    [viewingSharedLink, options],
+  );
+
+  const exitSharedMode = useCallback(
+    (targetPage: AppPage = page) => {
+      if (!viewingSharedLink) return;
+      setViewingSharedLink(false);
+      if (typeof window !== "undefined" && window.location.hash.includes("?schools=")) {
+        window.history.replaceState(null, "", `#${targetPage}`);
+      }
+    },
+    [viewingSharedLink, page],
+  );
 
   const showNotice = useCallback((msg: string) => {
     if (noticeTimerRef.current !== null) {
@@ -755,6 +774,7 @@ export function App() {
     setActivePresetId(preset.id);
     setFocusedScholOptionId(null);
     setTargetOptionId("");
+    exitSharedMode();
     setSimError(null);
     setOptError(null);
     setActionError(null);
@@ -790,6 +810,7 @@ export function App() {
     if (exists) {
       setOptions((prev) => prev.filter((o) => (o.institutionId ?? o.id) !== inst.id));
       setActivePresetId(null);
+      exitSharedMode();
       showNotice(t("notice.removedCompare", { school: inst.shortName }));
       return;
     }
@@ -799,12 +820,14 @@ export function App() {
     }
     setOptions((prev) => [...prev, institutionToOption(inst)]);
     setActivePresetId(null);
+    exitSharedMode();
     showNotice(t("notice.addedCompare", { school: inst.shortName, n: options.length + 1 }));
   };
 
   const handleRemoveOption = (optionId: string, name: string) => {
     setOptions((prev) => prev.filter((o) => o.id !== optionId));
     setActivePresetId(null);
+    exitSharedMode();
     showNotice(t("notice.removedCompare", { school: name }));
   };
 
@@ -812,6 +835,7 @@ export function App() {
     setOptions([]);
     setActivePresetId(null);
     setFocusedScholOptionId(null);
+    exitSharedMode();
     showNotice(t("notice.clearedCompare"));
   };
 
@@ -829,6 +853,7 @@ export function App() {
           : opt,
       ),
     );
+    exitSharedMode();
     showNotice(t("notice.applied", { name: scholarship.name }));
   };
 
@@ -840,6 +865,7 @@ export function App() {
           : opt,
       ),
     );
+    exitSharedMode();
     showNotice(t("notice.cleared"));
   };
 
@@ -848,6 +874,7 @@ export function App() {
     institution: InstitutionBenchmark,
     scholarship: InstitutionScholarship,
   ) => {
+    exitSharedMode();
     const existingIdx = options.findIndex((o) => (o.institutionId ?? o.id) === institution.id);
     if (existingIdx >= 0) {
       setOptions((prev) =>
@@ -958,6 +985,7 @@ export function App() {
     setOptions(structuredClone(plan.options.slice(0, MAX_COMPARE_SCHOOLS)));
     setWhatIf(structuredClone(plan.whatIf ?? { loseMeritAfterYear1: false }));
     setActivePresetId(null);
+    exitSharedMode();
     setSummary(plan.summary);
     setOptimization(null);
     setMarkdownExport("");
@@ -970,6 +998,39 @@ export function App() {
     setActionError(null);
     showNotice(t("notice.loaded", { title: plan.title }));
   };
+
+  const handleChatAction = useCallback(
+    (action: ChatAction) => {
+      if (action.type === "compare_schools") {
+        const instById = new Map(institutions.map((i) => [i.id, i]));
+        const resolved = action.schoolIds
+          .map((id) => instById.get(id))
+          .filter((inst): inst is InstitutionBenchmark => Boolean(inst))
+          .slice(0, MAX_COMPARE_SCHOOLS)
+          .map((inst) => institutionToOption(inst));
+        if (resolved.length === 0) return;
+        const nextPage = action.targetPage ?? "tuition";
+        setOptions(resolved);
+        setActivePresetId(null);
+        exitSharedMode(nextPage);
+        navigateTo(nextPage, false);
+        showNotice(t("notice.chatCompared", { n: resolved.length }));
+        return;
+      }
+      if (action.type === "apply_filter") {
+        setInlineContinent(action.continent ?? "ALL");
+        setInlineRegion(action.region ?? "ALL");
+        setInlineMajor(action.major ?? "ALL");
+        setInlineVnCity("ALL");
+        setInlineQuery("");
+        navigateTo("tuition");
+        showNotice(t("notice.chatFiltered"));
+        return;
+      }
+      navigateTo(action.page);
+    },
+    [institutions, exitSharedMode, navigateTo, showNotice, t],
+  );
 
   const handleDismissGuide = useCallback(() => {
     setGuideOpen(false);
@@ -2116,6 +2177,7 @@ export function App() {
             profile={profile}
             hunter={hunter}
             selectedInstitutionIds={Array.from(selectedInstitutionIds)}
+            onExecuteAction={handleChatAction}
           />
         </Suspense>
       </ErrorBoundary>

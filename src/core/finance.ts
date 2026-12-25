@@ -885,19 +885,19 @@ export function calculateDtiMetrics(
       ? expectedStartingSalary
       : 0;
   const monthlyGrossIncomeUsd = safeSalary > 0 ? round2(safeSalary / 12) : 0;
-  const dtiPercent =
-    result.totalDebtAtGraduation <= 0 || monthlyGrossIncomeUsd <= 0
-      ? 0
-      : round1((result.monthlyLoanPayment / monthlyGrossIncomeUsd) * 100);
 
-  const band: DtiBand =
-    result.totalDebtAtGraduation <= 0
-      ? "debt_free"
-      : dtiPercent <= 8
-        ? "safe"
-        : dtiPercent <= 15
-          ? "manageable"
-          : "high_burden";
+  let dtiPercent: number;
+  let band: DtiBand;
+  if (result.totalDebtAtGraduation <= 0) {
+    dtiPercent = 0;
+    band = "debt_free";
+  } else if (monthlyGrossIncomeUsd <= 0) {
+    dtiPercent = 100;
+    band = "high_burden";
+  } else {
+    dtiPercent = round1((result.monthlyLoanPayment / monthlyGrossIncomeUsd) * 100);
+    band = dtiPercent <= 8 ? "safe" : dtiPercent <= 15 ? "manageable" : "high_burden";
+  }
 
   return {
     optionId: result.optionId,

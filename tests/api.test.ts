@@ -643,9 +643,14 @@ describe("UniAtlas API", () => {
       }),
     });
     assert.equal(chatRes.status, 200);
-    const chatBody = (await chatRes.json()) as { reply: string; citations: unknown[] };
-    assert.ok(chatBody.reply.includes("Europe"));
+    const chatBody = (await chatRes.json()) as {
+      reply: string;
+      citations: unknown[];
+      actions: unknown[];
+    };
+    assert.ok(chatBody.reply.includes("歐洲"));
     assert.ok(chatBody.citations.length > 0);
+    assert.ok(Array.isArray(chatBody.actions) && chatBody.actions.length > 0);
 
     const preset = clonePreset(0);
     const simOff = await fetch(`${baseUrl}/api/simulate`, {

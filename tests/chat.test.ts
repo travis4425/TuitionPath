@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { answerStudyAbroadQuestion, type ChatQuickIntent } from "../src/server/chat";
+import { CHAT_PHRASES, type ReplyLang } from "../src/server/chat-i18n";
 import { TRANSLATIONS } from "../src/client/i18n-dict";
 import { ar, id } from "../src/client/i18n-pack-ar-id";
 import { ja, ko, zhCN } from "../src/client/i18n-pack-cjk";
@@ -11,7 +12,7 @@ import { zhTW, th } from "../src/client/i18n-pack-zh-tw-th";
 import { VERIFIED_INSTITUTIONS } from "../src/core/institutions";
 import { REGION_TO_CONTINENT } from "../src/core/types";
 
-const ALL_16_PACKS: Array<{ code: string; dict: Record<string, string> }> = [
+const ALL_16_PACKS: Array<{ code: ReplyLang; dict: Record<string, string> }> = [
   { code: "en", dict: TRANSLATIONS.en },
   { code: "fr", dict: TRANSLATIONS.fr },
   { code: "vi", dict: TRANSLATIONS.vi },
@@ -30,6 +31,8 @@ const ALL_16_PACKS: Array<{ code: string; dict: Record<string, string> }> = [
   { code: "th", dict: th },
 ];
 
+const VERIFIED_IDS = new Set(VERIFIED_INSTITUTIONS.map((i) => i.id));
+
 const EUROPEAN_SCHOOL_NAMES = VERIFIED_INSTITUTIONS.filter(
   (i) => REGION_TO_CONTINENT[i.region] === "EUROPE",
 ).map((i) => i.name);
@@ -43,8 +46,22 @@ const DEFAULT_HUNTER = {
   needsFinancialAid: false,
 };
 
-describe("multilingual chat quick prompts & free-text intent routing (16 languages)", () => {
-  it("routes chat.q1..q4 accurately across ALL 16 languages via explicit intent", () => {
+function assertValidActions(actions: ReturnType<typeof answerStudyAbroadQuestion>["actions"], ctx: string) {
+  assert.ok(Array.isArray(actions), `${ctx}: actions must be an array`);
+  assert.ok(actions.length >= 1 && actions.length <= 3, `${ctx}: expected 1..3 actions, got ${actions.length}`);
+  for (const a of actions) {
+    assert.ok(typeof a.label === "string" && a.label.trim().length > 0, `${ctx}: empty action label`);
+    if (a.type === "compare_schools") {
+      assert.ok(a.schoolIds.length >= 1 && a.schoolIds.length <= 5, `${ctx}: invalid schoolIds length`);
+      for (const sid of a.schoolIds) {
+        assert.ok(VERIFIED_IDS.has(sid), `${ctx}: unverified schoolId ${sid}`);
+      }
+    }
+  }
+}
+
+describe("multilingual chat quick prompts, 16-language replies & agentic actions", () => {
+  it("routes chat.q1..q4 natively in ALL 16 languages via explicit intent with verified actions", () => {
     const intents: Array<{ key: "chat.q1" | "chat.q2" | "chat.q3" | "chat.q4"; intent: ChatQuickIntent }> = [
       { key: "chat.q1", intent: "europe_cs_budget" },
       { key: "chat.q2", intent: "why_red" },
@@ -53,6 +70,7 @@ describe("multilingual chat quick prompts & free-text intent routing (16 languag
     ];
 
     for (const { code, dict } of ALL_16_PACKS) {
+      const phrases = CHAT_PHRASES[code];
       for (const { key, intent } of intents) {
         const res = answerStudyAbroadQuestion({
           message: dict[key],
@@ -64,7 +82,15 @@ describe("multilingual chat quick prompts & free-text intent routing (16 languag
         });
 
         assert.ok(res.reply.length > 20, `${code}/${key} reply too short`);
-        assert.ok(!res.reply.includes("Try asking something specific"), `${code}/${key} fell through to generic overview`);
+        assertValidActions(res.actions, `${code}/${key}`);
+
+        if (code !== "en") {
+          assert.ok(!res.reply.includes("Found "), `${code}/${key} leaked English 'Found ' chrome`);
+          assert.ok(
+            !res.reply.includes("Profile eligibility diagnosis"),
+            `${code}/${key} leaked English diagnosis chrome`,
+          );
+        }
 
         if (intent === "europe_cs_budget") {
           assert.ok(
@@ -72,18 +98,27 @@ describe("multilingual chat quick prompts & free-text intent routing (16 languag
             `${code}/${key} (intent) should recommend European CS universities`,
           );
           assert.ok(
-            res.reply.includes("Europe") || res.reply.includes("Châu Âu"),
-            `${code}/${key} (intent) should confirm Europe filter`,
+            res.reply.includes(phrases.continents.EUROPE),
+            `${code}/${key} (intent) should include native Europe label (${phrases.continents.EUROPE})`,
           );
+          assert.ok(
+            res.reply.includes(phrases.majors.cs_ai),
+            `${code}/${key} (intent) should include native CS label (${phrases.majors.cs_ai})`,
+          );
+          assert.ok(res.actions.some((a) => a.type === "compare_schools"));
+          assert.ok(res.actions.some((a) => a.type === "apply_filter"));
         } else if (intent === "why_red") {
           assert.match(res.reply, /GPA 3\.50/, `${code}/${key} (intent) should diagnose GPA 3.50 profile`);
+          assert.ok(res.actions.some((a) => a.type === "navigate" && a.page === "scholarships"));
         } else if (intent === "compare_selected") {
           assert.ok(
             res.reply.includes("TU Munich") && res.reply.includes("Aalto"),
             `${code}/${key} (intent) should compare selected TUM & Aalto`,
           );
+          assert.ok(res.actions.some((a) => a.type === "compare_schools" && a.targetPage === "simulator"));
         } else if (intent === "full_ride_profile") {
           assert.ok(res.reply.includes("100%"), `${code}/${key} (intent) should return 100% full-ride scholarships`);
+          assert.ok(res.actions.some((a) => a.type === "navigate" && a.page === "scholarships"));
         }
       }
     }
@@ -91,7 +126,8 @@ describe("multilingual chat quick prompts & free-text intent routing (16 languag
 
   it("routes chat.q1..q4 accurately across ALL 16 languages as free-typed text (no intent field)", () => {
     for (const { code, dict } of ALL_16_PACKS) {
-      // q1: Europe CS under $10k/yr (or 10.000 €/Jahr / 300 triệu / 1万ドル)
+      const phrases = CHAT_PHRASES[code];
+
       const q1Res = answerStudyAbroadQuestion({
         message: dict["chat.q1"],
         language: code,
@@ -100,33 +136,27 @@ describe("multilingual chat quick prompts & free-text intent routing (16 languag
       });
       assert.ok(
         EUROPEAN_SCHOOL_NAMES.some((n) => q1Res.reply.includes(n)),
-        `Free-text ${code}/chat.q1 ("${dict["chat.q1"]}") failed to match European CS schools: ${q1Res.reply}`,
+        `Free-text ${code}/chat.q1 failed to match European CS schools: ${q1Res.reply}`,
       );
       assert.ok(
-        q1Res.reply.includes("Europe") || q1Res.reply.includes("Châu Âu"),
-        `Free-text ${code}/chat.q1 did not detect Europe continent: ${q1Res.reply}`,
+        q1Res.reply.includes(phrases.continents.EUROPE),
+        `Free-text ${code}/chat.q1 missing native Europe label (${phrases.continents.EUROPE})`,
       );
       assert.ok(
-        q1Res.reply.includes("Computer Science") ||
-          q1Res.reply.includes("Informatique") ||
-          q1Res.reply.includes("Khoa học Máy tính"),
-        `Free-text ${code}/chat.q1 did not detect CS major: ${q1Res.reply}`,
+        q1Res.reply.includes(phrases.majors.cs_ai),
+        `Free-text ${code}/chat.q1 missing native CS label (${phrases.majors.cs_ai})`,
       );
+      assertValidActions(q1Res.actions, `free-${code}/q1`);
 
-      // q2: Why scholarships are red
       const q2Res = answerStudyAbroadQuestion({
         message: dict["chat.q2"],
         language: code,
         currency: "USD",
         hunter: DEFAULT_HUNTER,
       });
-      assert.match(
-        q2Res.reply,
-        /GPA 3\.50/,
-        `Free-text ${code}/chat.q2 ("${dict["chat.q2"]}") missed why_red diagnosis: ${q2Res.reply}`,
-      );
+      assert.match(q2Res.reply, /GPA 3\.50/);
+      assertValidActions(q2Res.actions, `free-${code}/q2`);
 
-      // q3: Compare selected universities
       const q3Res = answerStudyAbroadQuestion({
         message: dict["chat.q3"],
         language: code,
@@ -134,22 +164,41 @@ describe("multilingual chat quick prompts & free-text intent routing (16 languag
         hunter: DEFAULT_HUNTER,
         selectedInstitutionIds: ["tum-munich", "aalto-fi"],
       });
-      assert.ok(
-        q3Res.reply.includes("TU Munich") && q3Res.reply.includes("Aalto"),
-        `Free-text ${code}/chat.q3 ("${dict["chat.q3"]}") missed compare_selected branch: ${q3Res.reply}`,
-      );
+      assert.ok(q3Res.reply.includes("TU Munich") && q3Res.reply.includes("Aalto"));
+      assertValidActions(q3Res.actions, `free-${code}/q3`);
 
-      // q4: Full-ride scholarships for GPA & IELTS
       const q4Res = answerStudyAbroadQuestion({
         message: dict["chat.q4"],
         language: code,
         currency: "USD",
         hunter: DEFAULT_HUNTER,
       });
-      assert.ok(
-        q4Res.reply.includes("100%") && !q4Res.reply.includes("Try asking something specific"),
-        `Free-text ${code}/chat.q4 ("${dict["chat.q4"]}") missed full-ride scholarship branch: ${q4Res.reply}`,
-      );
+      assert.ok(q4Res.reply.includes("100%"));
+      assertValidActions(q4Res.actions, `free-${code}/q4`);
     }
+  });
+
+  it("emits verified structured actions for school deep-dive and generic overview queries", () => {
+    const deepDive = answerStudyAbroadQuestion({
+      message: "Tell me about TU Munich",
+      language: "de",
+      currency: "USD",
+      hunter: DEFAULT_HUNTER,
+    });
+    assert.ok(deepDive.reply.includes("TU Munich"));
+    assert.ok(!deepDive.reply.includes("Published tuition"));
+    assertValidActions(deepDive.actions, "deep-dive");
+    assert.ok(deepDive.actions.some((a) => a.type === "compare_schools" && a.schoolIds.includes("tum-munich")));
+
+    const overview = answerStudyAbroadQuestion({
+      message: "hello",
+      language: "ja",
+      currency: "USD",
+      hunter: DEFAULT_HUNTER,
+    });
+    assert.ok(overview.reply.includes("UniAtlas"));
+    assert.ok(!overview.reply.includes("UniAtlas tracks"));
+    assertValidActions(overview.actions, "overview");
+    assert.ok(overview.actions.some((a) => a.type === "navigate" && a.page === "tuition"));
   });
 });

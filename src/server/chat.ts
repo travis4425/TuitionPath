@@ -7,10 +7,10 @@ import {
   INSTITUTION_SCHOLARSHIPS,
 } from "../core/scholarships";
 import {
-  MAJOR_FIELD_LABELS,
   REGION_LABELS,
   REGION_TO_CONTINENT,
   USD_TO_VND_RATE,
+  type ChatAction,
   type ContinentCode,
   type DisplayCurrency,
   type InstitutionBenchmark,
@@ -21,6 +21,16 @@ import {
   type StudentHunterProfile,
   type StudentProfile,
 } from "../core/types";
+import {
+  CHAT_PHRASES,
+  fmtTemplate,
+  resolveReplyLang,
+  type ReplyLang,
+} from "./chat-i18n";
+
+export type { ChatAction };
+
+const VERIFIED_INSTITUTION_ID_SET = new Set(VERIFIED_INSTITUTIONS.map((i) => i.id));
 
 export type ChatQuickIntent =
   | "europe_cs_budget"
@@ -46,60 +56,25 @@ export interface ChatCitation {
 export interface ChatResponsePayload {
   reply: string;
   citations: ChatCitation[];
+  actions: ChatAction[];
 }
 
-type ReplyLang = "vi" | "fr" | "en";
-
-const CONTINENT_LABELS_I18N: Record<ReplyLang, Record<ContinentCode, string>> = {
-  en: {
-    ASIA: "Asia",
-    EUROPE: "Europe",
-    NORTH_AMERICA: "North America",
-    OCEANIA: "Oceania",
-    MIDDLE_EAST_AFRICA: "Middle East & Africa",
-    SOUTH_AMERICA: "South America",
-  },
-  vi: {
-    ASIA: "Châu Á",
-    EUROPE: "Châu Âu",
-    NORTH_AMERICA: "Bắc Mỹ",
-    OCEANIA: "Châu Đại Dương",
-    MIDDLE_EAST_AFRICA: "Trung Đông & Châu Phi",
-    SOUTH_AMERICA: "Nam Mỹ",
-  },
-  fr: {
-    ASIA: "Asie",
-    EUROPE: "Europe",
-    NORTH_AMERICA: "Amérique du Nord",
-    OCEANIA: "Océanie",
-    MIDDLE_EAST_AFRICA: "Moyen-Orient & Afrique",
-    SOUTH_AMERICA: "Amérique du Sud",
-  },
-};
-
-const MAJOR_LABELS_I18N: Record<ReplyLang, Record<MajorField, string>> = {
-  en: MAJOR_FIELD_LABELS,
-  vi: {
-    cs_ai: "Khoa học Máy tính & AI",
-    engineering: "Kỹ thuật & Robot",
-    business_finance: "Kinh doanh, Tài chính & Kinh tế",
-    medicine_health: "Y khoa & Khoa học Sức khỏe",
-    natural_sciences: "Khoa học Tự nhiên & Toán",
-    design_architecture: "Thiết kế, Truyền thông & Kiến trúc",
-    law_policy: "Luật, Chính sách & Quan hệ Quốc tế",
-    humanities_media: "Nhân văn & Khoa học Xã hội",
-  },
-  fr: {
-    cs_ai: "Informatique & IA",
-    engineering: "Ingénierie & Robotique",
-    business_finance: "Commerce, Finance & Économie",
-    medicine_health: "Médecine & Sciences de la santé",
-    natural_sciences: "Sciences naturelles & Maths",
-    design_architecture: "Design, Médias & Architecture",
-    law_policy: "Droit, Politique & Relations int.",
-    humanities_media: "Sciences humaines & sociales",
-  },
-};
+function sanitizeActions(actions: ChatAction[]): ChatAction[] {
+  const out: ChatAction[] = [];
+  for (const a of actions) {
+    if (out.length >= 3) break;
+    if (a.type === "compare_schools") {
+      const validIds = Array.from(
+        new Set(a.schoolIds.filter((id) => VERIFIED_INSTITUTION_ID_SET.has(id))),
+      ).slice(0, 5);
+      if (validIds.length === 0) continue;
+      out.push({ ...a, schoolIds: validIds });
+    } else {
+      out.push(a);
+    }
+  }
+  return out;
+}
 
 const COUNTRY_KEYWORDS: Array<{ code: RegionCode; patterns: string[] }> = [
   { code: "VN", patterns: ["vietnam", "việt nam", "viet nam", "hà nội", "tp.hcm", "đà nẵng"] },
@@ -415,9 +390,7 @@ const MAJOR_KEYWORDS: Array<{ field: MajorField; patterns: string[] }> = [
 ];
 
 function resolveLang(raw?: string): ReplyLang {
-  if (raw === "vi") return "vi";
-  if (raw === "fr") return "fr";
-  return "en";
+  return resolveReplyLang(raw);
 }
 
 function fmtMoney(usd: number, currency: DisplayCurrency, lang: ReplyLang): string {
@@ -531,6 +504,7 @@ function detectInstitutions(text: string): InstitutionBenchmark[] {
   const matched: InstitutionBenchmark[] = [];
   for (const inst of VERIFIED_INSTITUTIONS) {
     const nameL = inst.name.toLowerCase();
+    const baseNameL = nameL.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
     const shortL = inst.shortName.toLowerCase();
     const idL = inst.id.toLowerCase();
     // Extract prominent acronyms from name/shortName (e.g. "TUM", "ETH", "EPFL", "KAIST", "HUST", "NUS", "UCL", "NTNU")
@@ -543,6 +517,7 @@ function detectInstitutions(text: string): InstitutionBenchmark[] {
 
     const hit =
       lower.includes(nameL) ||
+      (baseNameL.length >= 6 && lower.includes(baseNameL)) ||
       (shortL.length >= 4 && lower.includes(shortL)) ||
       (shortL.length >= 2 && new RegExp(`\\b${escapeRegex(shortL)}\\b`, "i").test(lower)) ||
       lower.includes(idL) ||
@@ -588,10 +563,13 @@ function getCriteriaSummary(match: ScholarshipMatchResult): string {
 export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResponsePayload {
   const message = (payload.message ?? "").trim();
   const lang = resolveLang(payload.language);
+  const p = CHAT_PHRASES[lang];
   const currency: DisplayCurrency = payload.currency === "USD" ? "USD" : "VND";
   const hunter = normalizeHunter(payload.hunter);
   const selectedIds = Array.isArray(payload.selectedInstitutionIds)
-    ? payload.selectedInstitutionIds.filter((id): id is string => typeof id === "string")
+    ? payload.selectedInstitutionIds.filter(
+        (id): id is string => typeof id === "string" && VERIFIED_INSTITUTION_ID_SET.has(id),
+      )
     : [];
 
   const citations: ChatCitation[] = [];
@@ -685,88 +663,44 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
     }
 
     const lines: string[] = [];
-    if (lang === "vi") {
-      lines.push(
-        `Phân tích hồ sơ hiện tại (GPA ${hunter.gpaScale4.toFixed(2)}/4.0 · IELTS ${hunter.ieltsScore.toFixed(1)} · ${hunter.studentStage === "current" ? "SV đang học" : "Tân sinh viên"}):`,
-      );
-      lines.push(
-        `• Trong ${evaluated.length} học bổng đang xét: ${eligible.length} Đủ điều kiện (Xanh), ${close.length} Thiếu 1 tiêu chí (Vàng), ${red.length} Thiếu ≥2 tiêu chí (Đỏ).`,
-      );
-      lines.push("Các lý do chính khiến thẻ bị Đỏ:");
-      if (blockerCounts.leadership > 0 && !hunter.hasCommunityLeadership) {
-        lines.push(`• Chưa bật "Hoạt động ngoại khóa / lãnh đạo & bài luận" (chặn ${blockerCounts.leadership} suất).`);
-      }
-      if (blockerCounts.research > 0 && !hunter.hasResearchOrOlympiad) {
-        lines.push(`• Chưa có giải HSG / Olympic / dự án NCKH (chặn ${blockerCounts.research} suất).`);
-      }
-      if (blockerCounts.ielts > 0) {
-        lines.push(`• IELTS ${hunter.ieltsScore.toFixed(1)} thấp hơn mức tối thiểu của ${blockerCounts.ielts} học bổng (nâng lên 7.0+ sẽ mở thêm nhiều suất quốc tế).`);
-      }
-      if (blockerCounts.gpa > 0) {
-        lines.push(`• GPA ${hunter.gpaScale4.toFixed(2)} thấp hơn ngưỡng yêu cầu của ${blockerCounts.gpa} học bổng (thường cần ≥3.6–3.75 cho suất toàn phần).`);
-      }
-      if (blockerCounts.need > 0 && !hunter.needsFinancialAid) {
-        lines.push(`• ${blockerCounts.need} học bổng theo nhu cầu tài chính yêu cầu tích "Cần hỗ trợ tài chính".`);
-      }
-      if (blockerCounts.stage > 0) {
-        lines.push(`• ${blockerCounts.stage} suất chỉ dành cho bậc khác (SV đang học vs Tân sinh viên).`);
-      }
-    } else if (lang === "fr") {
-      lines.push(
-        `Diagnostic de votre profil actuel (GPA ${hunter.gpaScale4.toFixed(2)}/4.0 · IELTS ${hunter.ieltsScore.toFixed(1)} · ${hunter.studentStage === "current" ? "Étudiant inscrit" : "Futur étudiant"}) :`,
-      );
-      lines.push(
-        `• Sur ${evaluated.length} bourses évaluées : ${eligible.length} Éligibles (Vert), ${close.length} Presque éligibles (Ambre), ${red.length} 2+ critères manquants (Rouge).`,
-      );
-      if (blockerCounts.leadership > 0 && !hunter.hasCommunityLeadership) {
-        lines.push(`• Leadership / essai non coché (bloque ${blockerCounts.leadership} bourses).`);
-      }
-      if (blockerCounts.ielts > 0) {
-        lines.push(`• IELTS ${hunter.ieltsScore.toFixed(1)} insuffisant pour ${blockerCounts.ielts} bourses.`);
-      }
-      if (blockerCounts.gpa > 0) {
-        lines.push(`• GPA ${hunter.gpaScale4.toFixed(2)} inférieur au seuil pour ${blockerCounts.gpa} bourses.`);
-      }
-      if (blockerCounts.research > 0 && !hunter.hasResearchOrOlympiad) {
-        lines.push(`• Recherche / Olympiade / portfolio requis pour ${blockerCounts.research} bourses.`);
-      }
-    } else {
-      lines.push(
-        `Profile eligibility diagnosis (GPA ${hunter.gpaScale4.toFixed(2)}/4.0 · IELTS ${hunter.ieltsScore.toFixed(1)} · ${hunter.studentStage === "current" ? "Current student" : "Incoming freshman"}):`,
-      );
-      lines.push(
-        `• Across ${evaluated.length} checked scholarships: ${eligible.length} Eligible (Green), ${close.length} Missing 1 criterion (Amber), ${red.length} Missing 2+ criteria (Red).`,
-      );
-      lines.push("Top reasons cards appear Red:");
-      if (blockerCounts.leadership > 0 && !hunter.hasCommunityLeadership) {
-        lines.push(`• Community leadership & essay readiness is unchecked (blocks ${blockerCounts.leadership} awards).`);
-      }
-      if (blockerCounts.research > 0 && !hunter.hasResearchOrOlympiad) {
-        lines.push(`• Research / Olympiad / project portfolio is unchecked (blocks ${blockerCounts.research} awards).`);
-      }
-      if (blockerCounts.ielts > 0) {
-        lines.push(`• IELTS ${hunter.ieltsScore.toFixed(1)} is below cutoff for ${blockerCounts.ielts} awards (7.0+ unlocks many top tiers).`);
-      }
-      if (blockerCounts.gpa > 0) {
-        lines.push(`• GPA ${hunter.gpaScale4.toFixed(2)} is below cutoff for ${blockerCounts.gpa} awards.`);
-      }
-      if (blockerCounts.need > 0 && !hunter.needsFinancialAid) {
-        lines.push(`• ${blockerCounts.need} need-based grants require checking "Needs financial aid".`);
-      }
-      if (blockerCounts.stage > 0) {
-        lines.push(`• ${blockerCounts.stage} awards target a different stage (incoming vs currently enrolled).`);
-      }
+    lines.push(
+      fmtTemplate(p.whyRedHead, {
+        gpa: hunter.gpaScale4.toFixed(2),
+        ielts: hunter.ieltsScore.toFixed(1),
+        stage: hunter.studentStage === "current" ? p.current : p.incoming,
+      }),
+    );
+    lines.push(
+      fmtTemplate(p.whyRedStats, {
+        total: evaluated.length,
+        eligible: eligible.length,
+        close: close.length,
+        red: red.length,
+      }),
+    );
+    lines.push(p.whyRedTopReasons);
+    if (blockerCounts.leadership > 0 && !hunter.hasCommunityLeadership) {
+      lines.push(fmtTemplate(p.blkLeadership, { n: blockerCounts.leadership }));
+    }
+    if (blockerCounts.research > 0 && !hunter.hasResearchOrOlympiad) {
+      lines.push(fmtTemplate(p.blkResearch, { n: blockerCounts.research }));
+    }
+    if (blockerCounts.ielts > 0) {
+      lines.push(fmtTemplate(p.blkIelts, { ielts: hunter.ieltsScore.toFixed(1), n: blockerCounts.ielts }));
+    }
+    if (blockerCounts.gpa > 0) {
+      lines.push(fmtTemplate(p.blkGpa, { gpa: hunter.gpaScale4.toFixed(2), n: blockerCounts.gpa }));
+    }
+    if (blockerCounts.need > 0 && !hunter.needsFinancialAid) {
+      lines.push(fmtTemplate(p.blkNeed, { n: blockerCounts.need }));
+    }
+    if (blockerCounts.stage > 0) {
+      lines.push(fmtTemplate(p.blkStage, { n: blockerCounts.stage }));
     }
 
     const topPicks = [...eligible, ...close].slice(0, 3);
     if (topPicks.length > 0) {
-      lines.push(
-        lang === "vi"
-          ? "\nGợi ý học bổng gần nhất với hồ sơ của bạn:"
-          : lang === "fr"
-            ? "\nBourses les plus accessibles pour votre profil :"
-            : "\nClosest matching scholarships for your profile:",
-      );
+      lines.push(p.whyRedClosest);
       for (const m of topPicks) {
         const s = m.scholarship;
         lines.push(
@@ -776,7 +710,19 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       }
     }
 
-    return { reply: lines.join("\n"), citations };
+    const actions: ChatAction[] = [
+      { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
+    ];
+    if (selectedIds.length > 0) {
+      actions.push({
+        type: "compare_schools",
+        label: p.actCompareInSim,
+        schoolIds: selectedIds.slice(0, 5),
+        targetPage: "simulator",
+      });
+    }
+
+    return { reply: lines.join("\n"), citations, actions: sanitizeActions(actions) };
   }
 
   // 2. COMPARE SELECTED SCHOOLS (or 2+ explicitly mentioned schools)
@@ -789,24 +735,18 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
             .filter((x): x is InstitutionBenchmark => Boolean(x));
 
     if (targetInsts.length === 0) {
-      const msg =
-        lang === "vi"
-          ? `Bạn chưa chọn trường nào để so sánh. Hãy chọn từ 1–5 trường trong danh mục ${VERIFIED_INSTITUTIONS.length} trường ở Trang 1 (Học phí & Trường), hoặc hỏi trực tiếp ví dụ: "So sánh TUM và Aalto".`
-          : lang === "fr"
-            ? `Aucune université n'est encore sélectionnée. Ajoutez 1 à 5 établissements dans l'onglet 1 (${VERIFIED_INSTITUTIONS.length} universités vérifiées), ou demandez par exemple : « Comparer TUM et Aalto ».`
-            : `You haven't selected any universities yet. Pick 1–5 schools from the ${VERIFIED_INSTITUTIONS.length}-university catalog on Page 1, or ask directly e.g. "Compare TUM vs Aalto".`;
-      return { reply: msg, citations };
+      return {
+        reply: fmtTemplate(p.cmpEmpty, { total: VERIFIED_INSTITUTIONS.length }),
+        citations,
+        actions: sanitizeActions([
+          { type: "navigate", label: p.actOpenTuition, page: "tuition" },
+        ]),
+      };
     }
 
     const sorted = [...targetInsts].sort((a, b) => a.annualTuitionYears1To2 - b.annualTuitionYears1To2);
     const lines: string[] = [];
-    lines.push(
-      lang === "vi"
-        ? `So sánh ${sorted.length} trường (sắp xếp theo học phí công bố thấp → cao):`
-        : lang === "fr"
-          ? `Comparaison de ${sorted.length} universités (frais publiés croissants) :`
-          : `Comparison of ${sorted.length} verified universities (lowest to highest published tuition):`,
-    );
+    lines.push(fmtTemplate(p.cmpHeader, { n: sorted.length }));
 
     for (const inst of sorted) {
       const schols = getScholarshipsForInstitution(inst.id, inst.region);
@@ -816,19 +756,23 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       const tuitionStr = fmtMoney(inst.annualTuitionYears1To2, currency, lang);
       const livingStr = fmtMoney(inst.annualLivingCost, currency, lang);
 
-      if (lang === "vi") {
-        lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}): Học phí công bố ${tuitionStr}/năm · Sinh hoạt ước tính (tùy chọn) ~${livingStr}/năm · ${years} năm · ${schols.length} học bổng (tối đa ${maxWaiver}%, hồ sơ bạn đạt ${eligibleCount} suất).`,
-        );
-      } else if (lang === "fr") {
-        lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}) : Frais publiés ${tuitionStr}/an · Vie estimée (optionnel) ~${livingStr}/an · ${years} ans · ${schols.length} bourses (max ${maxWaiver} %, ${eligibleCount} éligible(s)).`,
-        );
-      } else {
-        lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}): Published tuition ${tuitionStr}/yr · Est. living (optional) ~${livingStr}/yr · ${years} yrs · ${schols.length} verified scholarships (up to ${maxWaiver}% waiver, ${eligibleCount} eligible for your profile).`,
-        );
-      }
+      lines.push(
+        fmtTemplate(p.cmpLine, {
+          name: inst.name,
+          region: REGION_LABELS[inst.region],
+          tuition: tuitionStr,
+          living: livingStr,
+          perYear: p.perYear,
+          years,
+          yrs: p.yrs,
+          scholCount: schols.length,
+          scholWord: p.scholarshipsWord,
+          upTo: p.upTo,
+          maxWaiver,
+          eligibleCount,
+          eligWord: p.eligible,
+        }),
+      );
       addCitation(citations, seenUrls, `${inst.shortName} (${inst.sourceLabel})`, inst.officialSourceUrl);
     }
 
@@ -836,58 +780,71 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
     if (sorted.length >= 2) {
       const diff = sorted[sorted.length - 1].annualTuitionYears1To2 - cheapest.annualTuitionYears1To2;
       lines.push(
-        lang === "vi"
-          ? `\nChênh lệch học phí lớn nhất: ${cheapest.shortName} thấp hơn ${fmtMoney(diff, currency, lang)}/năm so với ${sorted[sorted.length - 1].shortName}.`
-          : lang === "fr"
-            ? `\nÉcart maximal : ${cheapest.shortName} coûte ${fmtMoney(diff, currency, lang)}/an de moins que ${sorted[sorted.length - 1].shortName}.`
-            : `\nLargest tuition spread: ${cheapest.shortName} is ${fmtMoney(diff, currency, lang)}/yr lower than ${sorted[sorted.length - 1].shortName}.`,
+        fmtTemplate(p.cmpSpread, {
+          low: cheapest.shortName,
+          high: sorted[sorted.length - 1].shortName,
+          diff: fmtMoney(diff, currency, lang),
+          perYear: p.perYear,
+        }),
       );
     }
 
-    return { reply: lines.join("\n"), citations };
+    return {
+      reply: lines.join("\n"),
+      citations,
+      actions: sanitizeActions([
+        {
+          type: "compare_schools",
+          label: p.actCompareInSim,
+          schoolIds: sorted.slice(0, 5).map((i) => i.id),
+          targetPage: "simulator",
+        },
+        { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
+      ]),
+    };
   }
 
-  // 3. SPECIFIC UNIVERSITY DEEP-DIVE (1–2 named schools)
+  // 3. SPECIFIC UNIVERSITY DEEP-DIVE (1–3 named schools)
   if (payload.intent === undefined && mentionedInsts.length >= 1 && mentionedInsts.length <= 3) {
     const lines: string[] = [];
     for (const inst of mentionedInsts) {
       const schols = getScholarshipsForInstitution(inst.id, inst.region);
       const tuitionStr = fmtMoney(inst.annualTuitionYears1To2, currency, lang);
       const livingStr = fmtMoney(inst.annualLivingCost, currency, lang);
-      const majorList = (inst.majors ?? []).map((m) => MAJOR_LABELS_I18N[lang][m]).join(", ");
+      const majorList = (inst.majors ?? []).map((m) => p.majors[m]).join(", ");
 
-      if (lang === "vi") {
-        lines.push(`**${inst.name}** (${inst.cityOrProvince}, ${REGION_LABELS[inst.region]}):`);
-        lines.push(`• Học phí công bố: ${tuitionStr}/năm${inst.localCurrencyNote ? ` (${inst.localCurrencyNote})` : ""}`);
-        lines.push(`• Chi phí sinh hoạt ước tính (tùy chọn trong Mô phỏng): ~${livingStr}/năm`);
-        if (majorList) lines.push(`• Ngành nổi bật: ${majorList}`);
-      } else if (lang === "fr") {
-        lines.push(`**${inst.name}** (${inst.cityOrProvince}, ${REGION_LABELS[inst.region]}) :`);
-        lines.push(`• Frais publiés : ${tuitionStr}/an${inst.localCurrencyNote ? ` (${inst.localCurrencyNote})` : ""}`);
-        lines.push(`• Coût de la vie estimé (optionnel dans le simulateur) : ~${livingStr}/an`);
-        if (majorList) lines.push(`• Filières clés : ${majorList}`);
-      } else {
-        lines.push(`**${inst.name}** (${inst.cityOrProvince}, ${REGION_LABELS[inst.region]}):`);
-        lines.push(`• Published tuition: ${tuitionStr}/yr${inst.localCurrencyNote ? ` (${inst.localCurrencyNote})` : ""}`);
-        lines.push(`• Est. living cost (optional regional estimate): ~${livingStr}/yr`);
-        if (majorList) lines.push(`• Key majors: ${majorList}`);
-      }
+      lines.push(`**${inst.name}** (${inst.cityOrProvince}, ${REGION_LABELS[inst.region]}):`);
+      lines.push(
+        fmtTemplate(p.deepTuition, {
+          tuition: tuitionStr,
+          perYear: p.perYear,
+          note: inst.localCurrencyNote ? ` (${inst.localCurrencyNote})` : "",
+        }),
+      );
+      lines.push(fmtTemplate(p.deepLiving, { living: livingStr, perYear: p.perYear }));
+      if (majorList) lines.push(fmtTemplate(p.deepMajors, { majors: majorList }));
       addCitation(citations, seenUrls, `${inst.shortName} (${inst.sourceLabel})`, inst.officialSourceUrl);
 
       for (const s of schols.slice(0, 3)) {
         const match = evaluateScholarshipReadiness(s, hunter);
-        const status = match.eligible
-          ? lang === "vi"
-            ? "Đủ điều kiện"
-            : lang === "fr"
-              ? "Éligible"
-              : "Eligible"
-          : `${getCriteriaSummary(match)}`;
+        const status = match.eligible ? p.eligible : getCriteriaSummary(match);
         lines.push(`  – ${s.name}: ${s.coverageSummary} [${status}]`);
         addCitation(citations, seenUrls, s.name, s.officialUrl);
       }
     }
-    return { reply: lines.join("\n"), citations };
+    return {
+      reply: lines.join("\n"),
+      citations,
+      actions: sanitizeActions([
+        {
+          type: "compare_schools",
+          label: fmtTemplate(p.actCompareTop, { n: mentionedInsts.length }),
+          schoolIds: mentionedInsts.map((i) => i.id),
+          targetPage: "tuition",
+        },
+        { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
+      ]),
+    };
   }
 
   // 4. SCHOLARSHIP SEARCH (when user asks specifically about scholarships / full-ride)
@@ -922,14 +879,9 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
 
     const top = matches.slice(0, 5);
     const lines: string[] = [];
-    lines.push(
-      lang === "vi"
-        ? `Tìm thấy ${matches.length} học bổng xác thực phù hợp (Top ${top.length} theo mức miễn giảm & hồ sơ của bạn):`
-        : lang === "fr"
-          ? `${matches.length} bourses vérifiées trouvées (Top ${top.length} selon votre profil) :`
-          : `Found ${matches.length} verified matching scholarships (Top ${top.length} ranked by eligibility & coverage):`,
-    );
+    lines.push(fmtTemplate(p.scholFound, { total: matches.length, top: top.length }));
 
+    const matchedSchoolIds: string[] = [];
     for (const m of top) {
       const s = m.scholarship;
       const waiver =
@@ -938,15 +890,33 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
           : fmtMoney(s.annualFixedUsd, currency, lang);
       const extra =
         s.tuitionPercentWaiver > 0 && s.annualFixedUsd > 0
-          ? ` + ${fmtMoney(s.annualFixedUsd, currency, lang)}/yr`
+          ? ` + ${fmtMoney(s.annualFixedUsd, currency, lang)}${p.perYear}`
           : "";
       lines.push(
         `• ${s.name} (${REGION_LABELS[getScholarshipCountry(s)]}) — ${waiver}${extra} · Min GPA ${s.minGpa4.toFixed(2)}${s.minIelts ? `, IELTS ${s.minIelts.toFixed(1)}` : ""} · [${getCriteriaSummary(m)}]`,
       );
       addCitation(citations, seenUrls, s.name, s.officialUrl);
+      for (const instId of s.institutionIds) {
+        if (VERIFIED_INSTITUTION_ID_SET.has(instId) && !matchedSchoolIds.includes(instId)) {
+          matchedSchoolIds.push(instId);
+        }
+        if (matchedSchoolIds.length >= 3) break;
+      }
     }
 
-    return { reply: lines.join("\n"), citations };
+    const actions: ChatAction[] = [
+      { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
+    ];
+    if (matchedSchoolIds.length > 0) {
+      actions.push({
+        type: "compare_schools",
+        label: fmtTemplate(p.actCompareTop, { n: matchedSchoolIds.length }),
+        schoolIds: matchedSchoolIds.slice(0, 3),
+        targetPage: "tuition",
+      });
+    }
+
+    return { reply: lines.join("\n"), citations, actions: sanitizeActions(actions) };
   }
 
   // 5. UNIVERSITY / BUDGET / COUNTRY / CONTINENT / MAJOR RECOMMENDATION
@@ -970,60 +940,92 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
 
       const lines: string[] = [];
       lines.push(
-        lang === "vi"
-          ? `Không có trường nào khớp chính xác toàn bộ bộ lọc${maxBudgetUsd !== null ? ` dưới ${fmtMoney(maxBudgetUsd, currency, lang)}/năm` : ""}. Dưới đây là các lựa chọn học phí thấp nhất gần nhất:`
-          : lang === "fr"
-            ? `Aucune université ne correspond exactement à tous ces filtres. Voici les options vérifiées les plus abordables :`
-            : `No verified university matched every filter exactly${maxBudgetUsd !== null ? ` under ${fmtMoney(maxBudgetUsd, currency, lang)}/yr` : ""}. Here are the closest lowest-tuition verified options:`,
+        fmtTemplate(p.recFallback, {
+          budget: maxBudgetUsd !== null ? ` (≤ ${fmtMoney(maxBudgetUsd, currency, lang)}${p.perYear})` : "",
+        }),
       );
       for (const inst of fallback) {
         lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}): ${fmtMoney(inst.annualTuitionYears1To2, currency, lang)}/yr`,
+          `• ${inst.name} (${REGION_LABELS[inst.region]}): ${fmtMoney(inst.annualTuitionYears1To2, currency, lang)}${p.perYear}`,
         );
         addCitation(citations, seenUrls, `${inst.shortName} (${inst.sourceLabel})`, inst.officialSourceUrl);
       }
-      return { reply: lines.join("\n"), citations };
+
+      const fallbackIds = fallback.slice(0, 3).map((i) => i.id);
+      const actions: ChatAction[] = [];
+      if (fallbackIds.length > 0) {
+        actions.push({
+          type: "compare_schools",
+          label: fmtTemplate(p.actCompareTop, { n: fallbackIds.length }),
+          schoolIds: fallbackIds,
+          targetPage: "tuition",
+        });
+      }
+      if (continents[0] || countries[0] || major) {
+        actions.push({
+          type: "apply_filter",
+          label: p.actApplyFilter,
+          ...(continents[0] ? { continent: continents[0] } : {}),
+          ...(countries[0] ? { region: countries[0] } : {}),
+          ...(major ? { major } : {}),
+        });
+      }
+      actions.push({ type: "navigate", label: p.actOpenScholarships, page: "scholarships" });
+
+      return { reply: lines.join("\n"), citations, actions: sanitizeActions(actions) };
     }
 
     const top = filtered.slice(0, 5);
-    const perYearUnit = lang === "vi" ? "/năm" : lang === "fr" ? "/an" : "/yr";
     const filterSummaryParts: string[] = [];
-    if (major) filterSummaryParts.push(MAJOR_LABELS_I18N[lang][major]);
+    if (major) filterSummaryParts.push(p.majors[major]);
     if (countries.length > 0) filterSummaryParts.push(countries.map((c) => REGION_LABELS[c]).join(", "));
     else if (continents.length > 0)
-      filterSummaryParts.push(continents.map((c) => CONTINENT_LABELS_I18N[lang][c]).join(", "));
+      filterSummaryParts.push(continents.map((c) => p.continents[c]).join(", "));
     if (maxBudgetUsd !== null)
-      filterSummaryParts.push(`≤ ${fmtMoney(maxBudgetUsd, currency, lang)}${perYearUnit}`);
+      filterSummaryParts.push(`≤ ${fmtMoney(maxBudgetUsd, currency, lang)}${p.perYear}`);
 
     const lines: string[] = [];
     lines.push(
-      lang === "vi"
-        ? `Tìm thấy ${filtered.length} trường xác thực (${filterSummaryParts.join(" · ")}). Top ${top.length} học phí tốt nhất:`
-        : lang === "fr"
-          ? `${filtered.length} universités vérifiées (${filterSummaryParts.join(" · ")}). Top ${top.length} :`
-          : `Found ${filtered.length} verified universities (${filterSummaryParts.join(" · ")}). Top ${top.length} by published tuition:`,
+      fmtTemplate(p.recFound, {
+        total: filtered.length,
+        filters: filterSummaryParts.join(" · "),
+        top: top.length,
+      }),
     );
 
     for (const inst of top) {
       const schols = getScholarshipsForInstitution(inst.id, inst.region);
       const maxWaiver = Math.max(0, ...schols.map((s) => s.tuitionPercentWaiver));
       const tuitionStr = fmtMoney(inst.annualTuitionYears1To2, currency, lang);
-      const waiverNote = maxWaiver > 0 ? ` · ${schols.length} scholarships (up to ${maxWaiver}%)` : "";
-      if (lang === "vi") {
-        lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}): ${tuitionStr}/năm · ${schols.length} học bổng${maxWaiver > 0 ? ` (tối đa ${maxWaiver}%)` : ""}`,
-        );
-      } else if (lang === "fr") {
-        lines.push(
-          `• ${inst.name} (${REGION_LABELS[inst.region]}) : ${tuitionStr}/an · ${schols.length} bourses${maxWaiver > 0 ? ` (jusqu'à ${maxWaiver} %)` : ""}`,
-        );
-      } else {
-        lines.push(`• ${inst.name} (${REGION_LABELS[inst.region]}): ${tuitionStr}/yr${waiverNote}`);
-      }
+      const waiverNote =
+        maxWaiver > 0
+          ? ` · ${schols.length} ${p.scholarshipsWord} (${p.upTo} ${maxWaiver}%)`
+          : "";
+      lines.push(`• ${inst.name} (${REGION_LABELS[inst.region]}): ${tuitionStr}${p.perYear}${waiverNote}`);
       addCitation(citations, seenUrls, `${inst.shortName} (${inst.sourceLabel})`, inst.officialSourceUrl);
     }
 
-    return { reply: lines.join("\n"), citations };
+    const topCompareIds = top.slice(0, 3).map((i) => i.id);
+    const actions: ChatAction[] = [
+      {
+        type: "compare_schools",
+        label: fmtTemplate(p.actCompareTop, { n: topCompareIds.length }),
+        schoolIds: topCompareIds,
+        targetPage: "tuition",
+      },
+    ];
+    if (continents[0] || countries[0] || major) {
+      actions.push({
+        type: "apply_filter",
+        label: p.actApplyFilter,
+        ...(continents[0] ? { continent: continents[0] } : {}),
+        ...(countries[0] ? { region: countries[0] } : {}),
+        ...(major ? { major } : {}),
+      });
+    }
+    actions.push({ type: "navigate", label: p.actOpenScholarships, page: "scholarships" });
+
+    return { reply: lines.join("\n"), citations, actions: sanitizeActions(actions) };
   }
 
   // 6. GENERAL OVERVIEW & HELPFUL EXAMPLES
@@ -1040,44 +1042,24 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
     addCitation(citations, seenUrls, s.name, s.officialUrl);
   }
 
-  if (lang === "vi") {
-    return {
-      reply: [
-        `UniAtlas hiện có ${VERIFIED_INSTITUTIONS.length} đại học tại ${uniqueCountries} quốc gia và ${INSTITUTION_SCHOLARSHIPS.length} học bổng có nguồn chính thức.`,
-        `Với hồ sơ hiện tại (GPA ${hunter.gpaScale4.toFixed(2)}, IELTS ${hunter.ieltsScore.toFixed(1)}), bạn đang đủ điều kiện cho ${eligibleCount} học bổng.`,
-        "Bạn có thể hỏi cụ thể như:",
-        "• \"Ngành Khoa học máy tính tại châu Âu dưới 300 triệu/năm?\"",
-        "• \"Tại sao nhiều học bổng của tôi bị hiện màu đỏ?\"",
-        "• \"Học bổng toàn phần tại Đức, Phần Lan hoặc Na Uy?\"",
-        "• \"So sánh các trường tôi đang chọn\"",
-      ].join("\n"),
-      citations,
-    };
-  }
-  if (lang === "fr") {
-    return {
-      reply: [
-        `UniAtlas regroupe ${VERIFIED_INSTITUTIONS.length} universités dans ${uniqueCountries} pays et ${INSTITUTION_SCHOLARSHIPS.length} bourses vérifiées.`,
-        `Avec votre profil actuel (GPA ${hunter.gpaScale4.toFixed(2)}, IELTS ${hunter.ieltsScore.toFixed(1)}), vous êtes éligible à ${eligibleCount} bourses.`,
-        "Exemples de questions :",
-        "• « Informatique en Europe sous $10,000/an ? »",
-        "• « Pourquoi certaines bourses sont-elles rouges ? »",
-        "• « Comparer mes universités sélectionnées »",
-      ].join("\n"),
-      citations,
-    };
-  }
-
   return {
     reply: [
-      `UniAtlas tracks ${VERIFIED_INSTITUTIONS.length} verified universities across ${uniqueCountries} countries and ${INSTITUTION_SCHOLARSHIPS.length} official scholarships.`,
-      `With your current profile (GPA ${hunter.gpaScale4.toFixed(2)}, IELTS ${hunter.ieltsScore.toFixed(1)}), you currently qualify for ${eligibleCount} scholarships.`,
-      "Try asking something specific:",
-      "• \"CS programs in Europe under $10,000/yr\"",
-      "• \"Why are some scholarships showing red for my profile?\"",
-      "• \"Full-ride scholarships in Germany, Finland, or Norway\"",
-      "• \"Compare my selected universities\"",
+      fmtTemplate(p.overviewHead, {
+        schools: VERIFIED_INSTITUTIONS.length,
+        countries: uniqueCountries,
+        scholarships: INSTITUTION_SCHOLARSHIPS.length,
+      }),
+      fmtTemplate(p.overviewEligible, {
+        gpa: hunter.gpaScale4.toFixed(2),
+        ielts: hunter.ieltsScore.toFixed(1),
+        eligible: eligibleCount,
+      }),
+      p.overviewHint,
     ].join("\n"),
     citations,
+    actions: sanitizeActions([
+      { type: "navigate", label: p.actOpenTuition, page: "tuition" },
+      { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
+    ]),
   };
 }

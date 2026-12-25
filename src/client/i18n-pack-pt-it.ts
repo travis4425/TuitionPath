@@ -530,6 +530,8 @@ export const pt: Dictionary = {
   "dti.totalInterest": "Juros totais",
   "dti.breakEven": "Retorno (Break-Even)",
   "dti.noAlerts": "Nenhum alerta de fluxo de caixa ou dívida acionado.",
+  "notice.chatCompared": "{n} universidades recomendadas carregadas na comparação.",
+  "notice.chatFiltered": "Filtros do assistente aplicados ao catálogo de universidades.",
 };
 
 export const it: Dictionary = {
@@ -1061,6 +1063,8 @@ export const it: Dictionary = {
   "dti.totalInterest": "Interessi totali",
   "dti.breakEven": "Rientro ROI",
   "dti.noAlerts": "Nessun avviso di flusso di cassa o indebitamento attivo.",
+  "notice.chatCompared": "Caricati {n} atenei consigliati nel confronto.",
+  "notice.chatFiltered": "Filtri dell'assistente applicati al catalogo universitario.",
 };
 
 export const HUNTING_STAGES_PT: HuntingRoadmapStage[] = [

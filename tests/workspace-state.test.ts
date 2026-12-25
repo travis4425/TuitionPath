@@ -216,4 +216,50 @@ describe("workspace-state hash routing, share URLs & snapshot persistence", () =
     assert.equal(stripped.whatIf.creditsPerSemesterOverride, 18);
     assert.equal("injectedKey" in stripped.whatIf, false);
   });
+
+  it("validates optional CollegeOption fields to server parity and strips unknown properties", () => {
+    const preset = STUDENT_PRESETS[0];
+    const baseOpt = preset.options[0];
+    const wrap = (opt: Record<string, unknown>) =>
+      JSON.stringify({
+        v: 1,
+        profile: preset.profile,
+        hunter: DEFAULTS.hunter,
+        options: [opt],
+        whatIf: { loseMeritAfterYear1: false },
+      });
+
+    // Reject empty activeScholarshipName
+    assert.equal(parseWorkspaceSnapshot(wrap({ ...baseOpt, activeScholarshipName: "   " }), DEFAULTS), null);
+    // Reject negative or >8-element tuitionStepSchedule
+    assert.equal(
+      parseWorkspaceSnapshot(wrap({ ...baseOpt, tuitionStepSchedule: [1000, -50] }), DEFAULTS),
+      null,
+    );
+    assert.equal(
+      parseWorkspaceSnapshot(
+        wrap({ ...baseOpt, tuitionStepSchedule: [1, 2, 3, 4, 5, 6, 7, 8, 9] }),
+        DEFAULTS,
+      ),
+      null,
+    );
+    // Reject out-of-range creditsPerCourse
+    assert.equal(parseWorkspaceSnapshot(wrap({ ...baseOpt, creditsPerCourse: 0 }), DEFAULTS), null);
+    assert.equal(parseWorkspaceSnapshot(wrap({ ...baseOpt, creditsPerCourse: 20 }), DEFAULTS), null);
+    // Reject javascript: officialSourceUrl
+    assert.equal(
+      parseWorkspaceSnapshot(wrap({ ...baseOpt, officialSourceUrl: "javascript:alert(1)" }), DEFAULTS),
+      null,
+    );
+
+    // Strip unknown extra properties on valid options
+    const cleaned = parseWorkspaceSnapshot(
+      wrap({ ...baseOpt, evilProp: "drop-me", anotherExtra: 123 }),
+      DEFAULTS,
+    );
+    assert.ok(cleaned);
+    assert.equal(cleaned.options.length, 1);
+    assert.equal("evilProp" in cleaned.options[0], false);
+    assert.equal("anotherExtra" in cleaned.options[0], false);
+  });
 });

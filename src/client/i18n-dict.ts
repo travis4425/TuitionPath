@@ -565,6 +565,8 @@ const en = {
   "dti.totalInterest": "Total Loan Interest",
   "dti.breakEven": "Break-Even ROI",
   "dti.noAlerts": "No cashflow or debt risk alerts triggered.",
+  "notice.chatCompared": "Loaded {n} recommended universities into comparison.",
+  "notice.chatFiltered": "Applied assistant filters to the university catalog.",
 };
 
 export type TKey = keyof typeof en;
@@ -1108,6 +1110,8 @@ const fr: Dictionary = {
   "dti.totalInterest": "Intérêts totaux",
   "dti.breakEven": "Seuil de rentabilité",
   "dti.noAlerts": "Aucune alerte de trésorerie ou d'endettement détectée.",
+  "notice.chatCompared": "{n} universités recommandées chargées dans la comparaison.",
+  "notice.chatFiltered": "Filtres de l'assistant appliqués au catalogue d'universités.",
 };
 
 const vi: Dictionary = {
@@ -1648,6 +1652,8 @@ const vi: Dictionary = {
   "dti.totalInterest": "Tổng tiền lãi vay",
   "dti.breakEven": "Thời gian hoàn vốn",
   "dti.noAlerts": "Không có cảnh báo rủi ro dòng tiền hoặc nợ vay.",
+  "notice.chatCompared": "Đã nạp {n} trường gợi ý vào bảng so sánh.",
+  "notice.chatFiltered": "Đã áp dụng bộ lọc của trợ lý vào danh mục trường.",
 };
 
 export const TRANSLATIONS: Record<Locale, Dictionary> = { en, fr, vi };

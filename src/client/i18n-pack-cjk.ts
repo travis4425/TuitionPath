@@ -522,6 +522,8 @@ export const ja: Dictionary = {
   "dti.totalInterest": "総支払利息",
   "dti.breakEven": "回収年数（ROI）",
   "dti.noAlerts": "キャッシュフロー・負債リスクの警告はありません。",
+  "notice.chatCompared": "おすすめ {n} 校を比較リストに読み込みました。",
+  "notice.chatFiltered": "アシスタントの条件を大学カタログに適用しました。",
 };
 
 export const ko: Dictionary = {
@@ -1044,6 +1046,8 @@ export const ko: Dictionary = {
   "dti.totalInterest": "총 대출 이자",
   "dti.breakEven": "손익분기 ROI",
   "dti.noAlerts": "발생한 현금흐름 또는 부채 리스크 경고가 없습니다.",
+  "notice.chatCompared": "추천 대학 {n}곳을 비교 목록에 불러왔습니다.",
+  "notice.chatFiltered": "어시스턴트 필터를 대학 카탈로그에 적용했습니다.",
 };
 
 export const zhCN: Dictionary = {
@@ -1560,6 +1564,8 @@ export const zhCN: Dictionary = {
   "dti.totalInterest": "累计贷款利息",
   "dti.breakEven": "回本周期 ROI",
   "dti.noAlerts": "未触发任何现金流或负债风险预警。",
+  "notice.chatCompared": "已将推荐的 {n} 所高校加入对比。",
+  "notice.chatFiltered": "已将助手筛选条件应用到高校目录。",
 };
 
 export const HUNTING_STAGES_JA: HuntingRoadmapStage[] = [

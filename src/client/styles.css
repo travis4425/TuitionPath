@@ -4281,3 +4281,49 @@ a:focus-visible {
 [dir="rtl"] .banner-shared {
   text-align: right;
 }
+
+/* ==================== AGENTIC CHAT ACTION CHIPS ==================== */
+.chat-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chat-action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #0b1f3a;
+  background: #0b1f3a;
+  color: #fbbf24;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.chat-action-chip:hover {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0b1f3a;
+}
+
+[data-theme="dark"] .chat-action-chip {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .chat-action-chip:hover {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0b1f3a;
+}
+
+[dir="rtl"] .chat-action-chip {
+  text-align: right;
+}

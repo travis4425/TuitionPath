@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
+  ChatAction,
   DisplayCurrency,
   StudentHunterProfile,
   StudentProfile,
@@ -16,6 +17,7 @@ interface ChatMessage {
   role: "assistant" | "user";
   text: string;
   citations?: ChatCitation[];
+  actions?: ChatAction[];
 }
 
 type ChatQuickIntent =
@@ -30,6 +32,7 @@ interface AssistantChatboxProps {
   profile: StudentProfile;
   hunter: StudentHunterProfile;
   selectedInstitutionIds: string[];
+  onExecuteAction?: (action: ChatAction) => void;
 }
 
 export function AssistantChatbox({
@@ -38,6 +41,7 @@ export function AssistantChatbox({
   profile,
   hunter,
   selectedInstitutionIds,
+  onExecuteAction,
 }: AssistantChatboxProps) {
   const { t } = useI18nTheme();
   const [open, setOpen] = useState(false);
@@ -99,6 +103,7 @@ export function AssistantChatbox({
       const data = (await res.json()) as {
         reply?: string;
         citations?: ChatCitation[];
+        actions?: ChatAction[];
         error?: string;
       };
       if (!res.ok || !data.reply) {
@@ -111,6 +116,7 @@ export function AssistantChatbox({
           role: "assistant",
           text: data.reply!,
           citations: Array.isArray(data.citations) ? data.citations : [],
+          actions: Array.isArray(data.actions) ? data.actions : [],
         },
       ]);
     } catch (err) {
@@ -198,6 +204,20 @@ export function AssistantChatbox({
                     </p>
                   ))}
                 </div>
+                {msg.actions && msg.actions.length > 0 && onExecuteAction && (
+                  <div className="chat-actions-row">
+                    {msg.actions.map((action, aIdx) => (
+                      <button
+                        key={`${msg.id}-act-${aIdx}`}
+                        type="button"
+                        className="chat-action-chip"
+                        onClick={() => onExecuteAction(action)}
+                      >
+                        {action.label} →
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {msg.citations && msg.citations.length > 0 && (
                   <div className="chat-citations">
                     <span className="chat-citations-label">{t("chat.sourcesLabel")}</span>
