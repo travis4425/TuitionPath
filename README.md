@@ -3,7 +3,7 @@
 [![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-0B1F3A)](https://cosmohacks.devpost.com/)
 [![Zero API Keys](https://img.shields.io/badge/Runtime%20Cost-%240%20%7C%20100%25%20Offline%20Ready-F59E0B)](#quickstart)
 [![Languages](https://img.shields.io/badge/Languages-16%20Verified%20Offline-047857)](#16-verified-offline-languages)
-[![Tests](https://img.shields.io/badge/Tests-104%20passing-059669)](#verification--security)
+[![Tests](https://img.shields.io/badge/Tests-105%20passing-059669)](#verification--security)
 
 > **Cosmo Hacks 2026 Submission · Division: `College/University`**
 > Helping students worldwide compare verified university tuition, check real scholarship eligibility criteria, and stress-test graduation timelines before committing to student debt.
@@ -24,16 +24,16 @@
    - **Transparent Criteria-Count Badges:** Evaluates GPA (4.0 & VN 10-point converter), IELTS, incoming vs. current student stage, research/Olympiad portfolio, leadership/essays, and financial need — showing exact met/total counts (e.g., `Eligible · 3/3`, `1 gap · 2/3`, `Missing 2 · 2/4`), exact blocking reasons, and bond warnings (e.g., NUS 3-year work obligation).
    - **3 Dedicated Views:** *Global Finder (116)*, *Your Compared Schools*, and *5-Stage Hunting Guide*.
 
-3. **Semester-by-Semester Degree Stress-Test & 0/1 Knapsack Optimizer (`src/core/finance.ts`)**
-   - Models accelerated graduation (AP/transfer credits & flat-rate overloads), 3-year vs. 4-year degrees side by side, failed/retaken credits spilling past Semester 8 where scholarships expire, inflation-scaled tuition waivers, and paid Co-op/OJT `$0`-tuition semesters.
-   - Runs an exact **0/1 Knapsack DP optimizer** (`POST /api/optimize`) to maximize annual grant/scholarship/work-study funding within a study-safe weekly hour cap.
+3. **Semester-by-Semester Degree Stress-Test, Post-Grad DTI Gauge, Knapsack Apply & Print/PDF Brief (`src/core/finance.ts`)**
+   - Models accelerated graduation (AP/transfer credits & flat-rate overloads), 3-year vs. 4-year degrees side by side, failed/retaken credits spilling past Semester 8 where scholarships expire, inflation-scaled tuition waivers, paid Co-op/OJT `$0`-tuition semesters, and **Post-Grad Monthly DTI Affordability** (`Debt-Free` / `Safe <=8%` / `Manageable 8–15%` / `High Burden >15%`) with all localized cashflow alerts.
+   - Runs an exact **0/1 Knapsack DP optimizer** (`POST /api/optimize`) with **1-Click Apply to Simulator + Persistent Undo** and exports **Markdown, CSV, GradBuddy-ready JSON, shareable links, and ink-friendly Print / PDF Executive Briefs** (`@media print`).
 
 4. **16 Verified Offline Languages with Dynamic Code-Splitting (`src/client/i18n.tsx`)**
    - `vi` (Tiếng Việt), `en` (English), `fr` (Français), `de` (Deutsch), `es` (Español), `ja` (日本語), `ko` (한국어), `zh-CN` (中文 简体), `zh-TW` (中文 繁體), `pt` (Português), `it` (Italiano), `ru` (Русский), `ar` (العربية · full `dir="rtl"`), `th` (ไทย), `id` (Bahasa Indonesia), `nl` (Nederlands).
-   - Every language covers 100% of all **516 UI keys** and the **5-stage hunting roadmap** with lazy-loaded Vite chunks — zero runtime translation API calls, zero HTTP 429 rate-limit failures, and fast initial page loads.
+   - Every language covers 100% of all **523 UI keys** and the **5-stage hunting roadmap** with lazy-loaded Vite chunks — zero runtime translation API calls, zero HTTP 429 rate-limit failures, and fast initial page loads.
 
-5. **Citation-Grounded AI Study-Abroad Assistant (`src/server/chat.ts` + `AssistantChatbox.tsx`)**
-   - Answers budget, country, major, scholarship-eligibility, and side-by-side comparison questions strictly from verified catalog records — returning clickable official source URLs with every response and zero invented numbers.
+5. **16-Language Agentic Study-Abroad Copilot (`src/server/chat.ts` + `AssistantChatbox.tsx`)**
+   - Answers budget, country, major, scholarship-eligibility, and side-by-side comparison questions natively across all 16 languages strictly from verified catalog records — returning clickable official source URLs AND **agentic 1-click UI actions** (load recommended schools while preserving applied scholarships, apply catalog filters, or jump to Scholarships/Simulator).
 
 ---
 
@@ -83,7 +83,7 @@ npm run dev
 
 ```bash
 npm run typecheck    # tsc --noEmit (strict mode) -> exit 0
-npm test             # 104/104 pass (20 suites: finance & DTI/knapsack apply, GradBuddy bridge & SSRF, v2 trajectory, v3 catalog, workspace-state, 16-lang agentic chat, i18n 16-lang parity, export, API & session isolation)
+npm test             # 105/105 pass (20 suites: finance & DTI/knapsack apply, SSRF-hardened GradBuddy bridge, v2 trajectory, v3 catalog, workspace-state, 16-lang agentic chat, i18n 16-lang parity, export, API & session isolation)
 npm run build        # Vite production bundle with lazy-loaded language chunks -> exit 0
 ```
 
@@ -104,4 +104,4 @@ npm run build        # Vite production bundle with lazy-loaded language chunks -
 
 ## AI Usage Disclosure
 
-Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, multilingual dictionary authoring, automated test suites, UI/UX design refinement, and security auditing. Every tuition figure and scholarship entry links to its official university or government source, and all financial calculations, 16-language parity checks, security guards, and responsive user flows are verified by 104 automated tests and live browser QA.
+Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, multilingual dictionary authoring, automated test suites, UI/UX design refinement, and security auditing. Every tuition figure and scholarship entry links to its official university or government source, and all financial calculations, 16-language parity checks, security guards, and responsive user flows are verified by 105 automated tests and live browser QA.

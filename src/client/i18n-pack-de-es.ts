@@ -546,6 +546,13 @@ export const de: Dictionary = {
   "gradbuddy.resultOffline": "{n} Studienpfad(e) offline verifiziert — GradBuddy-kompatibles JSON erstellt (0 $, ohne API-Key).",
   "gradbuddy.resultLive": "{n} Studienpfad(e) mit {host} geprüft (HTTP {status}).",
   "notice.jsonExported": "{file} exportiert.",
+  "gradbuddy.resultFallback": "Endpunkt {host} nicht erreichbar — {n} Studienpfad(e) sicher offline mit UniAtlas verifiziert.",
+  "action.printPdf": "Drucken / PDF",
+  "print.briefTitle": "Kurzbericht zu Studiengebühren, Stipendien & Schulden",
+  "print.profileLine": "Fach: {major} · GPA {gpa}/4.0 · IELTS {ielts} · Gehalt ca. {salary}/Jahr · {years} J. Laufzeit",
+  "print.colSchool": "Hochschule & offizielle Quelle",
+  "print.colDebtDti": "Abschlussschulden & DTI",
+  "print.disclaimer": "100 % offline erstellt von UniAtlas auf Basis veröffentlichter Gebührentabellen und verifizierter Stipendienkriterien.",
 };
 
 export const es: Dictionary = {
@@ -1090,6 +1097,13 @@ export const es: Dictionary = {
   "gradbuddy.resultOffline": "{n} ruta(s) verificada(s) sin conexión — esquema JSON listo para GradBuddy ($0, sin clave API).",
   "gradbuddy.resultLive": "{n} ruta(s) verificada(s) con {host} (HTTP {status}).",
   "notice.jsonExported": "Exportado {file}.",
+  "gradbuddy.resultFallback": "Servidor {host} no disponible — {n} ruta(s) verificada(s) sin conexión con UniAtlas.",
+  "action.printPdf": "Imprimir / PDF",
+  "print.briefTitle": "Resumen Ejecutivo de Matrícula, Becas y Deuda",
+  "print.profileLine": "Carrera: {major} · GPA {gpa}/4.0 · IELTS {ielts} · Salario est. {salary}/año · Plazo {years} años",
+  "print.colSchool": "Universidad y fuente oficial",
+  "print.colDebtDti": "Deuda final y DTI",
+  "print.disclaimer": "Generado 100 % sin conexión por UniAtlas con tarifas oficiales publicadas y criterios de becas verificados.",
 };
 
 export const HUNTING_STAGES_DE: HuntingRoadmapStage[] = [

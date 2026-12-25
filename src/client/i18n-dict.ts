@@ -585,6 +585,13 @@ const en = {
   "gradbuddy.resultOffline": "Verified {n} pathway(s) offline — GradBuddy-ready JSON schema generated ($0, no API key required).",
   "gradbuddy.resultLive": "Verified {n} pathway(s) with {host} (HTTP {status}).",
   "notice.jsonExported": "Exported {file}.",
+  "gradbuddy.resultFallback": "Upstream {host} unavailable — verified {n} pathway(s) cleanly offline with UniAtlas.",
+  "action.printPdf": "Print / PDF",
+  "print.briefTitle": "Executive Tuition, Scholarship & Debt Brief",
+  "print.profileLine": "Major: {major} · GPA {gpa}/4.0 · IELTS {ielts} · Est. Salary {salary}/yr · {years}-yr loan term",
+  "print.colSchool": "University & Official Source",
+  "print.colDebtDti": "Grad Debt & DTI",
+  "print.disclaimer": "Generated 100% offline by UniAtlas using published official university tuition schedules and verified scholarship eligibility criteria.",
 };
 
 export type TKey = keyof typeof en;
@@ -1148,6 +1155,13 @@ const fr: Dictionary = {
   "gradbuddy.resultOffline": "{n} parcours vérifié(s) hors ligne — schéma JSON GradBuddy prêt (0 $, sans clé API).",
   "gradbuddy.resultLive": "{n} parcours vérifié(s) via {host} (HTTP {status}).",
   "notice.jsonExported": "{file} exporté.",
+  "gradbuddy.resultFallback": "Service {host} indisponible — {n} parcours vérifié(s) hors ligne par UniAtlas.",
+  "action.printPdf": "Imprimer / PDF",
+  "print.briefTitle": "Synthèse exécutive : frais, bourses et endettement",
+  "print.profileLine": "Filière : {major} · GPA {gpa}/4.0 · IELTS {ielts} · Salaire est. {salary}/an · Prêt sur {years} ans",
+  "print.colSchool": "Université & source officielle",
+  "print.colDebtDti": "Dette finale & DTI",
+  "print.disclaimer": "Généré 100 % hors ligne par UniAtlas à partir des barèmes officiels publiés et des critères vérifiés de bourses.",
 };
 
 const vi: Dictionary = {
@@ -1708,6 +1722,13 @@ const vi: Dictionary = {
   "gradbuddy.resultOffline": "Đã xác minh {n} lộ trình ngoại tuyến — tạo sẵn JSON chuẩn GradBuddy ($0, không cần API key).",
   "gradbuddy.resultLive": "Đã đối chiếu {n} lộ trình với {host} (HTTP {status}).",
   "notice.jsonExported": "Đã xuất {file}.",
+  "gradbuddy.resultFallback": "Máy chủ {host} tạm gián đoạn — UniAtlas đã xác minh {n} lộ trình ngoại tuyến an toàn.",
+  "action.printPdf": "In / Lưu PDF",
+  "print.briefTitle": "Báo cáo Tóm tắt Học phí, Học bổng & Áp lực Nợ vay",
+  "print.profileLine": "Ngành: {major} · GPA {gpa}/4.0 · IELTS {ielts} · Lương dự kiến {salary}/năm · Kỳ hạn vay {years} năm",
+  "print.colSchool": "Trường & Nguồn chính thức",
+  "print.colDebtDti": "Nợ tốt nghiệp & DTI",
+  "print.disclaimer": "Tạo 100% ngoại tuyến bởi UniAtlas dựa trên biểu học phí công bố chính thức và điều kiện học bổng đã xác minh.",
 };
 
 export const TRANSLATIONS: Record<Locale, Dictionary> = { en, fr, vi };

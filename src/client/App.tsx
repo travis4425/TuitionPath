@@ -47,6 +47,7 @@ import { formatLocalizedAlert } from "./alert-format";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LanguagePicker } from "./components/LanguagePicker";
 import { GUIDE_DISMISSED_STORAGE_KEY, OnboardingBanner } from "./components/OnboardingBanner";
+import { PrintExecutiveBrief } from "./components/PrintExecutiveBrief";
 import { UniAtlasLogo } from "./components/UniAtlasLogo";
 import { formatMoney } from "./format";
 import { useI18nTheme, type TKey } from "./i18n";
@@ -606,6 +607,7 @@ export function App() {
           setOptions(restored.options);
           setWhatIf(restored.whatIf);
           setActivePresetId(restored.activePresetId ?? null);
+          setAppliedKnapsack(restored.appliedKnapsack ?? null);
           if (restored.aidCatalog && restored.aidCatalog.length > 0) {
             setAidCatalog(restored.aidCatalog);
           } else if (defaultAidPreset) {
@@ -628,6 +630,12 @@ export function App() {
   }, [showNotice]);
 
   useEffect(() => {
+    if (appliedKnapsack && !options.some((o) => o.id === appliedKnapsack.targetOptionId)) {
+      setAppliedKnapsack(null);
+    }
+  }, [appliedKnapsack, options]);
+
+  useEffect(() => {
     if (loadingInit || viewingSharedLink) return;
     const timer = window.setTimeout(() => {
       saveWorkspaceToStorage({
@@ -637,10 +645,21 @@ export function App() {
         whatIf,
         aidCatalog,
         activePresetId,
+        appliedKnapsack,
       });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [loadingInit, viewingSharedLink, profile, hunter, options, whatIf, aidCatalog, activePresetId]);
+  }, [
+    loadingInit,
+    viewingSharedLink,
+    profile,
+    hunter,
+    options,
+    whatIf,
+    aidCatalog,
+    activePresetId,
+    appliedKnapsack,
+  ]);
 
   useEffect(() => {
     if (options.length === 0) {
@@ -739,6 +758,7 @@ export function App() {
       whatIf,
       aidCatalog,
       activePresetId,
+      appliedKnapsack,
     });
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", `#${page}`);
@@ -757,6 +777,7 @@ export function App() {
       setOptions(restored.options);
       setWhatIf(restored.whatIf);
       setActivePresetId(restored.activePresetId ?? null);
+      setAppliedKnapsack(restored.appliedKnapsack ?? null);
       if (restored.aidCatalog && restored.aidCatalog.length > 0) {
         setAidCatalog(restored.aidCatalog);
       }
@@ -766,9 +787,9 @@ export function App() {
       setOptions([]);
       setWhatIf({ loseMeritAfterYear1: false });
       setActivePresetId(null);
+      setAppliedKnapsack(null);
     }
     setViewingSharedLink(false);
-    setAppliedKnapsack(null);
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", `#${page}`);
     }
@@ -1186,6 +1207,14 @@ export function App() {
                   }}
                 >
                   {t("action.csv")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-hero-ghost"
+                  disabled={options.length === 0 || !summary}
+                  onClick={() => window.print()}
+                >
+                  {t("action.printPdf")}
                 </button>
               </div>
 
@@ -2260,6 +2289,15 @@ export function App() {
           {t("footer.text", { schools: institutions.length, scholarships: scholarships.length })}
         </p>
       </footer>
+
+      {summary && options.length > 0 && (
+        <PrintExecutiveBrief
+          profile={profile}
+          hunter={hunter}
+          summary={summary}
+          currency={currency}
+        />
+      )}
 
       <ErrorBoundary silent>
         <Suspense fallback={null}>

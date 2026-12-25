@@ -546,6 +546,13 @@ export const ru: Dictionary = {
   "gradbuddy.resultOffline": "Проверено офлайн траекторий: {n} — сформирован JSON для GradBuddy ($0, без API-ключа).",
   "gradbuddy.resultLive": "Проверено траекторий: {n} через {host} (HTTP {status}).",
   "notice.jsonExported": "Экспортирован {file}.",
+  "gradbuddy.resultFallback": "Сервер {host} недоступен — UniAtlas надёжно проверил траекторий офлайн: {n}.",
+  "action.printPdf": "Печать / PDF",
+  "print.briefTitle": "Сводный отчёт по стоимости, стипендиям и долгу",
+  "print.profileLine": "Специальность: {major} · GPA {gpa}/4.0 · IELTS {ielts} · Ожид. доход {salary}/год · Срок {years} лет",
+  "print.colSchool": "Университет и официальный источник",
+  "print.colDebtDti": "Долг к выпуску и DTI",
+  "print.disclaimer": "Сформировано 100% офлайн в UniAtlas на основе официальных тарифов вузов и проверенных условий стипендий.",
 };
 
 export const nl: Dictionary = {
@@ -1093,6 +1100,13 @@ export const nl: Dictionary = {
   "gradbuddy.resultOffline": "{n} traject(en) offline geverifieerd — GradBuddy-JSON gegenereerd ($0, geen API-sleutel nodig).",
   "gradbuddy.resultLive": "{n} traject(en) gecontroleerd met {host} (HTTP {status}).",
   "notice.jsonExported": "{file} geëxporteerd.",
+  "gradbuddy.resultFallback": "Eindpunt {host} onbereikbaar — {n} traject(en) veilig offline geverifieerd door UniAtlas.",
+  "action.printPdf": "Afdrukken / PDF",
+  "print.briefTitle": "Samenvatting Collegegeld, Beurzen & Studieschuld",
+  "print.profileLine": "Studie: {major} · GPA {gpa}/4.0 · IELTS {ielts} · Verwacht salaris {salary}/jaar · Looptijd {years} jaar",
+  "print.colSchool": "Universiteit & officiële bron",
+  "print.colDebtDti": "Afstudeerschuld & DTI",
+  "print.disclaimer": "100% offline gegenereerd door UniAtlas op basis van gepubliceerde tarieven en geverifieerde beurscriteria.",
 };
 
 export const HUNTING_STAGES_RU: HuntingRoadmapStage[] = [

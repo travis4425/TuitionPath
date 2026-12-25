@@ -542,6 +542,13 @@ export const ja: Dictionary = {
   "gradbuddy.resultOffline": "{n} 件の進路をオフライン検証済み — GradBuddy互換JSONを生成（$0・APIキー不要）。",
   "gradbuddy.resultLive": "{host} で {n} 件の進路を照合完了（HTTP {status}）。",
   "notice.jsonExported": "{file} を出力しました。",
+  "gradbuddy.resultFallback": "{host} に接続不可のため、UniAtlas が {n} 件の進路をオフラインで検証しました。",
+  "action.printPdf": "印刷 / PDF",
+  "print.briefTitle": "学費・奨学金・返済計画エグゼクティブ要約",
+  "print.profileLine": "専攻: {major} · GPA {gpa}/4.0 · IELTS {ielts} · 想定年収 {salary}/年 · 返済期間 {years}年",
+  "print.colSchool": "大学・公式出典",
+  "print.colDebtDti": "卒業時負債・DTI",
+  "print.disclaimer": "UniAtlas により公式学費データと認証奨学金条件を用いて100%オフライン生成されました。",
 };
 
 export const ko: Dictionary = {
@@ -1084,6 +1091,13 @@ export const ko: Dictionary = {
   "gradbuddy.resultOffline": "오프라인으로 {n}개 경로 검증 완료 — GradBuddy 호환 JSON 생성 ($0, API 키 불필요).",
   "gradbuddy.resultLive": "{host}에서 {n}개 경로 검증 완료 (HTTP {status}).",
   "notice.jsonExported": "{file} 내보내기 완료.",
+  "gradbuddy.resultFallback": "{host} 연결 불가 — UniAtlas가 {n}개 경로를 오프라인으로 안전 검증했습니다.",
+  "action.printPdf": "인쇄 / PDF",
+  "print.briefTitle": "등록금·장학금·부채 핵심 요약 리포트",
+  "print.profileLine": "전공: {major} · GPA {gpa}/4.0 · IELTS {ielts} · 예상 초봉 {salary}/년 · 상환 {years}년",
+  "print.colSchool": "대학 및 공식 출처",
+  "print.colDebtDti": "졸업 부채 및 DTI",
+  "print.disclaimer": "공시 등록금 및 검증된 장학금 기준을 바탕으로 UniAtlas에서 100% 오프라인 생성되었습니다.",
 };
 
 export const zhCN: Dictionary = {
@@ -1620,6 +1634,13 @@ export const zhCN: Dictionary = {
   "gradbuddy.resultOffline": "已离线核验 {n} 条路径 — 已生成 GradBuddy 标准 JSON（$0，无需 API 密钥）。",
   "gradbuddy.resultLive": "已通过 {host} 核验 {n} 条路径（HTTP {status}）。",
   "notice.jsonExported": "已导出 {file}。",
+  "gradbuddy.resultFallback": "外部接口 {host} 暂不可用 — UniAtlas 已离线完成 {n} 条路径核验。",
+  "action.printPdf": "打印 / 导出 PDF",
+  "print.briefTitle": "学费、奖学金与偿债评估摘要报告",
+  "print.profileLine": "专业：{major} · GPA {gpa}/4.0 · IELTS {ielts} · 预期起薪 {salary}/年 · {years} 年贷款期",
+  "print.colSchool": "院校与官方来源",
+  "print.colDebtDti": "毕业负债与 DTI",
+  "print.disclaimer": "由 UniAtlas 基于官方公布学费及已核验奖学金条件 100% 离线生成。",
 };
 
 export const HUNTING_STAGES_JA: HuntingRoadmapStage[] = [

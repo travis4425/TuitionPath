@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { calculateDtiMetrics, compareOptions } from "../core/finance";
 import type {
   CollegeOption,
@@ -72,46 +73,36 @@ export interface GradBuddyBenchmarkResponse {
 
 const DEFAULT_TIMEOUT_MS = 5_000;
 
+const BLOCKED_HOST_SUFFIXES = [
+  ".localhost",
+  ".local",
+  ".internal",
+  ".home.arpa",
+  ".lan",
+  ".corp",
+];
+
 function isPrivateOrBlockedHost(rawHostname: string): boolean {
-  const host = rawHostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  const host = rawHostname.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
   if (!host) return true;
-  if (
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal") ||
-    host === "0.0.0.0" ||
-    host === "::1" ||
-    host === "::"
-  ) {
+
+  // Reject ALL raw IPv4 and IPv6 literals unconditionally (eliminates WHATWG hex-normalized
+  // IPv4-mapped IPv6 bypasses like [::ffff:7f00:1], [::ffff:a9fe:a9fe], [fe90::1], etc.)
+  if (isIP(host) !== 0 || host.includes(":")) {
     return true;
   }
 
-  // IPv6 private / link-local / IPv4-mapped loopback
-  if (host.includes(":")) {
-    if (
-      host.startsWith("fc") ||
-      host.startsWith("fd") ||
-      host.startsWith("fe80:") ||
-      host.startsWith("::ffff:127.") ||
-      host.startsWith("::ffff:10.") ||
-      host.startsWith("::ffff:169.254.") ||
-      host.startsWith("::ffff:192.168.")
-    ) {
-      return true;
-    }
-    return false;
-  }
-
-  // IPv4 private / loopback / link-local / CGNAT
-  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4Match) {
-    const [a, b] = [Number(ipv4Match[1]), Number(ipv4Match[2])];
-    if (a === 0 || a === 10 || a === 127) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
+  // Require a valid multi-label public FQDN
+  if (
+    !host.includes(".") ||
+    host.includes("..") ||
+    !/^[a-z0-9.-]+$/.test(host) ||
+    host.startsWith("-") ||
+    host.endsWith("-") ||
+    host === "localhost" ||
+    BLOCKED_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))
+  ) {
+    return true;
   }
 
   return false;

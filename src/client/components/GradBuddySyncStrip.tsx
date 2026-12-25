@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   CollegeOption,
   DisplayCurrency,
@@ -18,6 +18,7 @@ interface GradBuddyBenchmarkResult {
   liveApiConnected: boolean;
   endpointHost: string | null;
   upstreamStatus?: number;
+  fallbackReason?: "unconfigured" | "invalid_endpoint" | "timeout" | "upstream_unavailable";
   exportPayload: Record<string, unknown>;
 }
 
@@ -41,6 +42,8 @@ export function GradBuddySyncStrip({
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<GradBuddyBenchmarkResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const seqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -58,31 +61,55 @@ export function GradBuddySyncStrip({
   }, []);
 
   useEffect(() => {
+    seqRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setChecking(false);
     setResult(null);
     setErrorMsg(null);
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
   }, [profile, options, whatIf, currency]);
 
   const runCrossCheck = async (): Promise<GradBuddyBenchmarkResult | null> => {
     if (options.length === 0) return null;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++seqRef.current;
+
     setChecking(true);
     setErrorMsg(null);
     try {
       const res = await fetch("/api/gradbuddy/benchmark", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ profile, options, whatIf, currency }),
       });
       const data = (await res.json()) as GradBuddyBenchmarkResult & { error?: string };
+      if (seq !== seqRef.current || controller.signal.aborted) return null;
       if (!res.ok || !data.exportPayload) {
         throw new Error(data.error ?? "Could not cross-check plan.");
       }
       setResult(data);
       return data;
     } catch (err) {
+      if (
+        seq !== seqRef.current ||
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === "AbortError")
+      ) {
+        return null;
+      }
       setErrorMsg(err instanceof Error ? err.message : "Could not cross-check plan.");
       return null;
     } finally {
-      setChecking(false);
+      if (seq === seqRef.current) {
+        setChecking(false);
+      }
     }
   };
 
@@ -96,6 +123,8 @@ export function GradBuddySyncStrip({
   };
 
   const isLive = status?.mode === "live";
+  const isUpstreamFallback =
+    result?.fallbackReason === "timeout" || result?.fallbackReason === "upstream_unavailable";
 
   return (
     <section className="gradbuddy-strip" aria-labelledby="gradbuddy-heading">
@@ -146,7 +175,12 @@ export function GradBuddySyncStrip({
                 host: result.endpointHost,
                 status: result.upstreamStatus ?? 200,
               })
-            : t("gradbuddy.resultOffline", { n: options.length })}
+            : isUpstreamFallback
+              ? t("gradbuddy.resultFallback", {
+                  n: options.length,
+                  host: result.endpointHost ?? "GradBuddy",
+                })
+              : t("gradbuddy.resultOffline", { n: options.length })}
         </p>
       )}
     </section>

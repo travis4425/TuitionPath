@@ -1,6 +1,7 @@
 import {
   REGION_LABELS,
   type AidItem,
+  type AppliedKnapsackState,
   type CollegeOption,
   type StudentHunterProfile,
   type StudentProfile,
@@ -48,6 +49,7 @@ export interface WorkspaceSnapshot {
   whatIf: WhatIfParams;
   aidCatalog?: AidItem[];
   activePresetId?: string | null;
+  appliedKnapsack?: AppliedKnapsackState | null;
 }
 
 export interface WorkspaceDefaults {
@@ -428,6 +430,35 @@ function isValidAidItem(item: unknown): item is AidItem {
   );
 }
 
+function parseAppliedKnapsack(
+  raw: unknown,
+  validOptionIds: ReadonlySet<string>,
+): AppliedKnapsackState | null {
+  if (!isRecord(raw)) return null;
+  if (
+    !isNonEmptyString(raw.targetOptionId, MAX_ID_LENGTH) ||
+    !isNonEmptyString(raw.targetOptionName, MAX_NAME_LENGTH) ||
+    !isFiniteInRange(raw.prevAnnualNeedGrant, 0, MAX_MONEY_USD) ||
+    !isFiniteInRange(raw.addedAnnualUsd, 0, MAX_MONEY_USD, { exclusiveMin: true }) ||
+    !isFiniteInRange(raw.totalWeeklyHours, 0, MAX_WEEKLY_HOURS) ||
+    !isFiniteInRange(raw.itemCount, 1, MAX_AID_ITEMS, { integer: true })
+  ) {
+    return null;
+  }
+  const targetOptionId = raw.targetOptionId.trim();
+  if (!validOptionIds.has(targetOptionId)) {
+    return null;
+  }
+  return {
+    targetOptionId,
+    targetOptionName: raw.targetOptionName.trim(),
+    prevAnnualNeedGrant: raw.prevAnnualNeedGrant,
+    addedAnnualUsd: raw.addedAnnualUsd,
+    totalWeeklyHours: raw.totalWeeklyHours,
+    itemCount: raw.itemCount,
+  };
+}
+
 export function serializeWorkspace(snap: Omit<WorkspaceSnapshot, "v">): string {
   const payload: WorkspaceSnapshot = {
     v: 1,
@@ -437,6 +468,7 @@ export function serializeWorkspace(snap: Omit<WorkspaceSnapshot, "v">): string {
     whatIf: snap.whatIf,
     ...(snap.aidCatalog ? { aidCatalog: snap.aidCatalog.slice(0, MAX_AID_ITEMS) } : {}),
     ...(snap.activePresetId !== undefined ? { activePresetId: snap.activePresetId } : {}),
+    ...(snap.appliedKnapsack !== undefined ? { appliedKnapsack: snap.appliedKnapsack } : {}),
   };
   return JSON.stringify(payload);
 }
@@ -512,6 +544,8 @@ export function parseWorkspaceSnapshot(
       ? parsed.activePresetId
       : undefined;
 
+  const appliedKnapsack = parseAppliedKnapsack(parsed.appliedKnapsack, seenOptionIds);
+
   return {
     v: 1,
     profile,
@@ -520,6 +554,7 @@ export function parseWorkspaceSnapshot(
     whatIf,
     ...(aidCatalog !== undefined ? { aidCatalog } : {}),
     ...(activePresetId !== undefined ? { activePresetId } : {}),
+    appliedKnapsack,
   };
 }
 

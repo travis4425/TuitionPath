@@ -262,4 +262,53 @@ describe("workspace-state hash routing, share URLs & snapshot persistence", () =
     assert.equal("evilProp" in cleaned.options[0], false);
     assert.equal("anotherExtra" in cleaned.options[0], false);
   });
+
+  it("persists appliedKnapsack when targetOptionId matches options and auto-prunes when dangling or malformed", () => {
+    const preset = STUDENT_PRESETS[3];
+    const target = preset.options[0];
+    const validKnap = {
+      targetOptionId: target.id,
+      targetOptionName: target.name,
+      prevAnnualNeedGrant: 0,
+      addedAnnualUsd: 5_400,
+      totalWeeklyHours: 8,
+      itemCount: 2,
+    };
+
+    const rawValid = serializeWorkspace({
+      profile: preset.profile,
+      hunter: DEFAULTS.hunter,
+      options: preset.options,
+      whatIf: { loseMeritAfterYear1: false },
+      appliedKnapsack: validKnap,
+    });
+    const restoredValid = parseWorkspaceSnapshot(rawValid, DEFAULTS);
+    assert.ok(restoredValid);
+    assert.deepEqual(restoredValid.appliedKnapsack, validKnap);
+
+    // Dangling targetOptionId (not present in options) must auto-prune to null without losing options
+    const rawDangling = serializeWorkspace({
+      profile: preset.profile,
+      hunter: DEFAULTS.hunter,
+      options: preset.options.slice(1),
+      whatIf: { loseMeritAfterYear1: false },
+      appliedKnapsack: validKnap,
+    });
+    const restoredDangling = parseWorkspaceSnapshot(rawDangling, DEFAULTS);
+    assert.ok(restoredDangling);
+    assert.equal(restoredDangling.options.length, preset.options.length - 1);
+    assert.equal(restoredDangling.appliedKnapsack, null);
+
+    // Malformed appliedKnapsack (addedAnnualUsd <= 0) must auto-prune to null
+    const rawBad = serializeWorkspace({
+      profile: preset.profile,
+      hunter: DEFAULTS.hunter,
+      options: preset.options,
+      whatIf: { loseMeritAfterYear1: false },
+      appliedKnapsack: { ...validKnap, addedAnnualUsd: 0 },
+    });
+    const restoredBad = parseWorkspaceSnapshot(rawBad, DEFAULTS);
+    assert.ok(restoredBad);
+    assert.equal(restoredBad.appliedKnapsack, null);
+  });
 });

@@ -550,6 +550,13 @@ export const pt: Dictionary = {
   "gradbuddy.resultOffline": "{n} caminho(s) verificado(s) offline — JSON compatível com GradBuddy gerado ($0, sem chave API).",
   "gradbuddy.resultLive": "{n} caminho(s) verificado(s) com {host} (HTTP {status}).",
   "notice.jsonExported": "{file} exportado.",
+  "gradbuddy.resultFallback": "Serviço {host} indisponível — {n} caminho(s) verificado(s) offline com segurança pelo UniAtlas.",
+  "action.printPdf": "Imprimir / PDF",
+  "print.briefTitle": "Resumo Executivo de Anuidades, Bolsas e Dívida",
+  "print.profileLine": "Curso: {major} · GPA {gpa}/4.0 · IELTS {ielts} · Salário est. {salary}/ano · Prazo {years} anos",
+  "print.colSchool": "Universidade e fonte oficial",
+  "print.colDebtDti": "Dívida final e DTI",
+  "print.disclaimer": "Gerado 100% offline pelo UniAtlas usando tabelas oficiais publicadas e critérios verificados de bolsas.",
 };
 
 export const it: Dictionary = {
@@ -1101,6 +1108,13 @@ export const it: Dictionary = {
   "gradbuddy.resultOffline": "{n} percorso/i verificato/i offline — schema JSON GradBuddy pronto ($0, nessuna chiave API).",
   "gradbuddy.resultLive": "{n} percorso/i verificato/i con {host} (HTTP {status}).",
   "notice.jsonExported": "{file} esportato.",
+  "gradbuddy.resultFallback": "Servizio {host} non raggiungibile — {n} percorso/i verificato/i offline da UniAtlas.",
+  "action.printPdf": "Stampa / PDF",
+  "print.briefTitle": "Sintesi Esecutiva: Rette, Borse e Debito",
+  "print.profileLine": "Corso: {major} · GPA {gpa}/4.0 · IELTS {ielts} · Stipendio st. {salary}/anno · Durata {years} anni",
+  "print.colSchool": "Università e fonte ufficiale",
+  "print.colDebtDti": "Debito finale e DTI",
+  "print.disclaimer": "Generato 100% offline da UniAtlas usando tariffe ufficiali pubblicate e criteri di borsa verificati.",
 };
 
 export const HUNTING_STAGES_PT: HuntingRoadmapStage[] = [

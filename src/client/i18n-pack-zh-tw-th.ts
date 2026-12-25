@@ -546,6 +546,13 @@ export const zhTW: Dictionary = {
   "gradbuddy.resultOffline": "已離線驗證 {n} 條升學路徑 — 已產生 GradBuddy 標準 JSON（$0，免 API 金鑰）。",
   "gradbuddy.resultLive": "已透過 {host} 驗證 {n} 條路徑（HTTP {status}）。",
   "notice.jsonExported": "已匯出 {file}。",
+  "gradbuddy.resultFallback": "外部服務 {host} 暫無法連線 — UniAtlas 已離線完成 {n} 條路徑驗證。",
+  "action.printPdf": "列印 / 存成 PDF",
+  "print.briefTitle": "學費、獎學金與還款壓力摘要報告",
+  "print.profileLine": "科系：{major} · GPA {gpa}/4.0 · IELTS {ielts} · 預期起薪 {salary}/年 · {years} 年貸款期",
+  "print.colSchool": "大學與官方來源",
+  "print.colDebtDti": "畢業負債與 DTI",
+  "print.disclaimer": "由 UniAtlas 依據官方公開學費表與驗證獎學金門檻 100% 離線產生。",
 };
 
 export const th: Dictionary = {
@@ -1093,6 +1100,13 @@ export const th: Dictionary = {
   "gradbuddy.resultOffline": "ตรวจสอบ {n} เส้นทางแบบออฟไลน์แล้ว — สร้าง JSON มาตรฐาน GradBuddy ($0 ไม่ต้องใช้คีย์ API)",
   "gradbuddy.resultLive": "ตรวจสอบ {n} เส้นทางกับ {host} สำเร็จ (HTTP {status})",
   "notice.jsonExported": "ส่งออก {file} แล้ว",
+  "gradbuddy.resultFallback": "ไม่สามารถเชื่อมต่อ {host} ได้ — UniAtlas ตรวจสอบ {n} เส้นทางแบบออฟไลน์เรียบร้อยแล้ว",
+  "action.printPdf": "พิมพ์ / PDF",
+  "print.briefTitle": "รายงานสรุปค่าเทอม ทุนการศึกษา และภาระหนี้",
+  "print.profileLine": "สาขา: {major} · GPA {gpa}/4.0 · IELTS {ielts} · เงินเดือนคาดการณ์ {salary}/ปี · ผ่อน {years} ปี",
+  "print.colSchool": "มหาวิทยาลัยและแหล่งข้อมูลทางการ",
+  "print.colDebtDti": "หนี้เมื่อจบและ DTI",
+  "print.disclaimer": "สร้างแบบออฟไลน์ 100% โดย UniAtlas จากค่าเทอมทางการและเกณฑ์ทุนการศึกษาที่ตรวจสอบแล้ว",
 };
 
 export const HUNTING_STAGES_ZH_TW: HuntingRoadmapStage[] = [

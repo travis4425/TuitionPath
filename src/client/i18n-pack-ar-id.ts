@@ -546,6 +546,13 @@ export const ar: Dictionary = {
   "gradbuddy.resultOffline": "تم التحقق من {n} مسار(ات) دون اتصال — تم إنشاء ملف JSON جاهز لـ GradBuddy ($0، دون مفتاح API).",
   "gradbuddy.resultLive": "تم التحقق من {n} مسار(ات) عبر {host} (HTTP {status}).",
   "notice.jsonExported": "تم تصدير {file}.",
+  "gradbuddy.resultFallback": "تعذر الوصول إلى {host} — تم التحقق من {n} مسار(ات) دون اتصال عبر UniAtlas.",
+  "action.printPdf": "طباعة / PDF",
+  "print.briefTitle": "ملخص تنفيذي للرسوم والمنح وعبء الدين",
+  "print.profileLine": "التخصص: {major} · المعدل {gpa}/4.0 · IELTS {ielts} · الراتب المتوقع {salary}/سنويًا · مدة القرض {years} سنوات",
+  "print.colSchool": "الجامعة والمصدر الرسمي",
+  "print.colDebtDti": "دين التخرج ونسبة DTI",
+  "print.disclaimer": "تم إنشاؤه 100% دون اتصال عبر UniAtlas استنادًا إلى الرسوم الرسمية المنشورة وشروط المنح الموثقة.",
 };
 
 export const id: Dictionary = {
@@ -1093,6 +1100,13 @@ export const id: Dictionary = {
   "gradbuddy.resultOffline": "{n} jalur diverifikasi offline — skema JSON siap GradBuddy dibuat ($0, tanpa kunci API).",
   "gradbuddy.resultLive": "{n} jalur diverifikasi dengan {host} (HTTP {status}).",
   "notice.jsonExported": "Mengekspor {file}.",
+  "gradbuddy.resultFallback": "Layanan {host} tidak tersedia — {n} jalur diverifikasi aman secara offline oleh UniAtlas.",
+  "action.printPdf": "Cetak / PDF",
+  "print.briefTitle": "Ringkasan Eksekutif Biaya Kuliah, Beasiswa & Utang",
+  "print.profileLine": "Jurusan: {major} · GPA {gpa}/4.0 · IELTS {ielts} · Perkiraan Gaji {salary}/thn · Tenor {years} thn",
+  "print.colSchool": "Universitas & Sumber Resmi",
+  "print.colDebtDti": "Utang Lulus & DTI",
+  "print.disclaimer": "Dibuat 100% offline oleh UniAtlas berdasarkan tarif kuliah resmi dan kriteria beasiswa terverifikasi.",
 };
 
 export const HUNTING_STAGES_AR: HuntingRoadmapStage[] = [

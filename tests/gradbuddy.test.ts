@@ -8,7 +8,7 @@ import {
 import { STUDENT_PRESETS } from "../src/core/presets";
 
 describe("GradBuddy optional env-gated adapter & SSRF validation", () => {
-  it("validateGradBuddyUrl blocks non-HTTPS, credentials, localhost, and private IP ranges", () => {
+  it("validateGradBuddyUrl blocks non-HTTPS, credentials, localhost, raw IPv4/IPv6 & IPv4-mapped IPv6 SSRF bypasses", () => {
     const blocked = [
       "",
       "http://plan.gradbuddy.io/api/v1/benchmark",
@@ -19,18 +19,32 @@ describe("GradBuddy optional env-gated adapter & SSRF validation", () => {
       "https://10.0.0.1/api",
       "https://192.168.1.5/api",
       "https://172.16.0.1/api",
+      "https://8.8.8.8/api",
       "https://[::1]/api",
+      "https://[::ffff:127.0.0.1]/api",
+      "https://[::ffff:169.254.169.254]/latest",
+      "https://[::ffff:10.0.0.1]/api",
+      "https://[::ffff:172.16.0.1]/api",
+      "https://[fe90::1]/api",
+      "https://intranet/api",
       "https://internal.service.local/api",
+      "https://metadata.google.internal/computeMetadata/v1/",
       "javascript:alert(1)",
     ];
     for (const url of blocked) {
       assert.equal(validateGradBuddyUrl(url).ok, false, `Should reject unsafe URL: ${url}`);
     }
 
-    const okRes = validateGradBuddyUrl("https://uat.gradbuddy.io/api/v1/plans");
-    assert.equal(okRes.ok, true);
-    if (okRes.ok) {
-      assert.equal(okRes.host, "uat.gradbuddy.io");
+    const okUat = validateGradBuddyUrl("https://uat.gradbuddy.io/api/v1/plan");
+    assert.equal(okUat.ok, true);
+    if (okUat.ok) {
+      assert.equal(okUat.host, "uat.gradbuddy.io");
+    }
+
+    const okProd = validateGradBuddyUrl("https://plan.gradbuddy.io/benchmark");
+    assert.equal(okProd.ok, true);
+    if (okProd.ok) {
+      assert.equal(okProd.host, "plan.gradbuddy.io");
     }
   });
 
