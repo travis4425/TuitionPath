@@ -487,6 +487,7 @@ export function simulateCollegeOption(
       severity: "warning",
       year: 2,
       message: `Losing ~${formatAlertUsd(lostAnnualEst)}/yr merit aid starting Year 2 removes renewal protection across remaining terms.`,
+      params: { annualUsd: lostAnnualEst },
     });
   }
 
@@ -496,6 +497,7 @@ export function simulateCollegeOption(
       severity: "warning",
       year: 2,
       message: `${formatAlertUsd(oneTimeEntryGrant)} Year-1 entry grant does not renew in Year 2+, raising net cost next year.`,
+      params: { grantUsd: oneTimeEntryGrant },
     });
   }
 
@@ -505,6 +507,7 @@ export function simulateCollegeOption(
       severity: "critical",
       year: 2,
       message: `${failedCredits} failed/retaken credits triggers renewal GPA risk — merit aid suspended starting Semester 3.`,
+      params: { credits: failedCredits },
     });
   }
 
@@ -515,6 +518,7 @@ export function simulateCollegeOption(
       severity: "critical",
       year: cliffSemesters[0].academicYear,
       message: `Degree spills into ${cliffSemesters.length} extra term(s) past the ${maxScholarshipSemesters}-semester scholarship cap — full sticker tuition applies.`,
+      params: { extraTerms: cliffSemesters.length, maxSem: maxScholarshipSemesters },
     });
   }
 
@@ -524,17 +528,25 @@ export function simulateCollegeOption(
       code: "OVERLOAD_SURCHARGE",
       severity: "warning",
       message: `${creditsPerSemester} cr/sem exceeds flat-rate window (${flatMin}–${flatMax} cr), adding ${formatAlertUsd(overloadAndRetakeExtraTuitionUsd)} in per-credit/summer tuition.`,
+      params: {
+        credits: creditsPerSemester,
+        min: flatMin,
+        max: flatMax,
+        extraUsd: overloadAndRetakeExtraTuitionUsd,
+      },
     });
   }
 
   for (const row of years) {
     if (row.annualLoanNeeded > ANNUAL_LOAN_WARNING_USD) {
       const isCritical = row.annualLoanNeeded > ANNUAL_LOAN_CRITICAL_USD;
+      const thresholdUsd = isCritical ? ANNUAL_LOAN_CRITICAL_USD : ANNUAL_LOAN_WARNING_USD;
       alerts.push({
         code: "ANNUAL_LOAN_SPIKE",
         severity: isCritical ? "critical" : "warning",
         year: row.year,
-        message: `Year ${row.year} borrowing spikes to ${formatAlertUsd(row.annualLoanNeeded)} (${isCritical ? "above" : "exceeds"} ${formatAlertUsd(isCritical ? ANNUAL_LOAN_CRITICAL_USD : ANNUAL_LOAN_WARNING_USD)} threshold).`,
+        message: `Year ${row.year} borrowing spikes to ${formatAlertUsd(row.annualLoanNeeded)} (${isCritical ? "above" : "exceeds"} ${formatAlertUsd(thresholdUsd)} threshold).`,
+        params: { year: row.year, loanUsd: row.annualLoanNeeded, thresholdUsd },
       });
     }
   }
@@ -544,6 +556,7 @@ export function simulateCollegeOption(
       code: "HIGH_DEBT_TO_INCOME",
       severity: "critical",
       message: `Projected graduation debt (${formatAlertUsd(totalDebtAtGraduation)}) exceeds expected starting salary (${formatAlertUsd(profile.expectedStartingSalary)}).`,
+      params: { debtUsd: totalDebtAtGraduation, salaryUsd: profile.expectedStartingSalary },
     });
   }
 
@@ -622,6 +635,10 @@ export function generateActionPlaybook(
 
   // 1. Pathway arbitrage recommendation
   if (summary.maxDebtSavingsUsd > 0 && highestDebtResult.optionId !== lowestDebtResult.optionId) {
+    const termYears =
+      Number.isFinite(profile.loanTermYears) && profile.loanTermYears > 0
+        ? profile.loanTermYears
+        : 10;
     actions.push({
       id: "pathway-arbitrage",
       category: "arbitrage",
@@ -630,17 +647,27 @@ export function generateActionPlaybook(
       impactUsd: summary.maxDebtSavingsUsd,
       impactLabel: `Save ${formatAlertUsd(summary.maxDebtSavingsUsd)} debt`,
       targetOptionName: lowestDebtResult.optionName,
-      detail: `Cuts graduation borrowing from ${formatAlertUsd(highestDebtResult.totalDebtAtGraduation)} to ${formatAlertUsd(lowestDebtResult.totalDebtAtGraduation)} (${formatAlertUsd(lowestDebtResult.monthlyLoanPayment)}/mo vs ${formatAlertUsd(highestDebtResult.monthlyLoanPayment)}/mo over 10 years).`,
+      detail: `Cuts graduation borrowing from ${formatAlertUsd(highestDebtResult.totalDebtAtGraduation)} to ${formatAlertUsd(lowestDebtResult.totalDebtAtGraduation)} (${formatAlertUsd(lowestDebtResult.monthlyLoanPayment)}/mo vs ${formatAlertUsd(highestDebtResult.monthlyLoanPayment)}/mo over ${termYears} years).`,
+      params: {
+        best: lowestDebtResult.optionName,
+        worst: highestDebtResult.optionName,
+        highDebtUsd: highestDebtResult.totalDebtAtGraduation,
+        lowDebtUsd: lowestDebtResult.totalDebtAtGraduation,
+        lowMoUsd: lowestDebtResult.monthlyLoanPayment,
+        highMoUsd: highestDebtResult.monthlyLoanPayment,
+        years: termYears,
+      },
     });
   }
 
   // 2. Flat-rate credit pacing opportunity (try bumping credits/sem up to 18)
   if (currentCredits < 18) {
     const candidate = options.find((o) => o.id === highestDebtResult.optionId) ?? options[0];
+    const maxCr = Math.min(18, candidate.flatRateMaxCredits ?? 18);
     const baseSim = simulateCollegeOption(candidate, profile, summary.appliedWhatIf);
     const fastSim = simulateCollegeOption(candidate, profile, {
       ...summary.appliedWhatIf,
-      creditsPerSemesterOverride: Math.min(18, candidate.flatRateMaxCredits ?? 18),
+      creditsPerSemesterOverride: maxCr,
     });
     const economicGain = round2(baseSim.trueNetEconomicCostUsd - fastSim.trueNetEconomicCostUsd);
     if (economicGain > 500 && fastSim.calendarYearsToGraduate < baseSim.calendarYearsToGraduate) {
@@ -648,11 +675,17 @@ export function generateActionPlaybook(
         id: "flat-rate-overload",
         category: "pacing",
         priority: "high",
-        title: `Maximize the flat-rate window (${Math.min(18, candidate.flatRateMaxCredits ?? 18)} cr/sem)`,
+        title: `Maximize the flat-rate window (${maxCr} cr/sem)`,
         impactUsd: economicGain,
         impactLabel: `+${formatAlertUsd(economicGain)} net value`,
         targetOptionName: candidate.name,
         detail: `Finishes in ${fastSim.calendarYearsToGraduate} yrs instead of ${baseSim.calendarYearsToGraduate} yrs without paying extra per-credit fees inside the flat-rate window, unlocking earlier salary and skipping extra living terms.`,
+        params: {
+          maxCr,
+          fastYrs: fastSim.calendarYearsToGraduate,
+          baseYrs: baseSim.calendarYearsToGraduate,
+          school: candidate.name,
+        },
       });
     }
   }
@@ -679,6 +712,10 @@ export function generateActionPlaybook(
         impactLabel: `Avoid ${formatAlertUsd(recoverySavings)} loss`,
         targetOptionName: cliffOpt.name,
         detail: `Clearing prerequisites via tutoring or low-cost transfer summer credits keeps merit aid intact and avoids paying full sticker tuition plus delayed career earnings.`,
+        params: {
+          credits: currentFailed,
+          school: cliffOpt.name,
+        },
       });
     }
   } else {
@@ -700,6 +737,10 @@ export function generateActionPlaybook(
         impactLabel: `${formatAlertUsd(riskCost)} risk`,
         targetOptionName: watchOpt.name,
         detail: `Failing just 2 courses at ${watchOpt.name} adds ${formatAlertUsd(riskCost)} in true economic cost (extra term tuition, living expenses, or delayed graduation).`,
+        params: {
+          school: watchOpt.name,
+          riskUsd: riskCost,
+        },
       });
     }
   }
@@ -714,6 +755,7 @@ export function generateActionPlaybook(
     });
     const meritAtStake = round2(lostSim.totalDebtAtGraduation - safeSim.totalDebtAtGraduation);
     if (meritAtStake > 0) {
+      const renewalGpaStr = meritOpt.scholarshipRenewalGpa?.toFixed(1) ?? "3.0";
       actions.push({
         id: "merit-gpa-guard",
         category: "scholarship",
@@ -722,7 +764,12 @@ export function generateActionPlaybook(
         impactUsd: meritAtStake,
         impactLabel: `${formatAlertUsd(meritAtStake)} at stake`,
         targetOptionName: meritOpt.name,
-        detail: `Maintaining a ${meritOpt.scholarshipRenewalGpa?.toFixed(1) ?? "3.0"}+ GPA preserves ${formatAlertUsd(meritAtStake)} in debt protection across Years 2–4. Keep weekly work capped below burnout levels.`,
+        detail: `Maintaining a ${renewalGpaStr}+ GPA preserves ${formatAlertUsd(meritAtStake)} in debt protection across Years 2–4. Keep weekly work capped below burnout levels.`,
+        params: {
+          school: meritOpt.name,
+          gpa: renewalGpaStr,
+          stakeUsd: meritAtStake,
+        },
       });
     }
   }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  computeProfileUpgradeImpacts,
   evaluateScholarshipReadiness,
   filterScholarshipsForInstitution,
   getScholarshipContinent,
@@ -17,6 +18,8 @@ import {
   type InstitutionBenchmark,
   type InstitutionScholarship,
   type MajorField,
+  type ProfileUpgradeId,
+  type ProfileUpgradeImpact,
   type ScholarshipCountryCode,
   type ScholarshipMatchResult,
   type StudentHunterProfile,
@@ -74,6 +77,7 @@ interface ScholarshipHubPanelProps {
     institution: InstitutionBenchmark,
     scholarship: InstitutionScholarship,
   ) => void;
+  onApplyHunterPatch?: (patch: Partial<StudentHunterProfile>) => void;
   onGoToTuition?: () => void;
 }
 
@@ -111,6 +115,7 @@ export function ScholarshipHubPanel({
   onApplyScholarship,
   onClearScholarship,
   onSwapAndApply,
+  onApplyHunterPatch,
   onGoToTuition,
 }: ScholarshipHubPanelProps) {
   const { language, huntingStages, localizeScholarship, t } = useI18nTheme();
@@ -123,6 +128,7 @@ export function ScholarshipHubPanel({
   const [strongOnly, setStrongOnly] = useState(false);
   const [targetSlot, setTargetSlot] = useState<number>(options.length > 0 ? options.length - 1 : 0);
   const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
+  const [previewUpgradeId, setPreviewUpgradeId] = useState<ProfileUpgradeId | null>(null);
   const safeTargetSlot = options.length > 0 ? Math.min(targetSlot, options.length - 1) : 0;
 
   useEffect(() => {
@@ -169,19 +175,76 @@ export function ScholarshipHubPanel({
     return Array.from(set);
   }, [scholarships, continentFilter]);
 
+  const scopedScholarships = useMemo(
+    () =>
+      scholarships
+        .filter((s) =>
+          continentFilter === "ALL" ? true : getScholarshipContinent(s) === continentFilter,
+        )
+        .filter((s) => (countryFilter === "ALL" ? true : getScholarshipCountry(s) === countryFilter))
+        .filter((s) =>
+          majorFilter === "ALL"
+            ? true
+            : !s.eligibleMajors || s.eligibleMajors.length === 0 || s.eligibleMajors.includes(majorFilter),
+        )
+        .filter((s) => (fullRideOnly ? s.tuitionPercentWaiver >= 100 : true)),
+    [scholarships, continentFilter, countryFilter, majorFilter, fullRideOnly],
+  );
+
+  const upgradeImpacts = useMemo(
+    () => computeProfileUpgradeImpacts(scopedScholarships, hunter),
+    [scopedScholarships, hunter],
+  );
+
+  const baseEligibleCount = useMemo(() => {
+    if (upgradeImpacts.length > 0) return upgradeImpacts[0].baseEligibleCount;
+    let count = 0;
+    for (const s of scopedScholarships) {
+      if (evaluateScholarshipReadiness(s, hunter).eligible) count += 1;
+    }
+    return count;
+  }, [upgradeImpacts, scopedScholarships, hunter]);
+
+  const unlockableImpacts = useMemo(
+    () => upgradeImpacts.filter((u) => u.unlockedCount > 0),
+    [upgradeImpacts],
+  );
+
+  const activePreview = useMemo(
+    () =>
+      previewUpgradeId
+        ? unlockableImpacts.find((u) => u.id === previewUpgradeId) ?? null
+        : null,
+    [previewUpgradeId, unlockableImpacts],
+  );
+
+  useEffect(() => {
+    if (previewUpgradeId !== null && !activePreview) {
+      setPreviewUpgradeId(null);
+    }
+  }, [previewUpgradeId, activePreview]);
+
+  const effectiveHunter = useMemo<StudentHunterProfile>(
+    () => (activePreview ? { ...hunter, ...activePreview.patch } : hunter),
+    [hunter, activePreview],
+  );
+
+  const formatUpgradeLabel = (impact: ProfileUpgradeImpact): string => {
+    if (impact.id === "gpa_plus") {
+      return t("upgrade.gpaLabel", { v: impact.targetValue ?? "" });
+    }
+    if (impact.id === "ielts_plus") {
+      return t("upgrade.ieltsLabel", { v: impact.targetValue ?? "" });
+    }
+    if (impact.id === "research") {
+      return t("upgrade.researchLabel");
+    }
+    return t("upgrade.leadershipLabel");
+  };
+
   const finderMatches = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return scholarships
-      .filter((s) =>
-        continentFilter === "ALL" ? true : getScholarshipContinent(s) === continentFilter,
-      )
-      .filter((s) => (countryFilter === "ALL" ? true : getScholarshipCountry(s) === countryFilter))
-      .filter((s) =>
-        majorFilter === "ALL"
-          ? true
-          : !s.eligibleMajors || s.eligibleMajors.length === 0 || s.eligibleMajors.includes(majorFilter),
-      )
-      .filter((s) => (fullRideOnly ? s.tuitionPercentWaiver >= 100 : true))
+    return scopedScholarships
       .filter((s) => {
         if (!q) return true;
         const country = getScholarshipCountry(s);
@@ -195,10 +258,10 @@ export function ScholarshipHubPanel({
           (s.eligibleMajors ?? []).some((m) => t(`major.${m}` as TKey).toLowerCase().includes(q))
         );
       })
-      .map((s) => evaluateScholarshipReadiness(s, hunter))
+      .map((s) => evaluateScholarshipReadiness(s, effectiveHunter))
       .filter((m) => (strongOnly ? m.eligible : true))
       .sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.readinessScore - a.readinessScore);
-  }, [scholarships, continentFilter, countryFilter, majorFilter, searchQuery, fullRideOnly, strongOnly, hunter, t]);
+  }, [scopedScholarships, searchQuery, strongOnly, effectiveHunter, t]);
 
   const localizedStages = huntingStages.length > 0 ? huntingStages : huntingPlaybook;
 
@@ -279,6 +342,76 @@ export function ScholarshipHubPanel({
         </span>
       </div>
 
+      <div className="upgrade-unlock-bar" aria-label={t("upgrade.title")}>
+        <div className="upgrade-unlock-head">
+          <span className="upgrade-unlock-title">{t("upgrade.title")}</span>
+          <span className="upgrade-eligible-pill mono">
+            {t("upgrade.eligibleNow", {
+              eligible: baseEligibleCount,
+              total: scopedScholarships.length,
+            })}
+          </span>
+        </div>
+
+        {unlockableImpacts.length > 0 ? (
+          <div className="upgrade-chips-row" role="group" aria-label={t("upgrade.title")}>
+            {unlockableImpacts.map((impact) => {
+              const isActive = activePreview?.id === impact.id;
+              return (
+                <button
+                  key={impact.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={`upgrade-chip ${isActive ? "is-active" : ""}`}
+                  onClick={() => setPreviewUpgradeId(isActive ? null : impact.id)}
+                >
+                  <span>{formatUpgradeLabel(impact)}</span>
+                  <span className="upgrade-chip-delta mono">
+                    {t("upgrade.unlocksDelta", { n: impact.unlockedCount })}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="upgrade-all-maxed">{t("upgrade.allMaxed")}</p>
+        )}
+
+        {activePreview && (
+          <div className="upgrade-preview-row" role="status">
+            <span>
+              {t("upgrade.previewBanner", {
+                label: formatUpgradeLabel(activePreview),
+                eligible: activePreview.nextEligibleCount,
+                total: scopedScholarships.length,
+                delta: activePreview.unlockedCount,
+              })}
+            </span>
+            <div className="upgrade-preview-actions">
+              {onApplyHunterPatch && (
+                <button
+                  type="button"
+                  className="btn btn-apply-schol btn-sm"
+                  onClick={() => {
+                    onApplyHunterPatch(activePreview.patch);
+                    setPreviewUpgradeId(null);
+                  }}
+                >
+                  {t("upgrade.applyBtn")}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setPreviewUpgradeId(null)}
+              >
+                {t("upgrade.exitPreview")}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
       {tab === "compared" && (
         <div id="hub-panel-compared" role="tabpanel" aria-labelledby="hub-tab-compared">
         {visibleOptions.length === 0 ? (
@@ -325,13 +458,13 @@ export function ScholarshipHubPanel({
 
                 {list.map((rawS) => {
                   const s = localizeScholarship(rawS);
-                  const match = evaluateScholarshipReadiness(rawS, hunter);
+                  const match = evaluateScholarshipReadiness(rawS, effectiveHunter);
                   const isActive = opt.activeScholarshipId === s.id;
                   const tipsOpen = Boolean(expandedTips[`${opt.id}-${s.id}`]);
                   const badge = getBadgeVisual(match, t);
                   const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
                   const localizedReasons = match.blockingReasons.map((r) =>
-                    localizeBlockingReason(r, rawS, hunter, t),
+                    localizeBlockingReason(r, rawS, effectiveHunter, t),
                   );
                   const majorsText =
                     rawS.eligibleMajors && rawS.eligibleMajors.length > 0
@@ -608,7 +741,7 @@ export function ScholarshipHubPanel({
               const continent = getScholarshipContinent(s);
               const country = getScholarshipCountry(s);
               const localizedReasons = match.blockingReasons.map((r) =>
-                localizeBlockingReason(r, rawS, hunter, t),
+                localizeBlockingReason(r, rawS, effectiveHunter, t),
               );
               const majorsText =
                 rawS.eligibleMajors && rawS.eligibleMajors.length > 0

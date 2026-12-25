@@ -456,6 +456,46 @@ export const ru: Dictionary = {
   "chat.close": "Закрыть ассистента",
   "chat.thinking": "Проверяю официальный каталог...",
   "chat.sourcesLabel": "Проверенные официальные источники",
+
+  "presets.heading": "Быстрые демо-сценарии",
+  "presets.subtitle": "Загрузите готовое сравнение 3 вузов в 1 клик или выберите 1–5 вузов вручную ниже.",
+  "presets.schoolsCount": "{n} вуза",
+  "notice.presetLoaded": "Загружен сценарий: {name}",
+
+  "action.shareLink": "Поделиться ссылкой",
+  "notice.linkCopied": "Ссылка на сравнение скопирована в буфер обмена.",
+  "notice.sharedLoaded": "Загружено вузов по ссылке: {n}.",
+
+  "upgrade.title": "Симулятор усиления профиля",
+  "upgrade.eligibleNow": "Подходит сейчас: {eligible} / {total}",
+  "upgrade.gpaLabel": "GPA -> {v}",
+  "upgrade.ieltsLabel": "IELTS -> {v}",
+  "upgrade.researchLabel": "Добавить исследования / олимпиады",
+  "upgrade.leadershipLabel": "Добавить лидерство и эссе",
+  "upgrade.unlocksDelta": "+{n} откроется",
+  "upgrade.previewBanner": "Предпросмотр {label}: подходит {eligible} / {total} (+{delta} новых)",
+  "upgrade.applyBtn": "Применить к профилю",
+  "upgrade.exitPreview": "Выйти из предпросмотра",
+  "upgrade.allMaxed": "Ваш профиль уже соответствует всем одношаговым порогам улучшения в этом списке.",
+
+  "play.pathway-arbitrage.title": "Выбрать {best} вместо {worst}",
+  "play.pathway-arbitrage.detail": "Снижает долг к выпуску с {highDebt} до {lowDebt} ({lowMo}/мес против {highMo}/мес за {years} лет).",
+  "play.flat-rate-overload.title": "Максимум в рамках фикс-оплаты ({maxCr} кр/сем)",
+  "play.flat-rate-overload.detail": "{school} позволяет окончить учёбу за {fastYrs} г. вместо {baseYrs} г. без доплат и раньше выйти на работу.",
+  "play.retake-rescue.title": "Не допустить выхода {credits} пересдач за 8-й семестр",
+  "play.retake-rescue.detail": "Своевременное закрытие курсов в {school} сохранит стипендию и избавит от полной оплаты.",
+  "play.retake-buffer.title": "Учесть скрытую цену пересдачи 2 курсов (6 кр)",
+  "play.retake-buffer.detail": "Провал 2 курсов в {school} добавляет {risk} реальных экономических издержек.",
+  "play.merit-gpa-guard.title": "Защитить проходной GPA в {school}",
+  "play.merit-gpa-guard.detail": "Поддержание GPA {gpa}+ сохраняет {stake} снижения долга на 2–4 курсах.",
+
+  "alertMsg.SCHOLARSHIP_LOSS": "Потеря ~{annual}/год стипендии со 2-го курса лишает защиты продления на оставшиеся семестры.",
+  "alertMsg.FRONTLOADED_AID_DROP": "Разовый грант {grant} за 1-й год не продлевается со 2-го года, повышая чистую стоимость.",
+  "alertMsg.GPA_RETENTION_RISK": "{credits} пересданных кредитов создают риск потери GPA — стипендия приостановлена с 3-го семестра.",
+  "alertMsg.SCHOLARSHIP_EXPIRED_EXTRA_TERM": "Обучение превышает лимит {maxSem} семестров стипендии на {extraTerms} доп. семестр(а).",
+  "alertMsg.OVERLOAD_SURCHARGE": "{credits} кр/сем превышает фиксированный диапазон ({min}–{max} кр), добавляя {extra} доплат.",
+  "alertMsg.ANNUAL_LOAN_SPIKE": "Заимствование за {year}-й год выросло до {loan} (выше порога {threshold}).",
+  "alertMsg.HIGH_DEBT_TO_INCOME": "Прогнозируемый долг при выпуске ({debt}) превышает ожидаемую стартовую зарплату ({salary}).",
 };
 
 export const nl: Dictionary = {
@@ -913,6 +953,46 @@ export const nl: Dictionary = {
   "chat.close": "Assistent sluiten",
   "chat.thinking": "Geverifieerde catalogus controleren...",
   "chat.sourcesLabel": "Geverifieerde officiële bronnen",
+
+  "presets.heading": "Snelle demo-voorinstellingen",
+  "presets.subtitle": "Laad een vergelijking van 3 universiteiten in 1 klik, of kies hieronder zelf 1–5 scholen.",
+  "presets.schoolsCount": "{n} scholen",
+  "notice.presetLoaded": "Voorinstelling geladen: {name}",
+
+  "action.shareLink": "Link delen",
+  "notice.linkCopied": "Deelbare vergelijkingslink gekopieerd naar klembord.",
+  "notice.sharedLoaded": "{n} gedeelde universiteit(en) geladen uit link.",
+
+  "upgrade.title": "Profiel-upgrade ontgrendelsimulator",
+  "upgrade.eligibleNow": "{eligible} / {total} nu geschikt",
+  "upgrade.gpaLabel": "GPA -> {v}",
+  "upgrade.ieltsLabel": "IELTS -> {v}",
+  "upgrade.researchLabel": "Onderzoek / Olympiade toevoegen",
+  "upgrade.leadershipLabel": "Leiderschap & Essays toevoegen",
+  "upgrade.unlocksDelta": "+{n} ontgrendeld",
+  "upgrade.previewBanner": "Voorbeeld {label}: {eligible} / {total} geschikt (+{delta} nieuw)",
+  "upgrade.applyBtn": "Toepassen op profiel",
+  "upgrade.exitPreview": "Voorbeeld sluiten",
+  "upgrade.allMaxed": "Je profiel haalt al elke enkelvoudige upgrade-drempel in deze weergave.",
+
+  "play.pathway-arbitrage.title": "Kies {best} boven {worst}",
+  "play.pathway-arbitrage.detail": "Verlaagt de afstudeerschuld van {highDebt} naar {lowDebt} ({lowMo}/mnd vs {highMo}/mnd over {years} jaar).",
+  "play.flat-rate-overload.title": "Benut het vaste-tariefvenster ({maxCr} cr/sem)",
+  "play.flat-rate-overload.detail": "{school} verkort de studie van {baseYrs} naar {fastYrs} jaar binnen het vaste tarief en versnelt je startsalaris.",
+  "play.retake-rescue.title": "Voorkom dat {credits} herkansingspunten semester 8 overschrijden",
+  "play.retake-rescue.detail": "Tijdig vakken afronden bij {school} behoudt je studiebeurs en voorkomt het volledige tarief.",
+  "play.retake-buffer.title": "Budgetteer de verborgen kosten van 2 herkansingen (6 cr)",
+  "play.retake-buffer.detail": "Het missen van 2 vakken bij {school} voegt {risk} toe aan werkelijke economische kosten.",
+  "play.merit-gpa-guard.title": "Bescherm het verlengings-GPA bij {school}",
+  "play.merit-gpa-guard.detail": "Een GPA van {gpa}+ behoudt {stake} aan schuldvermindering in jaar 2–4.",
+
+  "alertMsg.SCHOLARSHIP_LOSS": "Het verliezen van ~{annual}/jaar beurs vanaf jaar 2 heft de verlengingsbescherming op.",
+  "alertMsg.FRONTLOADED_AID_DROP": "De eenmalige startbeurs van {grant} in jaar 1 wordt vanaf jaar 2 niet verlengd.",
+  "alertMsg.GPA_RETENTION_RISK": "{credits} herkansingspunten veroorzaken GPA-risico — beurs gepauzeerd vanaf semester 3.",
+  "alertMsg.SCHOLARSHIP_EXPIRED_EXTRA_TERM": "De studie loopt {extraTerms} extra semester(s) door na het maximum van {maxSem} beurssemesters.",
+  "alertMsg.OVERLOAD_SURCHARGE": "{credits} cr/sem overschrijdt het vaste tarief ({min}–{max} cr), wat {extra} extra kost.",
+  "alertMsg.ANNUAL_LOAN_SPIKE": "De lening in jaar {year} stijgt naar {loan} (boven de drempel van {threshold}).",
+  "alertMsg.HIGH_DEBT_TO_INCOME": "De verwachte studieschuld ({debt}) is hoger dan het verwachte startsalaris ({salary}).",
 };
 
 export const HUNTING_STAGES_RU: HuntingRoadmapStage[] = [

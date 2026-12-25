@@ -456,6 +456,46 @@ export const zhTW: Dictionary = {
   "chat.close": "關閉助理",
   "chat.thinking": "正在查詢驗證資料庫...",
   "chat.sourcesLabel": "已驗證官方來源",
+
+  "presets.heading": "一鍵快速比較範本",
+  "presets.subtitle": "一鍵載入精選 3 校比較方案，或在下方自由挑選 1–5 所大學。",
+  "presets.schoolsCount": "{n} 所大學",
+  "notice.presetLoaded": "已載入範本：{name}",
+
+  "action.shareLink": "分享連結",
+  "notice.linkCopied": "已複製比較連結至剪貼簿。",
+  "notice.sharedLoaded": "已從分享連結載入 {n} 所大學。",
+
+  "upgrade.title": "條件升級獎學金解鎖模擬",
+  "upgrade.eligibleNow": "目前符合 {eligible} / {total}",
+  "upgrade.gpaLabel": "GPA -> {v}",
+  "upgrade.ieltsLabel": "IELTS -> {v}",
+  "upgrade.researchLabel": "新增研究 / 奧林匹亞經歷",
+  "upgrade.leadershipLabel": "新增領導力與文書",
+  "upgrade.unlocksDelta": "+{n} 項解鎖",
+  "upgrade.previewBanner": "預覽 {label}：符合 {eligible} / {total}（新增 +{delta} 項）",
+  "upgrade.applyBtn": "套用至個人檔案",
+  "upgrade.exitPreview": "離開預覽",
+  "upgrade.allMaxed": "您的檔案已達到此檢視中所有單步升級門檻。",
+
+  "play.pathway-arbitrage.title": "優先選擇 {best} 而非 {worst}",
+  "play.pathway-arbitrage.detail": "可將畢業負債從 {highDebt} 降至 {lowDebt}（{years} 年還款月付 {lowMo} 對比 {highMo}）。",
+  "play.flat-rate-overload.title": "善用定額學費學分區間（{maxCr} 學分/學期）",
+  "play.flat-rate-overload.detail": "{school} 可在定額區間內從 {baseYrs} 年縮短至 {fastYrs} 年畢業，提早就業並省下生活費。",
+  "play.retake-rescue.title": "避免 {credits} 個重修學分延至第 8 學期之後",
+  "play.retake-rescue.detail": "在 {school} 提早完成先修課可保住獎學金，避免繳交全額學費與延後就職。",
+  "play.retake-buffer.title": "預留重修 2 門課（6 學分）的隱藏成本",
+  "play.retake-buffer.detail": "在 {school} 不及格 2 門課會增加 {risk} 實質經濟成本（額外學期學費或延畢）。",
+  "play.merit-gpa-guard.title": "守住 {school} 獎學金續領 GPA",
+  "play.merit-gpa-guard.detail": "維持 GPA {gpa}+ 可在第 2–4 學年保住 {stake} 的減債保護。",
+
+  "alertMsg.SCHOLARSHIP_LOSS": "第 2 年起失去約 {annual}/年 獎學金將取消後續學期續領保護。",
+  "alertMsg.FRONTLOADED_AID_DROP": "第 1 年一次性入學補助 {grant} 不於第 2 年續發，次年淨支出將提高。",
+  "alertMsg.GPA_RETENTION_RISK": "{credits} 個重修學分觸發續領 GPA 風險 — 獎學金自第 3 學期暫停。",
+  "alertMsg.SCHOLARSHIP_EXPIRED_EXTRA_TERM": "修業超過 {maxSem} 學期獎學金上限 {extraTerms} 個額外學期，將收全額學費。",
+  "alertMsg.OVERLOAD_SURCHARGE": "每學期 {credits} 學分超出定額區間（{min}–{max} 學分），增加 {extra} 額外學費。",
+  "alertMsg.ANNUAL_LOAN_SPIKE": "第 {year} 年貸款升至 {loan}（超過 {threshold} 警戒門檻）。",
+  "alertMsg.HIGH_DEBT_TO_INCOME": "預估畢業總負債（{debt}）高於預期起薪（{salary}）。",
 };
 
 export const th: Dictionary = {
@@ -913,6 +953,46 @@ export const th: Dictionary = {
   "chat.close": "ปิดผู้ช่วย",
   "chat.thinking": "กำลังตรวจสอบฐานข้อมูลทางการ...",
   "chat.sourcesLabel": "แหล่งข้อมูลทางการที่ตรวจสอบแล้ว",
+
+  "presets.heading": "ชุดเปรียบเทียบตัวอย่างแบบคลิกเดียว",
+  "presets.subtitle": "โหลดชุดเปรียบเทียบ 3 มหาวิทยาลัยใน 1 คลิก หรือเลือกเอง 1–5 แห่งด้านล่าง",
+  "presets.schoolsCount": "{n} มหาวิทยาลัย",
+  "notice.presetLoaded": "โหลดชุดตัวอย่างแล้ว: {name}",
+
+  "action.shareLink": "แชร์ลิงก์",
+  "notice.linkCopied": "คัดลอกลิงก์เปรียบเทียบไปยังคลิปบอร์ดแล้ว",
+  "notice.sharedLoaded": "โหลด {n} มหาวิทยาลัยจากลิงก์ที่แชร์แล้ว",
+
+  "upgrade.title": "จำลองการอัปเกรดโปรไฟล์เพื่อปลดล็อกทุน",
+  "upgrade.eligibleNow": "ผ่านเกณฑ์ตอนนี้ {eligible} / {total}",
+  "upgrade.gpaLabel": "GPA -> {v}",
+  "upgrade.ieltsLabel": "IELTS -> {v}",
+  "upgrade.researchLabel": "เพิ่มผลงานวิจัย / โอลิมปิกวิชาการ",
+  "upgrade.leadershipLabel": "เพิ่มภาวะผู้นำและเรียงความ",
+  "upgrade.unlocksDelta": "+{n} ทุนที่ปลดล็อก",
+  "upgrade.previewBanner": "ตัวอย่าง {label}: ผ่านเกณฑ์ {eligible} / {total} (+{delta} ทุนใหม่)",
+  "upgrade.applyBtn": "ใช้กับโปรไฟล์",
+  "upgrade.exitPreview": "ออกจากตัวอย่าง",
+  "upgrade.allMaxed": "โปรไฟล์ของคุณผ่านเกณฑ์การอัปเกรดขั้นเดียวทั้งหมดในมุมมองนี้แล้ว",
+
+  "play.pathway-arbitrage.title": "เลือก {best} แทน {worst}",
+  "play.pathway-arbitrage.detail": "ลดหนี้ตอนเรียนจบจาก {highDebt} เหลือ {lowDebt} (ผ่อน {lowMo}/เดือน เทียบกับ {highMo}/เดือน ระยะเวลา {years} ปี)",
+  "play.flat-rate-overload.title": "ใช้สิทธิ์หน่วยกิตเหมาจ่ายให้คุ้ม ({maxCr} หน่วยกิต/เทอม)",
+  "play.flat-rate-overload.detail": "{school} จบได้ใน {fastYrs} ปี แทน {baseYrs} ปี ภายใต้ค่าเทอมเหมาจ่าย ช่วยเริ่มรับเงินเดือนเร็วขึ้น",
+  "play.retake-rescue.title": "ป้องกัน {credits} หน่วยกิตที่ลงเรียนซ้ำไม่ให้เกินเทอม 8",
+  "play.retake-rescue.detail": "ผ่านวิชาพื้นฐานให้ทันที่ {school} เพื่อรักษาสิทธิ์ทุนและหลีกเลี่ยงค่าเทอมเต็มจำนวน",
+  "play.retake-buffer.title": "เผื่องบต้นทุนแฝงจากการเรียนซ้ำ 2 วิชา (6 หน่วยกิต)",
+  "play.retake-buffer.detail": "ตกเพียง 2 วิชาที่ {school} เพิ่มต้นทุนทางเศรษฐกิจจริงอีก {risk}",
+  "play.merit-gpa-guard.title": "รักษา GPA ต่ออายุทุนที่ {school}",
+  "play.merit-gpa-guard.detail": "รักษา GPA {gpa}+ เพื่อคงสิทธิ์ลดหนี้มูลค่า {stake} ตลอดปี 2–4",
+
+  "alertMsg.SCHOLARSHIP_LOSS": "การเสียทุนเรียนดีราว {annual}/ปี ตั้งแต่ปี 2 ทำให้เสียสิทธิ์คุ้มครองการต่ออายุทุน",
+  "alertMsg.FRONTLOADED_AID_DROP": "ทุนแรกเข้าปี 1 มูลค่า {grant} ไม่ต่ออายุในปี 2+ ทำให้ค่าใช้จ่ายสุทธิปีถัดไปสูงขึ้น",
+  "alertMsg.GPA_RETENTION_RISK": "หน่วยกิตที่เรียนซ้ำ {credits} หน่วยกิตสร้างความเสี่ยงต่อ GPA — ทุนถูกระงับตั้งแต่เทอม 3",
+  "alertMsg.SCHOLARSHIP_EXPIRED_EXTRA_TERM": "การเรียนเกินโควตาทุน {maxSem} เทอมไป {extraTerms} เทอม — ต้องจ่ายค่าเทอมเต็มราคา",
+  "alertMsg.OVERLOAD_SURCHARGE": "{credits} หน่วยกิต/เทอม เกินช่วงเหมาจ่าย ({min}–{max}) ทำให้มีค่าหน่วยกิตเพิ่ม {extra}",
+  "alertMsg.ANNUAL_LOAN_SPIKE": "ยอดกู้ปีที่ {year} พุ่งเป็น {loan} (เกินเกณฑ์ {threshold})",
+  "alertMsg.HIGH_DEBT_TO_INCOME": "หนี้คาดการณ์เมื่อเรียนจบ ({debt}) สูงกว่าเงินเดือนเริ่มต้นที่คาดหวัง ({salary})",
 };
 
 export const HUNTING_STAGES_ZH_TW: HuntingRoadmapStage[] = [

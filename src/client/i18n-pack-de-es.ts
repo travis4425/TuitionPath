@@ -456,6 +456,46 @@ export const de: Dictionary = {
   "chat.close": "Assistent schließen",
   "chat.thinking": "Prüfe verifizierte Daten...",
   "chat.sourcesLabel": "Offizielle Quellen",
+
+  "presets.heading": "Schnellstart-Demo-Vorlagen",
+  "presets.subtitle": "Laden Sie einen 3-Schulen-Vergleich mit 1 Klick oder wählen Sie unten 1–5 Hochschulen manuell.",
+  "presets.schoolsCount": "{n} Hochschulen",
+  "notice.presetLoaded": "Vorlage geladen: {name}",
+
+  "action.shareLink": "Link teilen",
+  "notice.linkCopied": "Vergleichslink in die Zwischenablage kopiert.",
+  "notice.sharedLoaded": "{n} geteilte Hochschule(n) aus dem Link geladen.",
+
+  "upgrade.title": "Profil-Upgrade-Simulator",
+  "upgrade.eligibleNow": "{eligible} / {total} aktuell berechtigt",
+  "upgrade.gpaLabel": "GPA -> {v}",
+  "upgrade.ieltsLabel": "IELTS -> {v}",
+  "upgrade.researchLabel": "Forschung / Olympiade hinzufügen",
+  "upgrade.leadershipLabel": "Leadership & Essays hinzufügen",
+  "upgrade.unlocksDelta": "+{n} freigeschaltet",
+  "upgrade.previewBanner": "Vorschau {label}: {eligible} / {total} berechtigt (+{delta} neu)",
+  "upgrade.applyBtn": "Auf Profil anwenden",
+  "upgrade.exitPreview": "Vorschau beenden",
+  "upgrade.allMaxed": "Ihr Profil erfüllt bereits alle einstufigen Upgrade-Schwellen in dieser Ansicht.",
+
+  "play.pathway-arbitrage.title": "{best} statt {worst} wählen",
+  "play.pathway-arbitrage.detail": "Senkt die Abschlussverschuldung von {highDebt} auf {lowDebt} ({lowMo}/Monat vs. {highMo}/Monat über {years} Jahre).",
+  "play.flat-rate-overload.title": "Pauschal-Credit-Fenster nutzen ({maxCr} Cr/Sem)",
+  "play.flat-rate-overload.detail": "{school} verkürzt das Studium von {baseYrs} auf {fastYrs} Jahre ohne Zusatzgebühren und ermöglicht einen früheren Berufseinstieg.",
+  "play.retake-rescue.title": "Verhindern, dass {credits} Wiederholungs-Credits Semester 8 überschreiten",
+  "play.retake-rescue.detail": "Frühe Kursabschlüsse an {school} sichern Leistungsstipendien und vermeiden volle Studiengebühren.",
+  "play.retake-buffer.title": "Versteckte Kosten für 2 Wiederholungskurse (6 Cr) einplanen",
+  "play.retake-buffer.detail": "Das Nichtbestehen von 2 Kursen an {school} verursacht {risk} zusätzliche Gesamtkosten.",
+  "play.merit-gpa-guard.title": "Stipendien-GPA an {school} absichern",
+  "play.merit-gpa-guard.detail": "Ein GPA von {gpa}+ sichert {stake} an Schuldenersparnis in den Jahren 2–4.",
+
+  "alertMsg.SCHOLARSHIP_LOSS": "Der Verlust von ~{annual}/Jahr Leistungsstipendium ab Jahr 2 hebt den Verlängerungsschutz auf.",
+  "alertMsg.FRONTLOADED_AID_DROP": "Der Einmalzuschuss von {grant} im Jahr 1 verlängert sich ab Jahr 2 nicht mehr.",
+  "alertMsg.GPA_RETENTION_RISK": "{credits} nicht bestandene Credits gefährden den GPA — Leistungsstipendium ab Semester 3 ausgesetzt.",
+  "alertMsg.SCHOLARSHIP_EXPIRED_EXTRA_TERM": "Das Studium überschreitet mit {extraTerms} Zusatzsemester(n) das Limit von {maxSem} Stipendiensemestern.",
+  "alertMsg.OVERLOAD_SURCHARGE": "{credits} Cr/Sem überschreitet das Pauschalfenster ({min}–{max} Cr) und addiert {extra} an Zusatzgebühren.",
+  "alertMsg.ANNUAL_LOAN_SPIKE": "Die Kreditaufnahme im Jahr {year} steigt auf {loan} (über dem Schwellenwert von {threshold}).",
+  "alertMsg.HIGH_DEBT_TO_INCOME": "Die geschätzten Schulden beim Abschluss ({debt}) übersteigen das erwartete Einstiegsgehalt ({salary}).",
 };
 
 export const es: Dictionary = {
@@ -910,6 +950,46 @@ export const es: Dictionary = {
   "chat.close": "Cerrar asistente",
   "chat.thinking": "Consultando catálogo verificado...",
   "chat.sourcesLabel": "Fuentes oficiales verificadas",
+
+  "presets.heading": "Plantillas rápidas de demostración",
+  "presets.subtitle": "Carga una comparación de 3 universidades en 1 clic, o elige libremente 1–5 abajo.",
+  "presets.schoolsCount": "{n} universidades",
+  "notice.presetLoaded": "Plantilla cargada: {name}",
+
+  "action.shareLink": "Compartir enlace",
+  "notice.linkCopied": "Enlace de comparación copiado al portapapeles.",
+  "notice.sharedLoaded": "Se cargaron {n} universidad(es) del enlace compartido.",
+
+  "upgrade.title": "Simulador de mejoras de perfil",
+  "upgrade.eligibleNow": "{eligible} / {total} elegibles ahora",
+  "upgrade.gpaLabel": "GPA -> {v}",
+  "upgrade.ieltsLabel": "IELTS -> {v}",
+  "upgrade.researchLabel": "Añadir Investigación / Olimpiada",
+  "upgrade.leadershipLabel": "Añadir Liderazgo y Ensayos",
+  "upgrade.unlocksDelta": "+{n} desbloqueadas",
+  "upgrade.previewBanner": "Vista previa {label}: {eligible} / {total} elegibles (+{delta} nuevas)",
+  "upgrade.applyBtn": "Aplicar al perfil",
+  "upgrade.exitPreview": "Salir de vista previa",
+  "upgrade.allMaxed": "Tu perfil ya supera todos los umbrales de mejora directa en esta vista.",
+
+  "play.pathway-arbitrage.title": "Elegir {best} sobre {worst}",
+  "play.pathway-arbitrage.detail": "Reduce la deuda al graduarse de {highDebt} a {lowDebt} ({lowMo}/mes frente a {highMo}/mes en {years} años).",
+  "play.flat-rate-overload.title": "Aprovechar la tarifa plana ({maxCr} cr/sem)",
+  "play.flat-rate-overload.detail": "{school} permite graduarse en {fastYrs} años en lugar de {baseYrs} dentro de la tarifa plana, adelantando ingresos.",
+  "play.retake-rescue.title": "Evitar que {credits} créditos repetidos superen el semestre 8",
+  "play.retake-rescue.detail": "Aprobar prerrequisitos a tiempo en {school} protege la beca de mérito y evita pagar matrícula completa.",
+  "play.retake-buffer.title": "Presupuestar el costo oculto de repetir 2 cursos (6 cr)",
+  "play.retake-buffer.detail": "Reprobar 2 cursos en {school} añade {risk} en costo económico real (semestre extra o retraso salarial).",
+  "play.merit-gpa-guard.title": "Proteger el GPA de renovación en {school}",
+  "play.merit-gpa-guard.detail": "Mantener un GPA de {gpa}+ preserva {stake} en protección contra deuda en los años 2–4.",
+
+  "alertMsg.SCHOLARSHIP_LOSS": "Perder ~{annual}/año de beca por mérito desde el año 2 elimina la protección de renovación.",
+  "alertMsg.FRONTLOADED_AID_DROP": "La ayuda inicial de {grant} del año 1 no se renueva a partir del año 2, subiendo el costo neto.",
+  "alertMsg.GPA_RETENTION_RISK": "{credits} créditos reprobados ponen en riesgo el GPA — beca suspendida desde el semestre 3.",
+  "alertMsg.SCHOLARSHIP_EXPIRED_EXTRA_TERM": "El grado se extiende {extraTerms} semestre(s) más allá del límite de {maxSem} semestres de beca.",
+  "alertMsg.OVERLOAD_SURCHARGE": "{credits} cr/sem supera la tarifa plana ({min}–{max} cr), sumando {extra} en matrícula adicional.",
+  "alertMsg.ANNUAL_LOAN_SPIKE": "El préstamo del año {year} sube a {loan} (supera el umbral de {threshold}).",
+  "alertMsg.HIGH_DEBT_TO_INCOME": "La deuda proyectada al graduarse ({debt}) supera el salario inicial esperado ({salary}).",
 };
 
 export const HUNTING_STAGES_DE: HuntingRoadmapStage[] = [

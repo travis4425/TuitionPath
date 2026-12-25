@@ -19,10 +19,10 @@ function fromInst(
 export const STUDENT_PRESETS: StudentPreset[] = [
   {
     id: "vn-3-mien",
-    label: "Việt Nam 3 Miền (HN · ĐN · HCM)",
+    label: "Vietnam 3 Regions (HN · DN · HCM)",
     region: "VN",
     tagline:
-      "So sánh trực tiếp ĐH Bách khoa Hà Nội (HUST), ĐH Bách khoa Đà Nẵng (DUT) và ĐH Bách khoa TP.HCM (HCMUT) kèm chi phí sinh hoạt từng vùng.",
+      "Head-to-head: HUST (Hanoi), DUT (Da Nang) and HCMUT (Ho Chi Minh City), each with its own regional living cost.",
     profile: {
       name: "Minh Nguyen",
       division: "College/University",
@@ -56,19 +56,19 @@ export const STUDENT_PRESETS: StudentPreset[] = [
       }),
     ],
     aidCatalog: [
-      { id: "vn3-kkht", name: "Học bổng KKHT (Loại A/Giỏi)", category: "scholarship", annualValueUsd: 600, weeklyHours: 0, notes: "Xét theo GPA & rèn luyện mỗi học kỳ." },
-      { id: "vn3-corp", name: "Học bổng Doanh nghiệp STEM (VNG/Samsung)", category: "grant", annualValueUsd: 900, weeklyHours: 0, notes: "Ưu tiên sinh viên có giải Hackathon/NCKH." },
-      { id: "vn3-ta", name: "Trợ giảng / Chấm bài DSA", category: "assistantship", annualValueUsd: 950, weeklyHours: 6, notes: "Làm ngay tại trường, không tốn phí đi lại." },
-      { id: "vn3-tutor", name: "Gia sư Toán / Lập trình", category: "work_study", annualValueUsd: 1_150, weeklyHours: 8, notes: "Linh hoạt buổi tối." },
-      { id: "vn3-intern", name: "Thực tập sinh Part-time AI/Web", category: "assistantship", annualValueUsd: 1_900, weeklyHours: 14, notes: "Thu nhập tốt và kinh nghiệm CV mạnh." },
+      { id: "vn3-kkht", name: "Academic Merit Scholarship (KKHT Tier A)", category: "scholarship", annualValueUsd: 600, weeklyHours: 0, notes: "Evaluated each semester by GPA & conduct score." },
+      { id: "vn3-corp", name: "Corporate STEM Scholarship (VNG/Samsung)", category: "grant", annualValueUsd: 900, weeklyHours: 0, notes: "Prioritizes students with Hackathon or research awards." },
+      { id: "vn3-ta", name: "DSA Teaching Assistant / Lab Grader", category: "assistantship", annualValueUsd: 950, weeklyHours: 6, notes: "On-campus role with zero commute cost." },
+      { id: "vn3-tutor", name: "Math & Programming Tutor", category: "work_study", annualValueUsd: 1_150, weeklyHours: 8, notes: "Flexible evening hours." },
+      { id: "vn3-intern", name: "Part-time AI/Web Engineering Intern", category: "assistantship", annualValueUsd: 1_900, weeklyHours: 14, notes: "Strong income and resume impact." },
     ],
   },
   {
     id: "vn-tech-pathways",
-    label: "Vietnam Tư thục & Quốc tế",
+    label: "Vietnam Private & International",
     region: "VN",
     tagline:
-      "So sánh học phí niêm yết (chưa tính học bổng): ĐH FPT (9 kỳ + OJT) vs Fulbright VN (467,6tr/năm) vs RMIT Việt Nam (24 môn / 3 năm).",
+      "Published sticker tuition comparison (before scholarships): FPT University (9 semesters + OJT) vs Fulbright Vietnam vs RMIT Vietnam (24 courses / 3-yr).",
     profile: {
       name: "Trang Le",
       division: "College/University",
@@ -104,7 +104,7 @@ export const STUDENT_PRESETS: StudentPreset[] = [
     label: "Global Full-Ride Hunt (SG · KR · JP)",
     region: "SG",
     tagline:
-      "Săn học bổng toàn phần châu Á: NUS Singapore (MOE bond 3 năm) vs KAIST Hàn Quốc vs UTokyo Nhật Bản (MEXT).",
+      "Asian full-scholarship hunt: NUS Singapore (3-year MOE bond) vs KAIST Korea vs UTokyo Japan (MEXT).",
     profile: {
       name: "Khoa Tran",
       division: "College/University",
@@ -139,7 +139,7 @@ export const STUDENT_PRESETS: StudentPreset[] = [
     label: "US CS Pathways (.edu)",
     region: "US",
     tagline:
-      "De Anza → UC Berkeley (2+2 TAG) vs Purdue (Frozen) vs USC (Presidential 50% Waiver) từ biểu phí .edu công bố.",
+      "De Anza → UC Berkeley (2+2 TAG) vs Purdue (tuition freeze) vs USC (Presidential 50% waiver), from published .edu fee schedules.",
     profile: {
       name: "Maya Lin",
       division: "College/University",
@@ -176,7 +176,7 @@ export const STUDENT_PRESETS: StudentPreset[] = [
     label: "3-Yr Global vs Co-op (AU · DE · CA)",
     region: "AU",
     tagline:
-      "So sánh bằng 3 năm chuẩn tại Melbourne (Úc) & TU Munich (Đức) với Waterloo Co-op (Canada) trả lương cao.",
+      "Standard 3-year degrees at Melbourne (Australia) & TU Munich (Germany) vs high-paying Waterloo Co-op (Canada).",
     profile: {
       name: "Alex Rivera",
       division: "College/University",

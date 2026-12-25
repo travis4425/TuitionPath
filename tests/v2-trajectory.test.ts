@@ -172,4 +172,57 @@ describe("v2 academic trajectories & nuanced aid", () => {
     assert.ok(STUDENT_PRESETS.some((p) => p.region === "SG"));
     assert.ok(STUDENT_PRESETS.every((p) => p.options.every((o) => Boolean(o.officialSourceUrl))));
   });
+
+  it("interpolates profile.loanTermYears in pathway-arbitrage and emits structured numeric params on playbook & alerts", () => {
+    const profile7: StudentProfile = { ...BASE_PROFILE, loanTermYears: 7 };
+    const lowCost: CollegeOption = {
+      ...BASE_PRIVATE,
+      id: "low-cost",
+      name: "Low Cost State",
+      annualTuitionYears1To2: 10_000,
+      annualTuitionYears3To4: 10_000,
+      annualLivingCost: 8_000,
+      tuitionPercentScholarship: 0,
+    };
+    const highCost: CollegeOption = {
+      ...BASE_PRIVATE,
+      id: "high-cost",
+      name: "High Cost Private",
+      annualTuitionYears1To2: 65_000,
+      annualTuitionYears3To4: 65_000,
+      annualLivingCost: 18_000,
+      tuitionPercentScholarship: 0,
+      oneTimeEntryGrantUsd: 5_000,
+    };
+    const summary = compareOptions([lowCost, highCost], profile7);
+    const arbitrage = summary.playbook.find((a) => a.id === "pathway-arbitrage");
+    assert.ok(arbitrage, "Expected pathway-arbitrage action");
+    assert.ok(arbitrage.detail.includes("over 7 years"), `Expected 'over 7 years', got: ${arbitrage.detail}`);
+    assert.ok(!arbitrage.detail.includes("over 10 years"), "Must not hardcode 10 years");
+    assert.equal(arbitrage.params?.years, 7);
+    assert.equal(typeof arbitrage.params?.highDebtUsd, "number");
+    assert.equal(typeof arbitrage.params?.lowDebtUsd, "number");
+    assert.equal(typeof arbitrage.params?.lowMoUsd, "number");
+    assert.equal(typeof arbitrage.params?.highMoUsd, "number");
+
+    const highRes = summary.results.find((r) => r.optionId === "high-cost")!;
+    const frontDrop = highRes.alerts.find((a) => a.code === "FRONTLOADED_AID_DROP");
+    assert.ok(frontDrop, "Expected FRONTLOADED_AID_DROP alert");
+    assert.equal(frontDrop.params?.grantUsd, 5_000);
+    const dti = highRes.alerts.find((a) => a.code === "HIGH_DEBT_TO_INCOME");
+    assert.ok(dti, "Expected HIGH_DEBT_TO_INCOME alert");
+    assert.equal(typeof dti.params?.debtUsd, "number");
+    assert.equal(dti.params?.salaryUsd, profile7.expectedStartingSalary);
+  });
+
+  it("keeps canonical STUDENT_PRESETS aidCatalog and taglines free of Vietnamese diacritics/strings", () => {
+    const vnDiacritics = /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
+    for (const preset of STUDENT_PRESETS) {
+      assert.ok(!vnDiacritics.test(preset.tagline), `Vietnamese diacritic leaked in preset.tagline: ${preset.id}`);
+      for (const item of preset.aidCatalog) {
+        assert.ok(!vnDiacritics.test(item.name), `Vietnamese diacritic leaked in aidCatalog.name: ${preset.id}/${item.id}`);
+        assert.ok(!vnDiacritics.test(item.notes ?? ""), `Vietnamese diacritic leaked in aidCatalog.notes: ${preset.id}/${item.id}`);
+      }
+    }
+  });
 });

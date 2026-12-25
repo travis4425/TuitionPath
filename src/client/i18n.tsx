@@ -8,17 +8,21 @@ import {
   type ReactNode,
 } from "react";
 import type {
+  AidItem,
   DisplayCurrency,
   HuntingRoadmapStage,
   InstitutionScholarship,
+  StudentPreset,
 } from "../core/types";
 import {
   HUNTING_STAGES_I18N,
+  PRESET_COPY_I18N,
   TRANSLATIONS,
   isLocale,
   isThemeMode,
   type Dictionary,
   type Locale,
+  type PresetCopy,
   type ThemeMode,
   type TKey,
   type TranslateVars,
@@ -234,6 +238,29 @@ const VI_SCHOLARSHIP_COPY: Record<string, LocalizedScholarshipCopy> = {
   },
 };
 
+const VI_AID_ITEM_COPY: Record<string, { name: string; notes: string }> = {
+  "vn3-kkht": {
+    name: "Học bổng KKHT (Loại A/Giỏi)",
+    notes: "Xét theo GPA & điểm rèn luyện mỗi học kỳ.",
+  },
+  "vn3-corp": {
+    name: "Học bổng Doanh nghiệp STEM (VNG/Samsung)",
+    notes: "Ưu tiên sinh viên có giải Hackathon hoặc nghiên cứu khoa học.",
+  },
+  "vn3-ta": {
+    name: "Trợ giảng / Chấm bài DSA",
+    notes: "Làm ngay tại trường, không tốn chi phí đi lại.",
+  },
+  "vn3-tutor": {
+    name: "Gia sư Toán / Lập trình",
+    notes: "Linh hoạt buổi tối.",
+  },
+  "vn3-intern": {
+    name: "Thực tập sinh Part-time AI/Web",
+    notes: "Thu nhập tốt và tăng sức mạnh CV.",
+  },
+};
+
 export function isDisplayCurrency(value: unknown): value is DisplayCurrency {
   return value === "USD" || value === "VND";
 }
@@ -265,6 +292,8 @@ interface I18nThemeContextValue {
   translating: boolean;
   huntingStages: HuntingRoadmapStage[];
   localizeScholarship: (s: InstitutionScholarship) => InstitutionScholarship;
+  localizeAidItem: (item: AidItem) => AidItem;
+  localizePreset: (preset: StudentPreset) => PresetCopy;
   theme: ThemeMode;
   setTheme: (next: ThemeMode) => void;
   toggleTheme: () => void;
@@ -405,6 +434,31 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
     [language],
   );
 
+  const localizeAidItem = useCallback(
+    (item: AidItem): AidItem => {
+      if (language !== "vi") return item;
+      const tr = VI_AID_ITEM_COPY[item.id];
+      if (!tr) return item;
+      return {
+        ...item,
+        name: tr.name,
+        notes: tr.notes,
+      };
+    },
+    [language],
+  );
+
+  const localizePreset = useCallback(
+    (preset: StudentPreset): PresetCopy => {
+      const byLocale = PRESET_COPY_I18N[locale]?.[preset.id];
+      if (byLocale) return byLocale;
+      const fallbackEn = PRESET_COPY_I18N.en[preset.id];
+      if (fallbackEn) return fallbackEn;
+      return { label: preset.label, tagline: preset.tagline };
+    },
+    [locale],
+  );
+
   const value = useMemo<I18nThemeContextValue>(
     () => ({
       locale,
@@ -414,6 +468,8 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
       translating,
       huntingStages,
       localizeScholarship,
+      localizeAidItem,
+      localizePreset,
       theme,
       setTheme,
       toggleTheme,
@@ -429,6 +485,8 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
       translating,
       huntingStages,
       localizeScholarship,
+      localizeAidItem,
+      localizePreset,
       theme,
       setTheme,
       toggleTheme,

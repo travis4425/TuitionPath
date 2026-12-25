@@ -20,6 +20,7 @@ import {
   REGION_LABELS,
   REGION_TO_CONTINENT,
   type AidItem,
+  type CashflowAlert,
   type CollegeOption,
   type ComparisonSummary,
   type ContinentCode,
@@ -43,6 +44,13 @@ import { GUIDE_DISMISSED_STORAGE_KEY, OnboardingBanner } from "./components/Onbo
 import { UniAtlasLogo } from "./components/UniAtlasLogo";
 import { formatMoney } from "./format";
 import { useI18nTheme, type TKey } from "./i18n";
+import {
+  buildShareUrl,
+  loadWorkspaceFromStorage,
+  parseHashState,
+  saveWorkspaceToStorage,
+  type AppPage,
+} from "./workspace-state";
 
 const AssistantChatbox = lazy(() =>
   import("./components/AssistantChatbox").then((m) => ({ default: m.AssistantChatbox })),
@@ -98,15 +106,27 @@ function planSessionHeaders(extra?: Record<string, string>): Record<string, stri
 const MAX_COMPARE_SCHOOLS = 5;
 const VN_CITIES = ["ALL", "Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ"] as const;
 
-type AppPage = "tuition" | "scholarships" | "simulator";
-
 function readPageFromHash(): AppPage {
   if (typeof window === "undefined") return "tuition";
-  const hash = window.location.hash.replace(/^#\/?/, "");
-  if (hash === "scholarships" || hash === "simulator" || hash === "tuition") {
-    return hash;
+  return parseHashState(window.location.hash).page;
+}
+
+function formatLocalizedAlert(
+  alert: CashflowAlert,
+  currency: DisplayCurrency,
+  language: string,
+  t: (key: TKey, vars?: Record<string, string | number>) => string,
+): string {
+  if (!alert.params) return alert.message;
+  const vars: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(alert.params)) {
+    if (k.endsWith("Usd")) {
+      vars[k.slice(0, -3)] = formatMoney(Number(v), currency, language);
+    } else {
+      vars[k] = v;
+    }
   }
-  return "tuition";
+  return t(`alertMsg.${alert.code}` as TKey, vars);
 }
 
 const DEFAULT_PROFILE: StudentProfile = {
@@ -188,8 +208,10 @@ function institutionToOption(inst: InstitutionBenchmark): CollegeOption {
 }
 
 export function App() {
-  const { language, theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
+  const { language, localizePreset, theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
   const [page, setPage] = useState<AppPage>(() => readPageFromHash());
+  const [presets, setPresets] = useState<StudentPreset[]>([]);
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [institutions, setInstitutions] = useState<InstitutionBenchmark[]>([]);
   const [scholarships, setScholarships] = useState<InstitutionScholarship[]>([]);
   const [huntingPlaybook, setHuntingPlaybook] = useState<HuntingRoadmapStage[]>([]);
@@ -243,6 +265,10 @@ export function App() {
   const simAbortRef = useRef<AbortController | null>(null);
   const optAbortRef = useRef<AbortController | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const money = useCallback((v: number) => formatMoney(v, currency, language), [currency, language]);
 
@@ -499,12 +525,58 @@ export function App() {
           : { plans: [] };
 
         if (!active) return;
+        setPresets(presetsData.presets);
         setInstitutions(instData.institutions);
         setScholarships(scholData.scholarships);
         setHuntingPlaybook(scholData.huntingPlaybook);
         setSavedPlans(plansData.plans);
-        if (presetsData.presets.length > 0) {
-          setAidCatalog(structuredClone(presetsData.presets[0].aidCatalog));
+
+        const defaultAidPreset =
+          presetsData.presets.find(
+            (p) => p.id === (languageRef.current === "vi" ? "vn-3-mien" : "us-cs-pathways"),
+          ) ?? presetsData.presets[0];
+
+        const hashState =
+          typeof window !== "undefined"
+            ? parseHashState(window.location.hash)
+            : { page: "tuition" as AppPage, schoolIds: [] };
+
+        if (hashState.schoolIds.length > 0) {
+          const instById = new Map(instData.institutions.map((inst) => [inst.id, inst]));
+          const sharedOptions = hashState.schoolIds
+            .map((id) => instById.get(id))
+            .filter((inst): inst is InstitutionBenchmark => Boolean(inst))
+            .slice(0, MAX_COMPARE_SCHOOLS)
+            .map((inst) => institutionToOption(inst));
+
+          if (sharedOptions.length > 0) {
+            setOptions(sharedOptions);
+            setActivePresetId(null);
+            if (defaultAidPreset) {
+              setAidCatalog(structuredClone(defaultAidPreset.aidCatalog));
+            }
+            showNotice(tRef.current("notice.sharedLoaded", { n: sharedOptions.length }));
+            return;
+          }
+        }
+
+        const restored = loadWorkspaceFromStorage({
+          profile: DEFAULT_PROFILE,
+          hunter: DEFAULT_HUNTER,
+        });
+        if (restored) {
+          setProfile(restored.profile);
+          setHunter(restored.hunter);
+          setOptions(restored.options);
+          setWhatIf(restored.whatIf);
+          setActivePresetId(restored.activePresetId ?? null);
+          if (restored.aidCatalog && restored.aidCatalog.length > 0) {
+            setAidCatalog(restored.aidCatalog);
+          } else if (defaultAidPreset) {
+            setAidCatalog(structuredClone(defaultAidPreset.aidCatalog));
+          }
+        } else if (defaultAidPreset) {
+          setAidCatalog(structuredClone(defaultAidPreset.aidCatalog));
         }
       } catch (err) {
         if (!active) return;
@@ -517,7 +589,22 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [showNotice]);
+
+  useEffect(() => {
+    if (loadingInit) return;
+    const timer = window.setTimeout(() => {
+      saveWorkspaceToStorage({
+        profile,
+        hunter,
+        options,
+        whatIf,
+        aidCatalog,
+        activePresetId,
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [loadingInit, profile, hunter, options, whatIf, aidCatalog, activePresetId]);
 
   useEffect(() => {
     if (options.length === 0) {
@@ -607,10 +694,52 @@ export function App() {
   const bestEconomicResult = summary?.results.find((r) => r.optionId === summary.bestEconomicOptionId);
   const fastestGradResult = summary?.results.find((r) => r.optionId === summary.fastestGradOptionId);
 
+  const handleLoadPreset = (preset: StudentPreset) => {
+    const localized = localizePreset(preset);
+    simSeqRef.current += 1;
+    optSeqRef.current += 1;
+    setProfile(structuredClone(preset.profile));
+    setOptions(structuredClone(preset.options.slice(0, MAX_COMPARE_SCHOOLS)));
+    setAidCatalog(structuredClone(preset.aidCatalog));
+    setWhatIf({ loseMeritAfterYear1: false });
+    setActivePresetId(preset.id);
+    setFocusedScholOptionId(null);
+    setTargetOptionId("");
+    setSimError(null);
+    setOptError(null);
+    setActionError(null);
+    showNotice(t("notice.presetLoaded", { name: localized.label }));
+  };
+
+  const handleShareLink = async () => {
+    if (typeof window === "undefined" || options.length === 0) return;
+    const shareUrl = buildShareUrl(window.location.href, page, options);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = shareUrl;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      showNotice(t("notice.linkCopied"));
+    } catch {
+      window.history.replaceState(null, "", shareUrl);
+      showNotice(t("notice.linkCopied"));
+    }
+  };
+
   const handleToggleInstitution = (inst: InstitutionBenchmark) => {
     const exists = options.some((o) => (o.institutionId ?? o.id) === inst.id);
     if (exists) {
       setOptions((prev) => prev.filter((o) => (o.institutionId ?? o.id) !== inst.id));
+      setActivePresetId(null);
       showNotice(t("notice.removedCompare", { school: inst.shortName }));
       return;
     }
@@ -619,16 +748,19 @@ export function App() {
       return;
     }
     setOptions((prev) => [...prev, institutionToOption(inst)]);
+    setActivePresetId(null);
     showNotice(t("notice.addedCompare", { school: inst.shortName, n: options.length + 1 }));
   };
 
   const handleRemoveOption = (optionId: string, name: string) => {
     setOptions((prev) => prev.filter((o) => o.id !== optionId));
+    setActivePresetId(null);
     showNotice(t("notice.removedCompare", { school: name }));
   };
 
   const handleClearAllCompare = () => {
     setOptions([]);
+    setActivePresetId(null);
     setFocusedScholOptionId(null);
     showNotice(t("notice.clearedCompare"));
   };
@@ -775,6 +907,7 @@ export function App() {
     setProfile(structuredClone(plan.profile));
     setOptions(structuredClone(plan.options.slice(0, MAX_COMPARE_SCHOOLS)));
     setWhatIf(structuredClone(plan.whatIf ?? { loseMeritAfterYear1: false }));
+    setActivePresetId(null);
     setSummary(plan.summary);
     setOptimization(null);
     setMarkdownExport("");
@@ -811,7 +944,7 @@ export function App() {
               <div>
                 <h1 className="brand-title">UniAtlas</h1>
                 <p className="brand-subtitle">
-                  {t("brand.subtitle", { schools: institutions.length || 105 })}
+                  {t("brand.subtitle", { schools: institutions.length || 111 })}
                 </p>
               </div>
             </div>
@@ -847,6 +980,14 @@ export function App() {
                   }}
                 >
                   {t("action.savePlan")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-hero-ghost"
+                  disabled={options.length === 0}
+                  onClick={handleShareLink}
+                >
+                  {t("action.shareLink")}
                 </button>
                 <button
                   type="button"
@@ -1123,6 +1264,50 @@ export function App() {
                 <div className="static-data-note" role="note">
                   {t("tuition.staticNote")}
                 </div>
+
+                {presets.length > 0 && (
+                  <section className="preset-section" aria-labelledby="presets-heading">
+                    <div className="preset-bar-header">
+                      <div>
+                        <h2 id="presets-heading" className="section-heading">
+                          {t("presets.heading")}
+                        </h2>
+                        <p className="panel-subtitle">{t("presets.subtitle")}</p>
+                      </div>
+                    </div>
+
+                    <div className="preset-grid">
+                      {presets.map((preset) => {
+                        const localized = localizePreset(preset);
+                        const isActive = activePresetId === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            aria-pressed={isActive}
+                            className={`preset-card ${isActive ? "active" : ""}`}
+                            onClick={() => handleLoadPreset(preset)}
+                          >
+                            <div className="preset-card-top">
+                              <span className="preset-card-title">{localized.label}</span>
+                              <span
+                                className={`preset-region-tag region-${preset.region === "VN" ? "vn" : "us"}`}
+                              >
+                                {t(`region.${preset.region}` as TKey)}
+                              </span>
+                            </div>
+                            <p className="preset-card-desc">{localized.tagline}</p>
+                            <div className="preset-card-meta">
+                              <span className="preset-school-count mono">
+                                {t("presets.schoolsCount", { n: preset.options.length })}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
 
                 <section className="preset-section" aria-labelledby="picker-heading">
                   <div className="preset-bar-header">
@@ -1630,7 +1815,9 @@ export function App() {
                                         {t(`alert.${alert.code}` as TKey)}
                                         {alert.year ? t("alert.yearSuffix", { n: alert.year }) : ""}
                                       </span>
-                                      <span className="alert-text">{alert.message}</span>
+                                      <span className="alert-text">
+                                        {formatLocalizedAlert(alert, currency, language, t)}
+                                      </span>
                                     </div>
                                   ))}
                                 </div>
@@ -1685,6 +1872,7 @@ export function App() {
                   onApplyScholarship={handleApplyScholarship}
                   onClearScholarship={handleClearScholarship}
                   onSwapAndApply={handleAddOrApplyScholarship}
+                  onApplyHunterPatch={(patch) => setHunter((prev) => ({ ...prev, ...patch }))}
                   onGoToTuition={() => navigateTo("tuition")}
                 />
                 </Suspense>

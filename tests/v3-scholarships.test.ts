@@ -6,6 +6,7 @@ import {
   SCHOLARSHIP_HUNTING_PLAYBOOK,
   applyScholarshipToOption,
   clearScholarshipFromOption,
+  computeProfileUpgradeImpacts,
   evaluateScholarshipReadiness,
   getScholarshipContinent,
   getScholarshipCountry,
@@ -313,5 +314,76 @@ describe("v3 global 6-continent catalog (105+ schools) & typed scholarships (110
     const oxfordIds = getScholarshipsForInstitution("oxford-uk", "UK").map((s) => s.id);
     assert.ok(oxfordIds.includes("reach-oxford-uk"));
     assert.ok(!oxfordIds.includes("cambridge-trust-uk"), "cambridge-trust-uk must NOT map to oxford-uk");
+  });
+
+  it("computeProfileUpgradeImpacts returns exact deterministic counterfactual deltas, sorted descending, respecting caps", () => {
+    const baseHunter: StudentHunterProfile = {
+      gpaScale4: 3.5,
+      ieltsScore: 6.5,
+      studentStage: "incoming",
+      hasResearchOrOlympiad: false,
+      hasCommunityLeadership: false,
+      needsFinancialAid: false,
+    };
+
+    const impacts = computeProfileUpgradeImpacts(INSTITUTION_SCHOLARSHIPS, baseHunter);
+    assert.equal(impacts.length, 4);
+
+    // Verify descending order by unlockedCount
+    for (let i = 1; i < impacts.length; i += 1) {
+      assert.ok(
+        impacts[i - 1].unlockedCount >= impacts[i].unlockedCount,
+        `Impacts not sorted descending at index ${i}`,
+      );
+    }
+
+    // Verify exact delta against direct re-evaluation for every candidate
+    const baseEligible = INSTITUTION_SCHOLARSHIPS.filter(
+      (s) => evaluateScholarshipReadiness(s, baseHunter).eligible,
+    ).length;
+
+    for (const impact of impacts) {
+      assert.equal(impact.baseEligibleCount, baseEligible);
+      const patched: StudentHunterProfile = { ...baseHunter, ...impact.patch };
+      const expectedNext = INSTITUTION_SCHOLARSHIPS.filter(
+        (s) => evaluateScholarshipReadiness(s, patched).eligible,
+      ).length;
+      assert.equal(impact.nextEligibleCount, expectedNext);
+      assert.equal(impact.unlockedCount, expectedNext - baseEligible);
+      assert.equal(impact.unlockedIds.length, impact.unlockedCount);
+    }
+
+    const gpaImpact = impacts.find((u) => u.id === "gpa_plus")!;
+    assert.equal(gpaImpact.patch.gpaScale4, 3.7);
+    assert.equal(gpaImpact.targetValue, "3.70");
+
+    const ieltsImpact = impacts.find((u) => u.id === "ielts_plus")!;
+    assert.equal(ieltsImpact.patch.ieltsScore, 7.0);
+    assert.equal(ieltsImpact.targetValue, "7.0");
+
+    // Verify caps at GPA 4.0 and IELTS 9.0 and exclusion of already-held boolean traits
+    const nearCapHunter: StudentHunterProfile = {
+      gpaScale4: 3.9,
+      ieltsScore: 8.8,
+      studentStage: "incoming",
+      hasResearchOrOlympiad: true,
+      hasCommunityLeadership: false,
+      needsFinancialAid: false,
+    };
+    const nearCapImpacts = computeProfileUpgradeImpacts(INSTITUTION_SCHOLARSHIPS, nearCapHunter);
+    assert.equal(nearCapImpacts.length, 3);
+    assert.equal(nearCapImpacts.find((u) => u.id === "research"), undefined);
+    assert.equal(nearCapImpacts.find((u) => u.id === "gpa_plus")?.patch.gpaScale4, 4.0);
+    assert.equal(nearCapImpacts.find((u) => u.id === "ielts_plus")?.patch.ieltsScore, 9.0);
+
+    const maxedHunter: StudentHunterProfile = {
+      gpaScale4: 4.0,
+      ieltsScore: 9.0,
+      studentStage: "incoming",
+      hasResearchOrOlympiad: true,
+      hasCommunityLeadership: true,
+      needsFinancialAid: true,
+    };
+    assert.deepEqual(computeProfileUpgradeImpacts(INSTITUTION_SCHOLARSHIPS, maxedHunter), []);
   });
 });

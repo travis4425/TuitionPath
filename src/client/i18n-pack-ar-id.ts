@@ -456,6 +456,46 @@ export const ar: Dictionary = {
   "chat.close": "إغلاق المساعد",
   "chat.thinking": "جارٍ التحقق من الدليل الموثّق...",
   "chat.sourcesLabel": "المصادر الرسمية الموثّقة",
+
+  "presets.heading": "قوالب مقارنة سريعة بنقرة واحدة",
+  "presets.subtitle": "حمّل مقارنة جاهزة لـ 3 جامعات بنقرة واحدة، أو اختر من 1 إلى 5 جامعات يدويًا أدناه.",
+  "presets.schoolsCount": "{n} جامعات",
+  "notice.presetLoaded": "تم تحميل القالب: {name}",
+
+  "action.shareLink": "مشاركة الرابط",
+  "notice.linkCopied": "تم نسخ رابط المقارنة إلى الحافظة.",
+  "notice.sharedLoaded": "تم تحميل {n} جامعة من الرابط المشترك.",
+
+  "upgrade.title": "محاكي ترقية الملف لفتح المنح",
+  "upgrade.eligibleNow": "مؤهل حاليًا لـ {eligible} / {total}",
+  "upgrade.gpaLabel": "المعدل -> {v}",
+  "upgrade.ieltsLabel": "IELTS -> {v}",
+  "upgrade.researchLabel": "إضافة بحث / أولمبياد",
+  "upgrade.leadershipLabel": "إضافة قيادة ومقالات",
+  "upgrade.unlocksDelta": "+{n} منحة مفتوحة",
+  "upgrade.previewBanner": "معاينة {label}: مؤهل لـ {eligible} / {total} (+{delta} جديدة)",
+  "upgrade.applyBtn": "تطبيق على الملف",
+  "upgrade.exitPreview": "إنهاء المعاينة",
+  "upgrade.allMaxed": "ملفك يتجاوز بالفعل جميع عتبات الترقية أحادية الخطوة في هذا العرض.",
+
+  "play.pathway-arbitrage.title": "اختيار {best} بدلًا من {worst}",
+  "play.pathway-arbitrage.detail": "يخفض دين التخرج من {highDebt} إلى {lowDebt} ({lowMo}/شهريًا مقابل {highMo}/شهريًا خلال {years} سنوات).",
+  "play.flat-rate-overload.title": "استغلال نطاق الرسوم الثابتة ({maxCr} ساعة/فصل)",
+  "play.flat-rate-overload.detail": "يتيح {school} التخرج خلال {fastYrs} سنوات بدلًا من {baseYrs} سنوات ضمن الرسوم الثابتة لتسريع الدخل.",
+  "play.retake-rescue.title": "منع {credits} ساعات معادة من تجاوز الفصل الثامن",
+  "play.retake-rescue.detail": "إنجاز المتطلبات مبكرًا في {school} يحافظ على المنحة ويتجنب الرسوم الكاملة.",
+  "play.retake-buffer.title": "التخطيط للتكلفة الخفية لإعادة مقررين (6 ساعات)",
+  "play.retake-buffer.detail": "الرسوب في مقررين بجامعة {school} يضيف {risk} في التكلفة الاقتصادية الفعلية.",
+  "play.merit-gpa-guard.title": "حماية معدل تجديد المنحة في {school}",
+  "play.merit-gpa-guard.detail": "الحفاظ على معدل {gpa}+ يحمي {stake} من خفض الديون خلال السنوات 2–4.",
+
+  "alertMsg.SCHOLARSHIP_LOSS": "فقدان نحو {annual}/سنويًا من منحة التفوق بدءًا من السنة الثانية يلغي حماية التجديد.",
+  "alertMsg.FRONTLOADED_AID_DROP": "منحة الدخول في السنة الأولى بقيمة {grant} لا تتجدد لاحقًا، مما يرفع صافي التكلفة.",
+  "alertMsg.GPA_RETENTION_RISK": "{credits} ساعات معادة تثير خطر فقدان المعدل — تُعلّق المنحة بدءًا من الفصل الثالث.",
+  "alertMsg.SCHOLARSHIP_EXPIRED_EXTRA_TERM": "يمتد المسار الدراسي {extraTerms} فصلًا إضافيًا بعد حد {maxSem} فصول للمنحة — تُطبّق الرسوم الكاملة.",
+  "alertMsg.OVERLOAD_SURCHARGE": "{credits} ساعة/فصل تتجاوز النطاق الثابت ({min}–{max}) مما يضيف {extra} رسومًا إضافية.",
+  "alertMsg.ANNUAL_LOAN_SPIKE": "يرتفع الاقتراض في السنة {year} إلى {loan} (متجاوزًا حد {threshold}).",
+  "alertMsg.HIGH_DEBT_TO_INCOME": "الدين المتوقع عند التخرج ({debt}) يتجاوز الراتب الابتدائي المتوقع ({salary}).",
 };
 
 export const id: Dictionary = {
@@ -913,6 +953,46 @@ export const id: Dictionary = {
   "chat.close": "Tutup asisten",
   "chat.thinking": "Memeriksa katalog terverifikasi...",
   "chat.sourcesLabel": "Sumber resmi terverifikasi",
+
+  "presets.heading": "Preset Demo Cepat 1-Klik",
+  "presets.subtitle": "Muat perbandingan 3 kampus pilihan dalam 1 klik, atau pilih 1–5 kampus secara manual di bawah.",
+  "presets.schoolsCount": "{n} kampus",
+  "notice.presetLoaded": "Preset dimuat: {name}",
+
+  "action.shareLink": "Bagikan Tautan",
+  "notice.linkCopied": "Tautan perbandingan disalin ke papan klip.",
+  "notice.sharedLoaded": "Memuat {n} kampus dari tautan bersama.",
+
+  "upgrade.title": "Simulator Peningkatan Profil Beasiswa",
+  "upgrade.eligibleNow": "{eligible} / {total} memenuhi syarat",
+  "upgrade.gpaLabel": "GPA -> {v}",
+  "upgrade.ieltsLabel": "IELTS -> {v}",
+  "upgrade.researchLabel": "Tambah Riset / Olimpiade",
+  "upgrade.leadershipLabel": "Tambah Kepemimpinan & Esai",
+  "upgrade.unlocksDelta": "+{n} terbuka",
+  "upgrade.previewBanner": "Pratinjau {label}: {eligible} / {total} memenuhi syarat (+{delta} baru)",
+  "upgrade.applyBtn": "Terapkan ke Profil",
+  "upgrade.exitPreview": "Keluar Pratinjau",
+  "upgrade.allMaxed": "Profil Anda sudah melewati semua ambang peningkatan satu langkah di tampilan ini.",
+
+  "play.pathway-arbitrage.title": "Pilih {best} dibanding {worst}",
+  "play.pathway-arbitrage.detail": "Menurunkan utang kelulusan dari {highDebt} menjadi {lowDebt} ({lowMo}/bln vs {highMo}/bln selama {years} tahun).",
+  "play.flat-rate-overload.title": "Maksimalkan rentang tarif tetap ({maxCr} SKS/sem)",
+  "play.flat-rate-overload.detail": "{school} lulus dalam {fastYrs} thn alih-alih {baseYrs} thn dalam tarif tetap, mempercepat gaji awal.",
+  "play.retake-rescue.title": "Cegah {credits} SKS mengulang melewati Semester 8",
+  "play.retake-rescue.detail": "Menyelesaikan prasyarat lebih awal di {school} menjaga beasiswa prestasi dan menghindari biaya penuh.",
+  "play.retake-buffer.title": "Siapkan anggaran biaya tersembunyi mengulang 2 mata kuliah (6 SKS)",
+  "play.retake-buffer.detail": "Gagal 2 mata kuliah di {school} menambah {risk} biaya ekonomi riil.",
+  "play.merit-gpa-guard.title": "Jaga IPK perpanjangan beasiswa di {school}",
+  "play.merit-gpa-guard.detail": "Mempertahankan IPK {gpa}+ melindungi {stake} pengurangan utang pada Tahun 2–4.",
+
+  "alertMsg.SCHOLARSHIP_LOSS": "Kehilangan ~{annual}/thn beasiswa prestasi mulai Tahun 2 menghapus perlindungan perpanjangan.",
+  "alertMsg.FRONTLOADED_AID_DROP": "Hibah masuk Tahun 1 sebesar {grant} tidak diperpanjang di Tahun 2+, menaikkan biaya bersih.",
+  "alertMsg.GPA_RETENTION_RISK": "{credits} SKS mengulang memicu risiko IPK — beasiswa dihentikan mulai Semester 3.",
+  "alertMsg.SCHOLARSHIP_EXPIRED_EXTRA_TERM": "Studi melebar {extraTerms} semester melewati batas {maxSem} semester beasiswa — tarif penuh berlaku.",
+  "alertMsg.OVERLOAD_SURCHARGE": "{credits} SKS/sem melebihi rentang tetap ({min}–{max} SKS), menambah biaya {extra}.",
+  "alertMsg.ANNUAL_LOAN_SPIKE": "Pinjaman Tahun {year} melonjak ke {loan} (melewati ambang {threshold}).",
+  "alertMsg.HIGH_DEBT_TO_INCOME": "Proyeksi utang kelulusan ({debt}) melebihi perkiraan gaji awal ({salary}).",
 };
 
 export const HUNTING_STAGES_AR: HuntingRoadmapStage[] = [

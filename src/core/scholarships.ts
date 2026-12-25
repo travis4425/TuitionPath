@@ -2,6 +2,7 @@ import { VERIFIED_INSTITUTIONS } from "./institutions";
 import {
   applyScholarshipToOptionWithBase,
   clearScholarshipFromOptionWithBase,
+  computeProfileUpgradeImpacts,
   evaluateScholarshipReadiness,
   filterScholarshipsForInstitution,
   getScholarshipContinent,
@@ -16,6 +17,7 @@ import type {
 } from "./types";
 
 export {
+  computeProfileUpgradeImpacts,
   evaluateScholarshipReadiness,
   getScholarshipContinent,
   getScholarshipCountry,

@@ -38,7 +38,7 @@ export function KnapsackPanel({
   onTargetOptionChange,
   onMaxHoursChange,
 }: KnapsackPanelProps) {
-  const { language, t } = useI18nTheme();
+  const { language, localizeAidItem, t } = useI18nTheme();
   const formatUsd = (amount: number) => formatMoney(amount, currency, language);
   const selectedIds = new Set(optimization?.selectedItems.map((item) => item.id) ?? []);
   const coveredPct = Math.min(100, Math.max(0, optimization?.gapCoveredPercent ?? 0));
@@ -171,7 +171,8 @@ export function KnapsackPanel({
       </div>
 
       <div className="aid-grid">
-        {sortedItems.map((item) => {
+        {sortedItems.map((rawItem) => {
+          const item = localizeAidItem(rawItem);
           const isSelected = selectedIds.has(item.id);
           const hourlyEq =
             item.weeklyHours > 0 ? Math.round(item.annualValueUsd / (item.weeklyHours * 30)) : null;

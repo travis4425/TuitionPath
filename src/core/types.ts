@@ -228,6 +228,18 @@ export interface StudentHunterProfile {
   needsFinancialAid: boolean;
 }
 
+export type ProfileUpgradeId = "gpa_plus" | "ielts_plus" | "research" | "leadership";
+
+export interface ProfileUpgradeImpact {
+  id: ProfileUpgradeId;
+  targetValue?: string;
+  patch: Partial<StudentHunterProfile>;
+  baseEligibleCount: number;
+  nextEligibleCount: number;
+  unlockedCount: number;
+  unlockedIds: string[];
+}
+
 export interface InstitutionScholarship {
   id: string;
   name: string;
@@ -404,6 +416,7 @@ export interface CashflowAlert {
   severity: "warning" | "critical";
   year?: number;
   message: string;
+  params?: Record<string, string | number>;
 }
 
 export interface SimulationResult {
@@ -459,6 +472,7 @@ export interface PlaybookAction {
   detail: string;
   targetOptionName?: string;
   priority: "high" | "medium";
+  params?: Record<string, string | number>;
 }
 
 export interface ComparisonSummary {

@@ -4,6 +4,8 @@ import {
   type ContinentCode,
   type InstitutionBenchmark,
   type InstitutionScholarship,
+  type ProfileUpgradeId,
+  type ProfileUpgradeImpact,
   type RegionCode,
   type ScholarshipCountryCode,
   type ScholarshipMatchResult,
@@ -247,4 +249,101 @@ export function clearScholarshipFromOptionWithBase(
       ? { maxScholarshipSemesters: baseInst.maxScholarshipSemesters }
       : {}),
   };
+}
+
+const UPGRADE_TIE_ORDER: Record<ProfileUpgradeId, number> = {
+  ielts_plus: 0,
+  gpa_plus: 1,
+  leadership: 2,
+  research: 3,
+};
+
+/**
+ * Deterministic counterfactual analysis: evaluates which single-step profile
+ * upgrades unlock the most currently ineligible scholarships.
+ */
+export function computeProfileUpgradeImpacts(
+  scholarships: readonly InstitutionScholarship[],
+  hunter: StudentHunterProfile,
+): ProfileUpgradeImpact[] {
+  const baseEligibleIds = new Set<string>();
+  for (const s of scholarships) {
+    if (evaluateScholarshipReadiness(s, hunter).eligible) {
+      baseEligibleIds.add(s.id);
+    }
+  }
+  const baseEligibleCount = baseEligibleIds.size;
+
+  const candidates: Array<{
+    id: ProfileUpgradeId;
+    targetValue?: string;
+    patch: Partial<StudentHunterProfile>;
+  }> = [];
+
+  if (hunter.gpaScale4 < 4.0) {
+    const nextGpa = Math.min(4.0, Math.round((hunter.gpaScale4 + 0.2) * 100) / 100);
+    if (nextGpa > hunter.gpaScale4) {
+      candidates.push({
+        id: "gpa_plus",
+        targetValue: nextGpa.toFixed(2),
+        patch: { gpaScale4: nextGpa },
+      });
+    }
+  }
+
+  if (hunter.ieltsScore < 9.0) {
+    const nextIelts = Math.min(9.0, Math.round((hunter.ieltsScore + 0.5) * 10) / 10);
+    if (nextIelts > hunter.ieltsScore) {
+      candidates.push({
+        id: "ielts_plus",
+        targetValue: nextIelts.toFixed(1),
+        patch: { ieltsScore: nextIelts },
+      });
+    }
+  }
+
+  if (!hunter.hasResearchOrOlympiad) {
+    candidates.push({
+      id: "research",
+      patch: { hasResearchOrOlympiad: true },
+    });
+  }
+
+  if (!hunter.hasCommunityLeadership) {
+    candidates.push({
+      id: "leadership",
+      patch: { hasCommunityLeadership: true },
+    });
+  }
+
+  const impacts: ProfileUpgradeImpact[] = candidates.map((cand) => {
+    const nextHunter: StudentHunterProfile = { ...hunter, ...cand.patch };
+    let nextEligibleCount = 0;
+    const unlockedIds: string[] = [];
+    for (const s of scholarships) {
+      if (evaluateScholarshipReadiness(s, nextHunter).eligible) {
+        nextEligibleCount += 1;
+        if (!baseEligibleIds.has(s.id)) {
+          unlockedIds.push(s.id);
+        }
+      }
+    }
+    return {
+      id: cand.id,
+      ...(cand.targetValue !== undefined ? { targetValue: cand.targetValue } : {}),
+      patch: cand.patch,
+      baseEligibleCount,
+      nextEligibleCount,
+      unlockedCount: Math.max(0, nextEligibleCount - baseEligibleCount),
+      unlockedIds,
+    };
+  });
+
+  impacts.sort(
+    (a, b) =>
+      b.unlockedCount - a.unlockedCount ||
+      UPGRADE_TIE_ORDER[a.id] - UPGRADE_TIE_ORDER[b.id],
+  );
+
+  return impacts;
 }
