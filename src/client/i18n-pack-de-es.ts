@@ -496,6 +496,36 @@ export const de: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "{credits} Cr/Sem überschreitet das Pauschalfenster ({min}–{max} Cr) und addiert {extra} an Zusatzgebühren.",
   "alertMsg.ANNUAL_LOAN_SPIKE": "Die Kreditaufnahme im Jahr {year} steigt auf {loan} (über dem Schwellenwert von {threshold}).",
   "alertMsg.HIGH_DEBT_TO_INCOME": "Die geschätzten Schulden beim Abschluss ({debt}) übersteigen das erwartete Einstiegsgehalt ({salary}).",
+
+  "preset.vn-3-mien.label": "Vietnam 3 Regionen (HN · DN · HCM)",
+  "preset.vn-3-mien.tagline": "Direktvergleich: HUST (Hanoi), DUT (Da Nang) und HCMUT (Ho-Chi-Minh-Stadt) inkl. regionaler Lebenshaltungskosten.",
+  "preset.vn-tech-pathways.label": "Vietnam Privat & International",
+  "preset.vn-tech-pathways.tagline": "Offizielle Studiengebühren vor Stipendien: FPT University (9 Semester + OJT) vs. Fulbright Vietnam vs. RMIT Vietnam (3 Jahre).",
+  "preset.global-full-ride.label": "Vollstipendien Asien (SG · KR · JP)",
+  "preset.global-full-ride.tagline": "Asiatische Vollstipendien: NUS Singapur (3-Jahres-MOE-Bindung) vs. KAIST Korea vs. UTokyo Japan (MEXT).",
+  "preset.us-cs-pathways.label": "US-Informatikpfade (.edu)",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley (2+2 TAG) vs. Purdue (eingefrorene Gebühren) vs. USC (Presidential 50 %) laut .edu-Gebühren.",
+  "preset.accelerated-vs-retake.label": "3-Jahres-Studium vs. Co-op (AU · DE · CA)",
+  "preset.accelerated-vs-retake.tagline": "3-Jahres-Bachelor in Melbourne (Australien) & TU München (Deutschland) gegen bezahltes Waterloo Co-op (Kanada).",
+
+  "upgrade.applyUpgradeFirst": "Upgrade zuerst anwenden",
+  "shared.banner": "Ansicht von {n} geteilten Hochschule(n) — Ihr gespeicherter Arbeitsbereich bleibt unberührt.",
+  "shared.saveToMine": "In meinen Bereich speichern",
+  "shared.restoreMine": "Meinen Bereich wiederherstellen",
+  "notice.sharedSaved": "Geteilter Vergleich in Ihrem Arbeitsbereich gespeichert.",
+  "notice.workspaceRestored": "Gespeicherter Arbeitsbereich wiederhergestellt.",
+
+  "dti.title": "DTI-Tragfähigkeit nach Abschluss & Risiko-Warnungen",
+  "dti.subtitle": "Monatliche Kreditrate im Verhältnis zum Bruttoeinkommen ({salary}/Jahr über {years} Jahre) inkl. aller Cashflow-Warnungen.",
+  "dti.band.debt_free": "Schuldenfrei",
+  "dti.band.safe": "Sicher (<=8 %)",
+  "dti.band.manageable": "Tragbar (8–15 %)",
+  "dti.band.high_burden": "Hohe Belastung (>15 %)",
+  "dti.monthlyPayment": "Monatsrate",
+  "dti.monthlyIncome": "Monatliches Bruttoeinkommen",
+  "dti.totalInterest": "Gesamtzinsen",
+  "dti.breakEven": "Amortisationsdauer",
+  "dti.noAlerts": "Keine Cashflow- oder Schuldenwarnungen ausgelöst.",
 };
 
 export const es: Dictionary = {
@@ -990,6 +1020,36 @@ export const es: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "{credits} cr/sem supera la tarifa plana ({min}–{max} cr), sumando {extra} en matrícula adicional.",
   "alertMsg.ANNUAL_LOAN_SPIKE": "El préstamo del año {year} sube a {loan} (supera el umbral de {threshold}).",
   "alertMsg.HIGH_DEBT_TO_INCOME": "La deuda proyectada al graduarse ({debt}) supera el salario inicial esperado ({salary}).",
+
+  "preset.vn-3-mien.label": "Vietnam 3 Regiones (HN · DN · HCM)",
+  "preset.vn-3-mien.tagline": "Comparación directa: HUST (Hanói), DUT (Da Nang) y HCMUT (Ciudad Ho Chi Minh) con costo de vida regional.",
+  "preset.vn-tech-pathways.label": "Vietnam Privadas e Internacionales",
+  "preset.vn-tech-pathways.tagline": "Matrícula publicada (antes de becas): FPT University (9 semestres + OJT) vs. Fulbright Vietnam vs. RMIT Vietnam (3 años).",
+  "preset.global-full-ride.label": "Becas Completas Asia (SG · KR · JP)",
+  "preset.global-full-ride.tagline": "Becas totales en Asia: NUS Singapur (compromiso MOE 3 años) vs. KAIST Corea vs. UTokyo Japón (MEXT).",
+  "preset.us-cs-pathways.label": "Rutas de Informática en EE. UU. (.edu)",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley (2+2 TAG) vs. Purdue (matrícula congelada) vs. USC (Presidential 50 %) según tarifas .edu.",
+  "preset.accelerated-vs-retake.label": "Grado de 3 años vs. Co-op (AU · DE · CA)",
+  "preset.accelerated-vs-retake.tagline": "Grados de 3 años en Melbourne (Australia) y TU Múnich (Alemania) frente a Waterloo Co-op remunerado (Canadá).",
+
+  "upgrade.applyUpgradeFirst": "Aplica la mejora primero",
+  "shared.banner": "Viendo {n} universidad(es) compartida(s) — tu espacio guardado sigue intacto.",
+  "shared.saveToMine": "Guardar en mi espacio",
+  "shared.restoreMine": "Restaurar mi espacio",
+  "notice.sharedSaved": "Comparación compartida guardada en tu espacio.",
+  "notice.workspaceRestored": "Se restauró tu espacio guardado.",
+
+  "dti.title": "Capacidad de Pago DTI Post-Grado y Alertas de Riesgo",
+  "dti.subtitle": "Cuota mensual frente al ingreso bruto esperado ({salary}/año en {years} años) y todas las alertas financieras.",
+  "dti.band.debt_free": "Sin deuda",
+  "dti.band.safe": "Seguro (<=8%)",
+  "dti.band.manageable": "Manejable (8–15%)",
+  "dti.band.high_burden": "Carga alta (>15%)",
+  "dti.monthlyPayment": "Pago mensual",
+  "dti.monthlyIncome": "Ingreso bruto mensual",
+  "dti.totalInterest": "Intereses totales",
+  "dti.breakEven": "Retorno (Break-Even)",
+  "dti.noAlerts": "No se activaron alertas de flujo de caja ni de deuda.",
 };
 
 export const HUNTING_STAGES_DE: HuntingRoadmapStage[] = [

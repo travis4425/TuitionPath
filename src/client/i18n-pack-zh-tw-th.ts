@@ -496,6 +496,36 @@ export const zhTW: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "每學期 {credits} 學分超出定額區間（{min}–{max} 學分），增加 {extra} 額外學費。",
   "alertMsg.ANNUAL_LOAN_SPIKE": "第 {year} 年貸款升至 {loan}（超過 {threshold} 警戒門檻）。",
   "alertMsg.HIGH_DEBT_TO_INCOME": "預估畢業總負債（{debt}）高於預期起薪（{salary}）。",
+
+  "preset.vn-3-mien.label": "越南三區名校（河內 · 峴港 · 胡志明）",
+  "preset.vn-3-mien.tagline": "直接比較河內百科（HUST）、峴港百科（DUT）與胡志明百科（HCMUT）及各地生活費。",
+  "preset.vn-tech-pathways.label": "越南私立與國際大學",
+  "preset.vn-tech-pathways.tagline": "獎學金前官方學費比較：FPT 大學（9學期+OJT）對比越南傅爾布萊特對比 RMIT 越南（3年制）。",
+  "preset.global-full-ride.label": "亞洲全額獎學金（新加坡 · 韓國 · 日本）",
+  "preset.global-full-ride.tagline": "亞洲全獎路線比較：新加坡國立大學（MOE 3年綁約）對比韓國 KAIST 對比東京大學（MEXT）。",
+  "preset.us-cs-pathways.label": "美國資工升學路徑（.edu）",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley（2+2 TAG）對比普渡大學（凍漲）對比南加大（50%減免）。",
+  "preset.accelerated-vs-retake.label": "三年制學位 對比 帶薪實習（澳 · 德 · 加）",
+  "preset.accelerated-vs-retake.tagline": "比較墨爾本大學（澳洲）與慕尼黑工大（德國）3年制學位與高薪滑鐵盧 Co-op（加拿大）。",
+
+  "upgrade.applyUpgradeFirst": "請先套用升級方案",
+  "shared.banner": "正在檢視分享的 {n} 所大學 — 您儲存的工作區維持不變。",
+  "shared.saveToMine": "儲存至我的工作區",
+  "shared.restoreMine": "還原我的工作區",
+  "notice.sharedSaved": "已將分享比較儲存至您的工作區。",
+  "notice.workspaceRestored": "已還原您儲存的工作區。",
+
+  "dti.title": "畢業後 DTI 還款壓力與風險警示",
+  "dti.subtitle": "每月還款占預期稅前月薪比例（年薪 {salary} · {years} 年還款）與所有現金流警示。",
+  "dti.band.debt_free": "無負債",
+  "dti.band.safe": "安全 (<=8%)",
+  "dti.band.manageable": "可控 (8–15%)",
+  "dti.band.high_burden": "高負擔 (>15%)",
+  "dti.monthlyPayment": "每月還款額",
+  "dti.monthlyIncome": "預期稅前月薪",
+  "dti.totalInterest": "總貸款利息",
+  "dti.breakEven": "回本年數 ROI",
+  "dti.noAlerts": "未觸發任何現金流或負債風險警示。",
 };
 
 export const th: Dictionary = {
@@ -993,6 +1023,36 @@ export const th: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "{credits} หน่วยกิต/เทอม เกินช่วงเหมาจ่าย ({min}–{max}) ทำให้มีค่าหน่วยกิตเพิ่ม {extra}",
   "alertMsg.ANNUAL_LOAN_SPIKE": "ยอดกู้ปีที่ {year} พุ่งเป็น {loan} (เกินเกณฑ์ {threshold})",
   "alertMsg.HIGH_DEBT_TO_INCOME": "หนี้คาดการณ์เมื่อเรียนจบ ({debt}) สูงกว่าเงินเดือนเริ่มต้นที่คาดหวัง ({salary})",
+
+  "preset.vn-3-mien.label": "เวียดนาม 3 ภูมิภาค (ฮานอย · ดานัง · โฮจิมินห์)",
+  "preset.vn-3-mien.tagline": "เปรียบเทียบ HUST (ฮานอย), DUT (ดานัง) และ HCMUT (โฮจิมินห์) พร้อมค่าครองชีพตามภูมิภาค",
+  "preset.vn-tech-pathways.label": "มหาวิทยาลัยเอกชนและนานาชาติในเวียดนาม",
+  "preset.vn-tech-pathways.tagline": "เปรียบเทียบค่าเทอมทางการก่อนทุน: FPT (9 เทอม + OJT) เทียบกับ Fulbright Vietnam และ RMIT Vietnam (3 ปี)",
+  "preset.global-full-ride.label": "ทุนเต็มจำนวนเอเชีย (SG · KR · JP)",
+  "preset.global-full-ride.tagline": "เปรียบเทียบทุนเต็มจำนวน: NUS สิงคโปร์ (สัญญา MOE 3 ปี) เทียบ KAIST เกาหลี และ UTokyo ญี่ปุ่น (MEXT)",
+  "preset.us-cs-pathways.label": "เส้นทางวิทยาการคอมพิวเตอร์สหรัฐฯ (.edu)",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley (2+2 TAG) เทียบ Purdue (ตรึงค่าเทอม) และ USC (ลด 50%) จากข้อมูล .edu",
+  "preset.accelerated-vs-retake.label": "ปริญญา 3 ปี เทียบ Co-op (AU · DE · CA)",
+  "preset.accelerated-vs-retake.tagline": "เปรียบเทียบหลักสูตร 3 ปีที่ Melbourne (ออสเตรเลีย) และ TU Munich (เยอรมนี) กับ Waterloo Co-op (แคนาดา)",
+
+  "upgrade.applyUpgradeFirst": "ใช้การอัปเกรดก่อนเพื่อปลดล็อก",
+  "shared.banner": "กำลังดู {n} มหาวิทยาลัยจากลิงก์แชร์ — พื้นที่ทำงานที่บันทึกไว้ของคุณยังปลอดภัย",
+  "shared.saveToMine": "บันทึกลงพื้นที่ของฉัน",
+  "shared.restoreMine": "กู้คืนพื้นที่ของฉัน",
+  "notice.sharedSaved": "บันทึกชุดเปรียบเทียบที่แชร์ลงในพื้นที่ของคุณแล้ว",
+  "notice.workspaceRestored": "กู้คืนพื้นที่ทำงานที่บันทึกไว้ของคุณแล้ว",
+
+  "dti.title": "ความสามารถชำระหนี้หลังเรียนจบ (DTI) และการแจ้งเตือนความเสี่ยง",
+  "dti.subtitle": "ค่างวดรายเดือนเทียบกับรายได้คาดการณ์ ({salary}/ปี ระยะเวลา {years} ปี) พร้อมการแจ้งเตือนกระแสเงินสดทั้งหมด",
+  "dti.band.debt_free": "ปลอดหนี้",
+  "dti.band.safe": "ปลอดภัย (<=8%)",
+  "dti.band.manageable": "จัดการได้ (8–15%)",
+  "dti.band.high_burden": "ภาระสูง (>15%)",
+  "dti.monthlyPayment": "ผ่อนชำระรายเดือน",
+  "dti.monthlyIncome": "รายได้รวมรายเดือน",
+  "dti.totalInterest": "ดอกเบี้ยเงินกู้รวม",
+  "dti.breakEven": "ระยะเวลาคืนทุน",
+  "dti.noAlerts": "ไม่พบการแจ้งเตือนความเสี่ยงด้านกระแสเงินสดหรือหนี้สิน",
 };
 
 export const HUNTING_STAGES_ZH_TW: HuntingRoadmapStage[] = [

@@ -500,6 +500,36 @@ export const pt: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "{credits} cr/sem excede a faixa fixa ({min}–{max} cr), somando {extra} em taxas extras.",
   "alertMsg.ANNUAL_LOAN_SPIKE": "O empréstimo do ano {year} sobe para {loan} (acima do limite de {threshold}).",
   "alertMsg.HIGH_DEBT_TO_INCOME": "A dívida projetada na formatura ({debt}) supera o salário inicial esperado ({salary}).",
+
+  "preset.vn-3-mien.label": "Vietnã 3 Regiões (HN · DN · HCM)",
+  "preset.vn-3-mien.tagline": "Comparação direta: HUST (Hanói), DUT (Da Nang) e HCMUT (Ho Chi Minh), cada uma com custo de vida regional.",
+  "preset.vn-tech-pathways.label": "Vietnã Privadas e Internacionais",
+  "preset.vn-tech-pathways.tagline": "Anuidade oficial (antes de bolsas): FPT University (9 semestres + OJT) vs Fulbright Vietnam vs RMIT Vietnam (3 anos).",
+  "preset.global-full-ride.label": "Bolsas Integrais Ásia (SG · KR · JP)",
+  "preset.global-full-ride.tagline": "Bolsas integrais na Ásia: NUS Singapura (vínculo MOE 3 anos) vs KAIST Coreia vs UTokyo Japão (MEXT).",
+  "preset.us-cs-pathways.label": "Rotas de Computação nos EUA (.edu)",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley (2+2 TAG) vs Purdue (anuidade congelada) vs USC (isenção 50%) segundo tabelas .edu.",
+  "preset.accelerated-vs-retake.label": "Graduação 3 Anos vs Co-op (AU · DE · CA)",
+  "preset.accelerated-vs-retake.tagline": "Cursos de 3 anos em Melbourne (Austrália) e TU Munique (Alemanha) frente ao Waterloo Co-op remunerado (Canadá).",
+
+  "upgrade.applyUpgradeFirst": "Aplique a melhoria primeiro",
+  "shared.banner": "Visualizando {n} universidade(s) compartilhada(s) — seu espaço salvo permanece intacto.",
+  "shared.saveToMine": "Salvar no meu espaço",
+  "shared.restoreMine": "Restaurar meu espaço",
+  "notice.sharedSaved": "Comparação compartilhada salva no seu espaço.",
+  "notice.workspaceRestored": "Seu espaço salvo foi restaurado.",
+
+  "dti.title": "Acessibilidade DTI Pós-Formatura e Alertas de Risco",
+  "dti.subtitle": "Parcela mensal vs. renda bruta esperada ({salary}/ano em {years} anos) mais todos os alertas de fluxo de caixa.",
+  "dti.band.debt_free": "Sem dívida",
+  "dti.band.safe": "Seguro (<=8%)",
+  "dti.band.manageable": "Administrável (8–15%)",
+  "dti.band.high_burden": "Carga alta (>15%)",
+  "dti.monthlyPayment": "Parcela mensal",
+  "dti.monthlyIncome": "Renda bruta mensal",
+  "dti.totalInterest": "Juros totais",
+  "dti.breakEven": "Retorno (Break-Even)",
+  "dti.noAlerts": "Nenhum alerta de fluxo de caixa ou dívida acionado.",
 };
 
 export const it: Dictionary = {
@@ -1001,6 +1031,36 @@ export const it: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "{credits} cr/sem supera la fascia fissa ({min}–{max} cr), aggiungendo {extra} di tasse extra.",
   "alertMsg.ANNUAL_LOAN_SPIKE": "Il prestito dell'anno {year} sale a {loan} (oltre la soglia di {threshold}).",
   "alertMsg.HIGH_DEBT_TO_INCOME": "Il debito previsto alla laurea ({debt}) supera lo stipendio iniziale atteso ({salary}).",
+
+  "preset.vn-3-mien.label": "Vietnam 3 Regioni (HN · DN · HCM)",
+  "preset.vn-3-mien.tagline": "Confronto diretto: HUST (Hanoi), DUT (Da Nang) e HCMUT (Ho Chi Minh) con costo della vita regionale.",
+  "preset.vn-tech-pathways.label": "Vietnam Private e Internazionali",
+  "preset.vn-tech-pathways.tagline": "Rette ufficiali prima delle borse: FPT University (9 semestri + OJT) vs Fulbright Vietnam vs RMIT Vietnam (3 anni).",
+  "preset.global-full-ride.label": "Borse Totali Asia (SG · KR · JP)",
+  "preset.global-full-ride.tagline": "Borse totali in Asia: NUS Singapore (vincolo MOE 3 anni) vs KAIST Corea vs UTokyo Giappone (MEXT).",
+  "preset.us-cs-pathways.label": "Percorsi Informatica USA (.edu)",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley (2+2 TAG) vs Purdue (rette bloccate) vs USC (esenzione 50%) da tariffe .edu ufficiali.",
+  "preset.accelerated-vs-retake.label": "Laurea 3 Anni vs Co-op (AU · DE · CA)",
+  "preset.accelerated-vs-retake.tagline": "Lauree triennali a Melbourne (Australia) e TU Monaco (Germania) contro Waterloo Co-op retribuito (Canada).",
+
+  "upgrade.applyUpgradeFirst": "Applica prima il miglioramento",
+  "shared.banner": "Visualizzazione di {n} atenei condivisi — il tuo spazio salvato resta intatto.",
+  "shared.saveToMine": "Salva nel mio spazio",
+  "shared.restoreMine": "Ripristina il mio spazio",
+  "notice.sharedSaved": "Confronto condiviso salvato nel tuo spazio.",
+  "notice.workspaceRestored": "Il tuo spazio salvato è stato ripristinato.",
+
+  "dti.title": "Sostenibilità DTI Post-Laurea e Avvisi di Rischio",
+  "dti.subtitle": "Rata mensile rispetto al reddito lordo stimato ({salary}/anno su {years} anni) e tutti gli avvisi finanziari.",
+  "dti.band.debt_free": "Senza debiti",
+  "dti.band.safe": "Sicuro (<=8%)",
+  "dti.band.manageable": "Gestibile (8–15%)",
+  "dti.band.high_burden": "Carico elevato (>15%)",
+  "dti.monthlyPayment": "Rata mensile",
+  "dti.monthlyIncome": "Reddito lordo mensile",
+  "dti.totalInterest": "Interessi totali",
+  "dti.breakEven": "Rientro ROI",
+  "dti.noAlerts": "Nessun avviso di flusso di cassa o indebitamento attivo.",
 };
 
 export const HUNTING_STAGES_PT: HuntingRoadmapStage[] = [

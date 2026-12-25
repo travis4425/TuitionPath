@@ -107,4 +107,113 @@ describe("workspace-state hash routing, share URLs & snapshot persistence", () =
       null,
     );
   });
+
+  it("enforces server-parity bounds on profile, options, and allowlisted whatIf fields", () => {
+    const preset = STUDENT_PRESETS[0];
+    const basePayload = {
+      v: 1,
+      profile: preset.profile,
+      hunter: DEFAULTS.hunter,
+      options: preset.options.slice(0, 2),
+      whatIf: { loseMeritAfterYear1: false },
+    };
+
+    // Invalid loanTermYears (0, 31, non-integer 7.5)
+    for (const badTerm of [0, 31, 7.5]) {
+      assert.equal(
+        parseWorkspaceSnapshot(
+          JSON.stringify({
+            ...basePayload,
+            profile: { ...preset.profile, loanTermYears: badTerm },
+          }),
+          DEFAULTS,
+        ),
+        null,
+        `Should reject loanTermYears=${badTerm}`,
+      );
+    }
+
+    // Invalid workHoursPerWeek > 40 & defaultLoanAprPercent > 40
+    assert.equal(
+      parseWorkspaceSnapshot(
+        JSON.stringify({
+          ...basePayload,
+          profile: { ...preset.profile, workHoursPerWeek: 45 },
+        }),
+        DEFAULTS,
+      ),
+      null,
+    );
+    assert.equal(
+      parseWorkspaceSnapshot(
+        JSON.stringify({
+          ...basePayload,
+          profile: { ...preset.profile, defaultLoanAprPercent: 55 },
+        }),
+        DEFAULTS,
+      ),
+      null,
+    );
+
+    // Invalid whatIf bounds & wrong types
+    assert.equal(
+      parseWorkspaceSnapshot(
+        JSON.stringify({
+          ...basePayload,
+          whatIf: { creditsPerSemesterOverride: 30 },
+        }),
+        DEFAULTS,
+      ),
+      null,
+    );
+    assert.equal(
+      parseWorkspaceSnapshot(
+        JSON.stringify({
+          ...basePayload,
+          whatIf: { loseMeritAfterYear1: "yes" },
+        }),
+        DEFAULTS,
+      ),
+      null,
+    );
+
+    // Duplicate option.id & inverted flatRateMinCredits > flatRateMaxCredits
+    assert.equal(
+      parseWorkspaceSnapshot(
+        JSON.stringify({
+          ...basePayload,
+          options: [preset.options[0], preset.options[0]],
+        }),
+        DEFAULTS,
+      ),
+      null,
+    );
+    assert.equal(
+      parseWorkspaceSnapshot(
+        JSON.stringify({
+          ...basePayload,
+          options: [{ ...preset.options[0], flatRateMinCredits: 20, flatRateMaxCredits: 15 }],
+        }),
+        DEFAULTS,
+      ),
+      null,
+    );
+
+    // Unknown keys in whatIf must be stripped (never blindly spread)
+    const stripped = parseWorkspaceSnapshot(
+      JSON.stringify({
+        ...basePayload,
+        whatIf: {
+          loseMeritAfterYear1: true,
+          creditsPerSemesterOverride: 18,
+          injectedKey: "evil",
+        },
+      }),
+      DEFAULTS,
+    );
+    assert.ok(stripped);
+    assert.equal(stripped.whatIf.loseMeritAfterYear1, true);
+    assert.equal(stripped.whatIf.creditsPerSemesterOverride, 18);
+    assert.equal("injectedKey" in stripped.whatIf, false);
+  });
 });

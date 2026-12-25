@@ -475,6 +475,20 @@ export interface PlaybookAction {
   params?: Record<string, string | number>;
 }
 
+export type DtiBand = "debt_free" | "safe" | "manageable" | "high_burden";
+
+export interface DtiAffordabilityMetrics {
+  optionId: string;
+  optionName: string;
+  monthlyLoanPaymentUsd: number;
+  monthlyGrossIncomeUsd: number;
+  dtiPercent: number;
+  band: DtiBand;
+  totalDebtAtGraduationUsd: number;
+  totalLoanInterestUsd: number;
+  breakEvenRoiYears: number;
+}
+
 export interface ComparisonSummary {
   results: SimulationResult[];
   lowestDebtOptionId: string;

@@ -496,6 +496,36 @@ export const ru: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "{credits} кр/сем превышает фиксированный диапазон ({min}–{max} кр), добавляя {extra} доплат.",
   "alertMsg.ANNUAL_LOAN_SPIKE": "Заимствование за {year}-й год выросло до {loan} (выше порога {threshold}).",
   "alertMsg.HIGH_DEBT_TO_INCOME": "Прогнозируемый долг при выпуске ({debt}) превышает ожидаемую стартовую зарплату ({salary}).",
+
+  "preset.vn-3-mien.label": "Вьетнам 3 региона (Ханой · Дананг · Хошимин)",
+  "preset.vn-3-mien.tagline": "Прямое сравнение HUST (Ханой), DUT (Дананг) и HCMUT (Хошимин) с учётом стоимости жизни по регионам.",
+  "preset.vn-tech-pathways.label": "Вьетнам: частные и международные вузы",
+  "preset.vn-tech-pathways.tagline": "Официальная стоимость до стипендий: FPT University (9 сем. + OJT), Fulbright Vietnam и RMIT Vietnam (3 года).",
+  "preset.global-full-ride.label": "Полные стипендии Азии (SG · KR · JP)",
+  "preset.global-full-ride.tagline": "Полные гранты Азии: NUS Сингапур (отработка MOE 3 года), KAIST Корея и Токийский университет (MEXT).",
+  "preset.us-cs-pathways.label": "ИТ-маршруты в США (.edu)",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley (2+2 TAG), Purdue (заморозка цены) и USC (скидка 50%) по официальным данным .edu.",
+  "preset.accelerated-vs-retake.label": "3 года обучения vs Co-op (AU · DE · CA)",
+  "preset.accelerated-vs-retake.tagline": "Трёхлетний бакалавриат в Мельбурне (Австралия) и TU Мюнхен (Германия) против оплачиваемого Waterloo Co-op (Канада).",
+
+  "upgrade.applyUpgradeFirst": "Сначала примените улучшение",
+  "shared.banner": "Просмотр {n} вузов по общей ссылке — ваше сохранённое рабочее пространство не затронуто.",
+  "shared.saveToMine": "Сохранить в моё пространство",
+  "shared.restoreMine": "Восстановить моё пространство",
+  "notice.sharedSaved": "Общее сравнение сохранено в ваше рабочее пространство.",
+  "notice.workspaceRestored": "Ваше сохранённое рабочее пространство восстановлено.",
+
+  "dti.title": "Долговая нагрузка DTI после выпуска и предупреждения",
+  "dti.subtitle": "Ежемесячный платёж к ожидаемому доходу ({salary}/год на {years} лет) и все предупреждения по денежному потоку.",
+  "dti.band.debt_free": "Без долга",
+  "dti.band.safe": "Безопасно (<=8%)",
+  "dti.band.manageable": "Управляемо (8–15%)",
+  "dti.band.high_burden": "Высокая нагрузка (>15%)",
+  "dti.monthlyPayment": "Платёж в месяц",
+  "dti.monthlyIncome": "Месячный доход (брутто)",
+  "dti.totalInterest": "Переплата по процентам",
+  "dti.breakEven": "Окупаемость ROI",
+  "dti.noAlerts": "Предупреждений по денежному потоку и долгам нет.",
 };
 
 export const nl: Dictionary = {
@@ -993,6 +1023,36 @@ export const nl: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "{credits} cr/sem overschrijdt het vaste tarief ({min}–{max} cr), wat {extra} extra kost.",
   "alertMsg.ANNUAL_LOAN_SPIKE": "De lening in jaar {year} stijgt naar {loan} (boven de drempel van {threshold}).",
   "alertMsg.HIGH_DEBT_TO_INCOME": "De verwachte studieschuld ({debt}) is hoger dan het verwachte startsalaris ({salary}).",
+
+  "preset.vn-3-mien.label": "Vietnam 3 Regio's (HN · DN · HCM)",
+  "preset.vn-3-mien.tagline": "Directe vergelijking: HUST (Hanoi), DUT (Da Nang) en HCMUT (Ho Chi Minhstad) inclusief regionale leefkosten.",
+  "preset.vn-tech-pathways.label": "Vietnam Privé & Internationaal",
+  "preset.vn-tech-pathways.tagline": "Officiële tarieven vóór beurzen: FPT University (9 semesters + OJT) vs Fulbright Vietnam vs RMIT Vietnam (3 jaar).",
+  "preset.global-full-ride.label": "Volledige Beurzen Azië (SG · KR · JP)",
+  "preset.global-full-ride.tagline": "Volledige Aziatische beurzen: NUS Singapore (3 jaar MOE-plicht) vs KAIST Korea vs UTokyo Japan (MEXT).",
+  "preset.us-cs-pathways.label": "VS Informatica-routes (.edu)",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley (2+2 TAG) vs Purdue (bevroren collegegeld) vs USC (50% vrijstelling) uit .edu-tarieven.",
+  "preset.accelerated-vs-retake.label": "3-Jarige Bachelor vs Co-op (AU · DE · CA)",
+  "preset.accelerated-vs-retake.tagline": "3-jarige bachelor in Melbourne (Australië) & TU München (Duitsland) tegenover betaalde Waterloo Co-op (Canada).",
+
+  "upgrade.applyUpgradeFirst": "Pas eerst upgrade toe",
+  "shared.banner": "Weergave van {n} gedeelde universiteit(en) — je opgeslagen werkruimte blijft onaangetast.",
+  "shared.saveToMine": "Opslaan in mijn werkruimte",
+  "shared.restoreMine": "Mijn werkruimte herstellen",
+  "notice.sharedSaved": "Gedeelde vergelijking opgeslagen in je werkruimte.",
+  "notice.workspaceRestored": "Je opgeslagen werkruimte is hersteld.",
+
+  "dti.title": "DTI-betaalbaarheid na afstuderen & risicomeldingen",
+  "dti.subtitle": "Maandlast t.o.v. verwacht bruto-inkomen ({salary}/jaar over {years} jaar) plus alle kasstroomwaarschuwingen.",
+  "dti.band.debt_free": "Schuldenvrij",
+  "dti.band.safe": "Veilig (<=8%)",
+  "dti.band.manageable": "Beheersbaar (8–15%)",
+  "dti.band.high_burden": "Hoge last (>15%)",
+  "dti.monthlyPayment": "Maandelijkse aflossing",
+  "dti.monthlyIncome": "Maandelijks bruto-inkomen",
+  "dti.totalInterest": "Totale leningrente",
+  "dti.breakEven": "Terugverdientijd",
+  "dti.noAlerts": "Geen kasstroom- of schuldrisicomeldingen actief.",
 };
 
 export const HUNTING_STAGES_RU: HuntingRoadmapStage[] = [

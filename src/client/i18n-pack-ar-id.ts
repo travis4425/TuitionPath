@@ -496,6 +496,36 @@ export const ar: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "{credits} ساعة/فصل تتجاوز النطاق الثابت ({min}–{max}) مما يضيف {extra} رسومًا إضافية.",
   "alertMsg.ANNUAL_LOAN_SPIKE": "يرتفع الاقتراض في السنة {year} إلى {loan} (متجاوزًا حد {threshold}).",
   "alertMsg.HIGH_DEBT_TO_INCOME": "الدين المتوقع عند التخرج ({debt}) يتجاوز الراتب الابتدائي المتوقع ({salary}).",
+
+  "preset.vn-3-mien.label": "فيتنام 3 مناطق (هانوي · دا نانغ · هو تشي منه)",
+  "preset.vn-3-mien.tagline": "مقارنة مباشرة بين HUST وDUT وHCMUT مع تكلفة المعيشة لكل منطقة.",
+  "preset.vn-tech-pathways.label": "الجامعات الخاصة والدولية في فيتنام",
+  "preset.vn-tech-pathways.tagline": "مقارنة الرسوم المعلنة قبل المنح: جامعة FPT مقابل فولبرايت فيتنام مقابل RMIT فيتنام (3 سنوات).",
+  "preset.global-full-ride.label": "المنح الكاملة في آسيا (SG · KR · JP)",
+  "preset.global-full-ride.tagline": "أبرز المنح الكاملة: NUS سنغافورة (التزام عمل 3 سنوات) مقابل KAIST كوريا مقابل جامعة طوكيو (MEXT).",
+  "preset.us-cs-pathways.label": "مسارات علوم الحاسوب في أمريكا (.edu)",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley (2+2) مقابل Purdue (رسوم ثابتة) مقابل USC (إعفاء 50%) من جداول .edu الرسمية.",
+  "preset.accelerated-vs-retake.label": "بكالوريوس 3 سنوات مقابل Co-op (AU · DE · CA)",
+  "preset.accelerated-vs-retake.tagline": "مقارنة برامج 3 سنوات في ملبورن وميونخ التقنية مع برنامج واترلو Co-op المدفوع في كندا.",
+
+  "upgrade.applyUpgradeFirst": "طبّق الترقية أولًا للفتح",
+  "shared.banner": "عرض {n} جامعة من رابط مشترك — مساحة عملك المحفوظة لم تتغير.",
+  "shared.saveToMine": "حفظ في مساحتي",
+  "shared.restoreMine": "استعادة مساحتي",
+  "notice.sharedSaved": "تم حفظ المقارنة المشتركة في مساحة عملك.",
+  "notice.workspaceRestored": "تمت استعادة مساحة عملك المحفوظة.",
+
+  "dti.title": "القدرة على سداد الدين بعد التخرج (DTI) وتنبيهات المخاطر",
+  "dti.subtitle": "القسط الشهري مقارنة بالدخل الإجمالي المتوقع ({salary}/سنويًا خلال {years} سنوات) مع كافة تنبيهات التدفق النقدي.",
+  "dti.band.debt_free": "بلا ديون",
+  "dti.band.safe": "آمن (<=8%)",
+  "dti.band.manageable": "مقبول (8–15%)",
+  "dti.band.high_burden": "عبء مرتفع (>15%)",
+  "dti.monthlyPayment": "القسط الشهري",
+  "dti.monthlyIncome": "الدخل الإجمالي الشهري",
+  "dti.totalInterest": "إجمالي الفوائد",
+  "dti.breakEven": "فترة استرداد التكلفة",
+  "dti.noAlerts": "لا توجد تنبيهات مخاطر للتدفق النقدي أو الديون.",
 };
 
 export const id: Dictionary = {
@@ -993,6 +1023,36 @@ export const id: Dictionary = {
   "alertMsg.OVERLOAD_SURCHARGE": "{credits} SKS/sem melebihi rentang tetap ({min}–{max} SKS), menambah biaya {extra}.",
   "alertMsg.ANNUAL_LOAN_SPIKE": "Pinjaman Tahun {year} melonjak ke {loan} (melewati ambang {threshold}).",
   "alertMsg.HIGH_DEBT_TO_INCOME": "Proyeksi utang kelulusan ({debt}) melebihi perkiraan gaji awal ({salary}).",
+
+  "preset.vn-3-mien.label": "Vietnam 3 Wilayah (HN · DN · HCM)",
+  "preset.vn-3-mien.tagline": "Perbandingan langsung: HUST (Hanoi), DUT (Da Nang), dan HCMUT (Ho Chi Minh) beserta biaya hidup tiap wilayah.",
+  "preset.vn-tech-pathways.label": "Vietnam Swasta & Internasional",
+  "preset.vn-tech-pathways.tagline": "Perbandingan biaya resmi sebelum beasiswa: FPT University (9 sem + OJT) vs Fulbright Vietnam vs RMIT Vietnam (3 thn).",
+  "preset.global-full-ride.label": "Beasiswa Penuh Asia (SG · KR · JP)",
+  "preset.global-full-ride.tagline": "Beasiswa penuh Asia: NUS Singapura (ikatan MOE 3 thn) vs KAIST Korea vs UTokyo Jepang (MEXT).",
+  "preset.us-cs-pathways.label": "Jalur Ilmu Komputer AS (.edu)",
+  "preset.us-cs-pathways.tagline": "De Anza → UC Berkeley (2+2 TAG) vs Purdue (biaya tetap) vs USC (potongan 50%) dari jadwal biaya .edu resmi.",
+  "preset.accelerated-vs-retake.label": "Gelar 3 Tahun vs Co-op (AU · DE · CA)",
+  "preset.accelerated-vs-retake.tagline": "Gelar standar 3 tahun di Melbourne (Australia) & TU Munich (Jerman) dibanding Waterloo Co-op berbayar (Kanada).",
+
+  "upgrade.applyUpgradeFirst": "Terapkan peningkatan dulu",
+  "shared.banner": "Menampilkan {n} kampus dari tautan bersama — ruang kerja tersimpan Anda tetap aman.",
+  "shared.saveToMine": "Simpan ke Ruang Kerja Saya",
+  "shared.restoreMine": "Pulihkan Ruang Kerja Saya",
+  "notice.sharedSaved": "Perbandingan bersama disimpan ke ruang kerja Anda.",
+  "notice.workspaceRestored": "Ruang kerja tersimpan Anda telah dipulihkan.",
+
+  "dti.title": "Keterjangkauan DTI Pascakelulusan & Peringatan Risiko",
+  "dti.subtitle": "Cicilan bulanan dibanding proyeksi pendapatan kotor ({salary}/thn selama {years} thn) beserta seluruh peringatan arus kas.",
+  "dti.band.debt_free": "Bebas Utang",
+  "dti.band.safe": "Aman (<=8%)",
+  "dti.band.manageable": "Terkendali (8–15%)",
+  "dti.band.high_burden": "Beban Tinggi (>15%)",
+  "dti.monthlyPayment": "Cicilan Bulanan",
+  "dti.monthlyIncome": "Pendapatan Kotor Bulanan",
+  "dti.totalInterest": "Total Bunga Pinjaman",
+  "dti.breakEven": "Balik Modal (ROI)",
+  "dti.noAlerts": "Tidak ada peringatan risiko arus kas atau utang.",
 };
 
 export const HUNTING_STAGES_AR: HuntingRoadmapStage[] = [

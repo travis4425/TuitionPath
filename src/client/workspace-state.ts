@@ -1,14 +1,37 @@
-import type {
-  AidItem,
-  CollegeOption,
-  StudentHunterProfile,
-  StudentProfile,
-  WhatIfParams,
+import {
+  REGION_LABELS,
+  type AidItem,
+  type CollegeOption,
+  type StudentHunterProfile,
+  type StudentProfile,
+  type WhatIfParams,
 } from "../core/types";
 
 export const WORKSPACE_STORAGE_KEY = "uniatlas_workspace_v1";
 const MAX_SHARED_SCHOOLS = 5;
+const MAX_AID_ITEMS = 50;
+const MAX_MONEY_USD = 10_000_000;
+const MAX_WEEKLY_HOURS = 40;
+const MAX_HOURLY_WAGE = 500;
+const MAX_NAME_LENGTH = 120;
+const MAX_ID_LENGTH = 64;
 const SAFE_SCHOOL_ID_REGEX = /^[a-z0-9-]+$/i;
+
+const VALID_COLLEGE_TYPES: ReadonlySet<string> = new Set([
+  "transfer_2plus2",
+  "public_in_state",
+  "private_merit",
+  "custom",
+]);
+
+const VALID_BILLING_MODELS: ReadonlySet<string> = new Set([
+  "per_credit",
+  "per_course",
+  "per_semester_block",
+  "flat_rate_band",
+]);
+
+const VALID_REGIONS: ReadonlySet<string> = new Set(Object.keys(REGION_LABELS));
 
 export type AppPage = "tuition" | "scholarships" | "simulator";
 
@@ -36,12 +59,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isFiniteNum(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
+function isFiniteInRange(
+  value: unknown,
+  min: number,
+  max: number,
+  opts?: { exclusiveMin?: boolean; integer?: boolean },
+): value is number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return false;
+  if (opts?.integer && !Number.isInteger(value)) return false;
+  if (opts?.exclusiveMin ? value <= min : value < min) return false;
+  if (value > max) return false;
+  return true;
 }
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
+function isNonEmptyString(value: unknown, maxLen: number): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value.trim().length <= maxLen;
 }
 
 function isValidPage(value: string): value is AppPage {
@@ -99,36 +131,249 @@ export function buildShareUrl(
   return `${cleanBase}#${page}?schools=${ids.join(",")}`;
 }
 
+function parseProfile(raw: unknown, fallback: StudentProfile): StudentProfile | null {
+  if (!isRecord(raw)) return null;
+
+  const name = isNonEmptyString(raw.name, MAX_NAME_LENGTH) ? raw.name.trim() : fallback.name;
+  const major = isNonEmptyString(raw.major, MAX_NAME_LENGTH) ? raw.major.trim() : fallback.major;
+
+  if (
+    !isFiniteInRange(raw.expectedStartingSalary, 0, MAX_MONEY_USD, { exclusiveMin: true }) ||
+    !isFiniteInRange(raw.annualFamilyContribution, 0, MAX_MONEY_USD) ||
+    !isFiniteInRange(raw.workHoursPerWeek, 0, MAX_WEEKLY_HOURS) ||
+    !isFiniteInRange(raw.hourlyWage, 0, MAX_HOURLY_WAGE) ||
+    !isFiniteInRange(raw.weeksPerYear, 0, 52) ||
+    !isFiniteInRange(raw.defaultLoanAprPercent, 0, 40) ||
+    !isFiniteInRange(raw.loanTermYears, 1, 30, { integer: true })
+  ) {
+    return null;
+  }
+
+  const extra: Partial<StudentProfile> = {};
+
+  if (raw.region !== undefined) {
+    if (typeof raw.region !== "string" || !VALID_REGIONS.has(raw.region)) return null;
+    extra.region = raw.region as StudentProfile["region"];
+  } else if (fallback.region !== undefined) {
+    extra.region = fallback.region;
+  }
+
+  if (raw.totalDegreeCredits !== undefined) {
+    if (!isFiniteInRange(raw.totalDegreeCredits, 30, 240, { integer: true })) return null;
+    extra.totalDegreeCredits = raw.totalDegreeCredits;
+  } else if (fallback.totalDegreeCredits !== undefined) {
+    extra.totalDegreeCredits = fallback.totalDegreeCredits;
+  }
+
+  if (raw.apOrTransferCredits !== undefined) {
+    if (!isFiniteInRange(raw.apOrTransferCredits, 0, 60, { integer: true })) return null;
+    extra.apOrTransferCredits = raw.apOrTransferCredits;
+  } else if (fallback.apOrTransferCredits !== undefined) {
+    extra.apOrTransferCredits = fallback.apOrTransferCredits;
+  }
+
+  if (raw.creditsPerSemester !== undefined) {
+    if (!isFiniteInRange(raw.creditsPerSemester, 6, 24, { integer: true })) return null;
+    extra.creditsPerSemester = raw.creditsPerSemester;
+  } else if (fallback.creditsPerSemester !== undefined) {
+    extra.creditsPerSemester = fallback.creditsPerSemester;
+  }
+
+  if (raw.summerCreditsPerYear !== undefined) {
+    if (!isFiniteInRange(raw.summerCreditsPerYear, 0, 12, { integer: true })) return null;
+    extra.summerCreditsPerYear = raw.summerCreditsPerYear;
+  } else if (fallback.summerCreditsPerYear !== undefined) {
+    extra.summerCreditsPerYear = fallback.summerCreditsPerYear;
+  }
+
+  if (raw.failedOrRetakenCredits !== undefined) {
+    if (!isFiniteInRange(raw.failedOrRetakenCredits, 0, 36, { integer: true })) return null;
+    extra.failedOrRetakenCredits = raw.failedOrRetakenCredits;
+  } else if (fallback.failedOrRetakenCredits !== undefined) {
+    extra.failedOrRetakenCredits = fallback.failedOrRetakenCredits;
+  }
+
+  return {
+    name,
+    division: "College/University",
+    major,
+    expectedStartingSalary: raw.expectedStartingSalary,
+    annualFamilyContribution: raw.annualFamilyContribution,
+    workHoursPerWeek: raw.workHoursPerWeek,
+    hourlyWage: raw.hourlyWage,
+    weeksPerYear: raw.weeksPerYear,
+    defaultLoanAprPercent: raw.defaultLoanAprPercent,
+    loanTermYears: raw.loanTermYears,
+    ...extra,
+  };
+}
+
 function isValidOption(item: unknown): item is CollegeOption {
   if (!isRecord(item)) return false;
-  return (
-    isNonEmptyString(item.id) &&
-    isNonEmptyString(item.name) &&
-    isFiniteNum(item.annualTuitionYears1To2) &&
-    item.annualTuitionYears1To2 >= 0 &&
-    isFiniteNum(item.annualTuitionYears3To4) &&
-    item.annualTuitionYears3To4 >= 0 &&
-    isFiniteNum(item.annualLivingCost) &&
-    item.annualLivingCost >= 0 &&
-    isFiniteNum(item.annualMeritScholarship) &&
-    isFiniteNum(item.annualNeedGrant) &&
-    isFiniteNum(item.tuitionInflationPercent)
-  );
+  if (
+    !isNonEmptyString(item.id, MAX_ID_LENGTH) ||
+    !isNonEmptyString(item.name, MAX_NAME_LENGTH) ||
+    typeof item.type !== "string" ||
+    !VALID_COLLEGE_TYPES.has(item.type) ||
+    !isFiniteInRange(item.annualTuitionYears1To2, 0, MAX_MONEY_USD) ||
+    !isFiniteInRange(item.annualTuitionYears3To4, 0, MAX_MONEY_USD) ||
+    !isFiniteInRange(item.annualLivingCost, 0, MAX_MONEY_USD) ||
+    !isFiniteInRange(item.annualMeritScholarship, 0, MAX_MONEY_USD) ||
+    !isFiniteInRange(item.annualNeedGrant, 0, MAX_MONEY_USD) ||
+    !isFiniteInRange(item.tuitionInflationPercent, -20, 50)
+  ) {
+    return false;
+  }
+
+  if (
+    item.scholarshipRenewalGpa !== undefined &&
+    !isFiniteInRange(item.scholarshipRenewalGpa, 0, 5)
+  ) {
+    return false;
+  }
+  if (
+    item.flatRateMinCredits !== undefined &&
+    !isFiniteInRange(item.flatRateMinCredits, 1, 24, { integer: true })
+  ) {
+    return false;
+  }
+  if (
+    item.flatRateMaxCredits !== undefined &&
+    !isFiniteInRange(item.flatRateMaxCredits, 1, 30, { integer: true })
+  ) {
+    return false;
+  }
+  if (
+    typeof item.flatRateMinCredits === "number" &&
+    typeof item.flatRateMaxCredits === "number" &&
+    item.flatRateMinCredits > item.flatRateMaxCredits
+  ) {
+    return false;
+  }
+  if (
+    item.tuitionPercentScholarship !== undefined &&
+    !isFiniteInRange(item.tuitionPercentScholarship, 0, 100)
+  ) {
+    return false;
+  }
+  if (
+    item.oneTimeEntryGrantUsd !== undefined &&
+    !isFiniteInRange(item.oneTimeEntryGrantUsd, 0, MAX_MONEY_USD)
+  ) {
+    return false;
+  }
+  if (
+    item.perCreditOverloadUsd !== undefined &&
+    !isFiniteInRange(item.perCreditOverloadUsd, 0, 100_000)
+  ) {
+    return false;
+  }
+  if (
+    item.maxScholarshipSemesters !== undefined &&
+    !isFiniteInRange(item.maxScholarshipSemesters, 1, 16, { integer: true })
+  ) {
+    return false;
+  }
+  if (
+    item.coopSemestersCount !== undefined &&
+    !isFiniteInRange(item.coopSemestersCount, 0, 3, { integer: true })
+  ) {
+    return false;
+  }
+  if (
+    item.coopNetEarningsPerTermUsd !== undefined &&
+    !isFiniteInRange(item.coopNetEarningsPerTermUsd, 0, MAX_MONEY_USD)
+  ) {
+    return false;
+  }
+  if (
+    item.totalDegreeCredits !== undefined &&
+    !isFiniteInRange(item.totalDegreeCredits, 30, 240, { integer: true })
+  ) {
+    return false;
+  }
+  if (
+    item.region !== undefined &&
+    (typeof item.region !== "string" || !VALID_REGIONS.has(item.region))
+  ) {
+    return false;
+  }
+  if (
+    item.billingModel !== undefined &&
+    (typeof item.billingModel !== "string" || !VALID_BILLING_MODELS.has(item.billingModel))
+  ) {
+    return false;
+  }
+  if (item.officialSourceUrl !== undefined) {
+    if (!isNonEmptyString(item.officialSourceUrl, 500)) return false;
+    try {
+      const parsedUrl = new URL(item.officialSourceUrl);
+      if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function parseWhatIf(raw: unknown): WhatIfParams | null {
+  if (raw === undefined) return { loseMeritAfterYear1: false };
+  if (!isRecord(raw)) return null;
+
+  const out: WhatIfParams = {};
+
+  if (raw.loseMeritAfterYear1 !== undefined) {
+    if (typeof raw.loseMeritAfterYear1 !== "boolean") return null;
+    out.loseMeritAfterYear1 = raw.loseMeritAfterYear1;
+  }
+  if (raw.includeLivingCosts !== undefined) {
+    if (typeof raw.includeLivingCosts !== "boolean") return null;
+    out.includeLivingCosts = raw.includeLivingCosts;
+  }
+  if (raw.loanAprPercentOverride !== undefined) {
+    if (!isFiniteInRange(raw.loanAprPercentOverride, 0, 40)) return null;
+    out.loanAprPercentOverride = raw.loanAprPercentOverride;
+  }
+  if (raw.workHoursPerWeekOverride !== undefined) {
+    if (!isFiniteInRange(raw.workHoursPerWeekOverride, 0, MAX_WEEKLY_HOURS)) return null;
+    out.workHoursPerWeekOverride = raw.workHoursPerWeekOverride;
+  }
+  if (raw.tuitionInflationPercentOverride !== undefined) {
+    if (!isFiniteInRange(raw.tuitionInflationPercentOverride, -20, 50)) return null;
+    out.tuitionInflationPercentOverride = raw.tuitionInflationPercentOverride;
+  }
+  if (raw.creditsPerSemesterOverride !== undefined) {
+    if (!isFiniteInRange(raw.creditsPerSemesterOverride, 6, 24, { integer: true })) return null;
+    out.creditsPerSemesterOverride = raw.creditsPerSemesterOverride;
+  }
+  if (raw.apOrTransferCreditsOverride !== undefined) {
+    if (!isFiniteInRange(raw.apOrTransferCreditsOverride, 0, 60, { integer: true })) return null;
+    out.apOrTransferCreditsOverride = raw.apOrTransferCreditsOverride;
+  }
+  if (raw.summerCreditsPerYearOverride !== undefined) {
+    if (!isFiniteInRange(raw.summerCreditsPerYearOverride, 0, 12, { integer: true })) return null;
+    out.summerCreditsPerYearOverride = raw.summerCreditsPerYearOverride;
+  }
+  if (raw.failedOrRetakenCreditsOverride !== undefined) {
+    if (!isFiniteInRange(raw.failedOrRetakenCreditsOverride, 0, 36, { integer: true })) return null;
+    out.failedOrRetakenCreditsOverride = raw.failedOrRetakenCreditsOverride;
+  }
+
+  return out;
 }
 
 function isValidAidItem(item: unknown): item is AidItem {
   if (!isRecord(item)) return false;
   return (
-    isNonEmptyString(item.id) &&
-    isNonEmptyString(item.name) &&
+    isNonEmptyString(item.id, MAX_ID_LENGTH) &&
+    isNonEmptyString(item.name, MAX_NAME_LENGTH) &&
     (item.category === "scholarship" ||
       item.category === "grant" ||
       item.category === "work_study" ||
       item.category === "assistantship") &&
-    isFiniteNum(item.annualValueUsd) &&
-    item.annualValueUsd >= 0 &&
-    isFiniteNum(item.weeklyHours) &&
-    item.weeklyHours >= 0
+    isFiniteInRange(item.annualValueUsd, 0, MAX_MONEY_USD) &&
+    isFiniteInRange(item.weeklyHours, 0, MAX_WEEKLY_HOURS) &&
+    (item.notes === undefined || (typeof item.notes === "string" && item.notes.length <= 300))
   );
 }
 
@@ -139,7 +384,7 @@ export function serializeWorkspace(snap: Omit<WorkspaceSnapshot, "v">): string {
     hunter: snap.hunter,
     options: snap.options.slice(0, MAX_SHARED_SCHOOLS),
     whatIf: snap.whatIf,
-    ...(snap.aidCatalog ? { aidCatalog: snap.aidCatalog } : {}),
+    ...(snap.aidCatalog ? { aidCatalog: snap.aidCatalog.slice(0, MAX_AID_ITEMS) } : {}),
     ...(snap.activePresetId !== undefined ? { activePresetId: snap.activePresetId } : {}),
   };
   return JSON.stringify(payload);
@@ -161,29 +406,21 @@ export function parseWorkspaceSnapshot(
     return null;
   }
   if (parsed.options.length > MAX_SHARED_SCHOOLS) return null;
-  if (!parsed.options.every(isValidOption)) return null;
 
-  const p = parsed.profile;
-  if (
-    !isFiniteNum(p.expectedStartingSalary) ||
-    !isFiniteNum(p.annualFamilyContribution) ||
-    !isFiniteNum(p.workHoursPerWeek) ||
-    !isFiniteNum(p.hourlyWage) ||
-    !isFiniteNum(p.weeksPerYear) ||
-    !isFiniteNum(p.defaultLoanAprPercent) ||
-    !isFiniteNum(p.loanTermYears)
-  ) {
-    return null;
+  const seenOptionIds = new Set<string>();
+  for (const opt of parsed.options) {
+    if (!isValidOption(opt)) return null;
+    if (seenOptionIds.has(opt.id)) return null;
+    seenOptionIds.add(opt.id);
   }
+
+  const profile = parseProfile(parsed.profile, defaults.profile);
+  if (!profile) return null;
 
   const h = parsed.hunter;
   if (
-    !isFiniteNum(h.gpaScale4) ||
-    h.gpaScale4 < 0 ||
-    h.gpaScale4 > 4.0 ||
-    !isFiniteNum(h.ieltsScore) ||
-    h.ieltsScore < 0 ||
-    h.ieltsScore > 9.0 ||
+    !isFiniteInRange(h.gpaScale4, 0, 4.0) ||
+    !isFiniteInRange(h.ieltsScore, 0, 9.0) ||
     typeof h.hasResearchOrOlympiad !== "boolean" ||
     typeof h.hasCommunityLeadership !== "boolean" ||
     typeof h.needsFinancialAid !== "boolean"
@@ -191,26 +428,30 @@ export function parseWorkspaceSnapshot(
     return null;
   }
 
-  const profile: StudentProfile = {
-    ...defaults.profile,
-    ...(p as Partial<StudentProfile>),
-    division: "College/University",
-  };
-
   const hunter: StudentHunterProfile = {
-    ...defaults.hunter,
-    ...(h as Partial<StudentHunterProfile>),
+    gpaScale4: h.gpaScale4,
+    ieltsScore: h.ieltsScore,
     studentStage: h.studentStage === "current" ? "current" : "incoming",
+    hasResearchOrOlympiad: h.hasResearchOrOlympiad,
+    hasCommunityLeadership: h.hasCommunityLeadership,
+    needsFinancialAid: h.needsFinancialAid,
+    ...(isFiniteInRange(h.satScore, 400, 1600, { integer: true }) ? { satScore: h.satScore } : {}),
   };
 
-  const whatIf: WhatIfParams = isRecord(parsed.whatIf)
-    ? { ...(parsed.whatIf as WhatIfParams) }
-    : { loseMeritAfterYear1: false };
+  const whatIf = parseWhatIf(parsed.whatIf);
+  if (!whatIf) return null;
 
-  const aidCatalog =
-    Array.isArray(parsed.aidCatalog) && parsed.aidCatalog.every(isValidAidItem)
-      ? parsed.aidCatalog
-      : undefined;
+  let aidCatalog: AidItem[] | undefined;
+  if (parsed.aidCatalog !== undefined) {
+    if (
+      !Array.isArray(parsed.aidCatalog) ||
+      parsed.aidCatalog.length > MAX_AID_ITEMS ||
+      !parsed.aidCatalog.every(isValidAidItem)
+    ) {
+      return null;
+    }
+    aidCatalog = parsed.aidCatalog;
+  }
 
   const activePresetId =
     typeof parsed.activePresetId === "string" || parsed.activePresetId === null
@@ -221,7 +462,7 @@ export function parseWorkspaceSnapshot(
     v: 1,
     profile,
     hunter,
-    options: parsed.options,
+    options: parsed.options as CollegeOption[],
     whatIf,
     ...(aidCatalog !== undefined ? { aidCatalog } : {}),
     ...(activePresetId !== undefined ? { activePresetId } : {}),

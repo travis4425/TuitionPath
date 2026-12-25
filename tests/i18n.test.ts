@@ -242,6 +242,8 @@ describe("i18n hunting stages", () => {
       "chat.openBtn",
       "catalog.scholCountOne",
       "filter.countryAria",
+      "preset.us-cs-pathways.label",
+      "dti.title",
     ];
 
     for (const [code, pack] of Object.entries(extraPacks)) {

@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   round2,
+  calculateDtiMetrics,
   calculateMonthlyLoanPayment,
   simulateCollegeOption,
   compareOptions,
@@ -454,5 +455,52 @@ describe("3-year per_credit billing & includeLivingCosts toggle", () => {
     assert.ok(tuitionOnly.years.every((y) => y.livingCost === 0));
     assert.ok(tuitionOnly.totalGrossCost < withLiving.totalGrossCost);
     assert.ok(tuitionOnly.totalDebtAtGraduation <= withLiving.totalDebtAtGraduation);
+  });
+});
+
+describe("calculateDtiMetrics", () => {
+  it("classifies debt_free, safe (<=8%), manageable (8-15%), high_burden (>15%) and guards 0 salary", () => {
+    const baseRes = simulateCollegeOption(BASE_OPTION, BASE_PROFILE);
+
+    const debtFree = calculateDtiMetrics(
+      { ...baseRes, totalDebtAtGraduation: 0, monthlyLoanPayment: 0, totalLoanInterest: 0 },
+      72_000,
+    );
+    assert.equal(debtFree.band, "debt_free");
+    assert.equal(debtFree.dtiPercent, 0);
+    assert.equal(debtFree.monthlyGrossIncomeUsd, 6_000);
+
+    // $480 / $6,000 = 8.0% -> safe
+    const safe = calculateDtiMetrics(
+      { ...baseRes, totalDebtAtGraduation: 40_000, monthlyLoanPayment: 480 },
+      72_000,
+    );
+    assert.equal(safe.band, "safe");
+    assert.equal(safe.dtiPercent, 8);
+
+    // $720 / $6,000 = 12.0% -> manageable
+    const manageable = calculateDtiMetrics(
+      { ...baseRes, totalDebtAtGraduation: 65_000, monthlyLoanPayment: 720 },
+      72_000,
+    );
+    assert.equal(manageable.band, "manageable");
+    assert.equal(manageable.dtiPercent, 12);
+
+    // $1,200 / $6,000 = 20.0% -> high_burden
+    const highBurden = calculateDtiMetrics(
+      { ...baseRes, totalDebtAtGraduation: 110_000, monthlyLoanPayment: 1_200 },
+      72_000,
+    );
+    assert.equal(highBurden.band, "high_burden");
+    assert.equal(highBurden.dtiPercent, 20);
+
+    // expectedStartingSalary === 0 guard -> no NaN/Infinity
+    const zeroSalary = calculateDtiMetrics(
+      { ...baseRes, totalDebtAtGraduation: 25_000, monthlyLoanPayment: 280 },
+      0,
+    );
+    assert.equal(zeroSalary.monthlyGrossIncomeUsd, 0);
+    assert.equal(zeroSalary.dtiPercent, 0);
+    assert.ok(Number.isFinite(zeroSalary.dtiPercent));
   });
 });

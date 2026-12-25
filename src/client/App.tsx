@@ -20,7 +20,6 @@ import {
   REGION_LABELS,
   REGION_TO_CONTINENT,
   type AidItem,
-  type CashflowAlert,
   type CollegeOption,
   type ComparisonSummary,
   type ContinentCode,
@@ -38,6 +37,7 @@ import {
   type StudentProfile,
   type WhatIfParams,
 } from "../core/types";
+import { formatLocalizedAlert } from "./alert-format";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LanguagePicker } from "./components/LanguagePicker";
 import { GUIDE_DISMISSED_STORAGE_KEY, OnboardingBanner } from "./components/OnboardingBanner";
@@ -52,6 +52,9 @@ import {
   type AppPage,
 } from "./workspace-state";
 
+const AffordabilityDtiPanel = lazy(() =>
+  import("./components/AffordabilityDtiPanel").then((m) => ({ default: m.AffordabilityDtiPanel })),
+);
 const AssistantChatbox = lazy(() =>
   import("./components/AssistantChatbox").then((m) => ({ default: m.AssistantChatbox })),
 );
@@ -109,24 +112,6 @@ const VN_CITIES = ["ALL", "Hà Nội", "TP.HCM", "Đà Nẵng", "Huế", "Cần 
 function readPageFromHash(): AppPage {
   if (typeof window === "undefined") return "tuition";
   return parseHashState(window.location.hash).page;
-}
-
-function formatLocalizedAlert(
-  alert: CashflowAlert,
-  currency: DisplayCurrency,
-  language: string,
-  t: (key: TKey, vars?: Record<string, string | number>) => string,
-): string {
-  if (!alert.params) return alert.message;
-  const vars: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(alert.params)) {
-    if (k.endsWith("Usd")) {
-      vars[k.slice(0, -3)] = formatMoney(Number(v), currency, language);
-    } else {
-      vars[k] = v;
-    }
-  }
-  return t(`alertMsg.${alert.code}` as TKey, vars);
 }
 
 const DEFAULT_PROFILE: StudentProfile = {
@@ -212,6 +197,7 @@ export function App() {
   const [page, setPage] = useState<AppPage>(() => readPageFromHash());
   const [presets, setPresets] = useState<StudentPreset[]>([]);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const [viewingSharedLink, setViewingSharedLink] = useState(false);
   const [institutions, setInstitutions] = useState<InstitutionBenchmark[]>([]);
   const [scholarships, setScholarships] = useState<InstitutionScholarship[]>([]);
   const [huntingPlaybook, setHuntingPlaybook] = useState<HuntingRoadmapStage[]>([]);
@@ -269,6 +255,8 @@ export function App() {
   languageRef.current = language;
   const tRef = useRef(t);
   tRef.current = t;
+  const institutionsRef = useRef<InstitutionBenchmark[]>([]);
+  institutionsRef.current = institutions;
 
   const money = useCallback((v: number) => formatMoney(v, currency, language), [currency, language]);
 
@@ -282,16 +270,44 @@ export function App() {
     }
   }, []);
 
+  const showNotice = useCallback((msg: string) => {
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    setNotice(msg);
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNotice(null);
+      noticeTimerRef.current = null;
+    }, 3500);
+  }, []);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onNavSync = () => setPage(readPageFromHash());
+    const onNavSync = () => {
+      const parsed = parseHashState(window.location.hash);
+      setPage(parsed.page);
+      if (parsed.schoolIds.length > 0 && institutionsRef.current.length > 0) {
+        const instById = new Map(institutionsRef.current.map((inst) => [inst.id, inst]));
+        const sharedOptions = parsed.schoolIds
+          .map((id) => instById.get(id))
+          .filter((inst): inst is InstitutionBenchmark => Boolean(inst))
+          .slice(0, MAX_COMPARE_SCHOOLS)
+          .map((inst) => institutionToOption(inst));
+        if (sharedOptions.length > 0) {
+          setOptions(sharedOptions);
+          setActivePresetId(null);
+          setViewingSharedLink(true);
+          showNotice(tRef.current("notice.sharedLoaded", { n: sharedOptions.length }));
+        }
+      }
+    };
     window.addEventListener("hashchange", onNavSync);
     window.addEventListener("popstate", onNavSync);
     return () => {
       window.removeEventListener("hashchange", onNavSync);
       window.removeEventListener("popstate", onNavSync);
     };
-  }, []);
+  }, [showNotice]);
 
   const selectedInstitutionIds = useMemo(
     () => new Set(options.map((o) => o.institutionId ?? o.id)),
@@ -358,17 +374,6 @@ export function App() {
     });
     return map;
   }, [options]);
-
-  const showNotice = useCallback((msg: string) => {
-    if (noticeTimerRef.current !== null) {
-      window.clearTimeout(noticeTimerRef.current);
-    }
-    setNotice(msg);
-    noticeTimerRef.current = window.setTimeout(() => {
-      setNotice(null);
-      noticeTimerRef.current = null;
-    }, 3500);
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -552,6 +557,7 @@ export function App() {
           if (sharedOptions.length > 0) {
             setOptions(sharedOptions);
             setActivePresetId(null);
+            setViewingSharedLink(true);
             if (defaultAidPreset) {
               setAidCatalog(structuredClone(defaultAidPreset.aidCatalog));
             }
@@ -592,7 +598,7 @@ export function App() {
   }, [showNotice]);
 
   useEffect(() => {
-    if (loadingInit) return;
+    if (loadingInit || viewingSharedLink) return;
     const timer = window.setTimeout(() => {
       saveWorkspaceToStorage({
         profile,
@@ -604,7 +610,7 @@ export function App() {
       });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [loadingInit, profile, hunter, options, whatIf, aidCatalog, activePresetId]);
+  }, [loadingInit, viewingSharedLink, profile, hunter, options, whatIf, aidCatalog, activePresetId]);
 
   useEffect(() => {
     if (options.length === 0) {
@@ -693,6 +699,50 @@ export function App() {
   const lowestDebtResult = summary?.results.find((r) => r.optionId === summary.lowestDebtOptionId);
   const bestEconomicResult = summary?.results.find((r) => r.optionId === summary.bestEconomicOptionId);
   const fastestGradResult = summary?.results.find((r) => r.optionId === summary.fastestGradOptionId);
+
+  const handleSaveSharedToWorkspace = () => {
+    setViewingSharedLink(false);
+    saveWorkspaceToStorage({
+      profile,
+      hunter,
+      options,
+      whatIf,
+      aidCatalog,
+      activePresetId,
+    });
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `#${page}`);
+    }
+    showNotice(t("notice.sharedSaved"));
+  };
+
+  const handleRestoreSavedWorkspace = () => {
+    const restored = loadWorkspaceFromStorage({
+      profile: DEFAULT_PROFILE,
+      hunter: DEFAULT_HUNTER,
+    });
+    if (restored) {
+      setProfile(restored.profile);
+      setHunter(restored.hunter);
+      setOptions(restored.options);
+      setWhatIf(restored.whatIf);
+      setActivePresetId(restored.activePresetId ?? null);
+      if (restored.aidCatalog && restored.aidCatalog.length > 0) {
+        setAidCatalog(restored.aidCatalog);
+      }
+    } else {
+      setProfile(DEFAULT_PROFILE);
+      setHunter(DEFAULT_HUNTER);
+      setOptions([]);
+      setWhatIf({ loseMeritAfterYear1: false });
+      setActivePresetId(null);
+    }
+    setViewingSharedLink(false);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `#${page}`);
+    }
+    showNotice(t("notice.workspaceRestored"));
+  };
 
   const handleLoadPreset = (preset: StudentPreset) => {
     const localized = localizePreset(preset);
@@ -1246,6 +1296,28 @@ export function App() {
         {notice && (
           <div className="banner banner-success" role="status">
             {notice}
+          </div>
+        )}
+
+        {viewingSharedLink && (
+          <div className="banner banner-shared" role="status">
+            <span>{t("shared.banner", { n: options.length })}</span>
+            <div className="banner-shared-actions">
+              <button
+                type="button"
+                className="btn btn-apply-schol btn-sm"
+                onClick={handleSaveSharedToWorkspace}
+              >
+                {t("shared.saveToMine")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleRestoreSavedWorkspace}
+              >
+                {t("shared.restoreMine")}
+              </button>
+            </div>
           </div>
         )}
 
@@ -1929,6 +2001,14 @@ export function App() {
                       />
                       <ComparisonChart results={summary.results} currency={currency} />
                     </div>
+
+                    <AffordabilityDtiPanel
+                      results={summary.results}
+                      expectedStartingSalary={profile.expectedStartingSalary}
+                      loanTermYears={profile.loanTermYears}
+                      currency={currency}
+                      colorByOptionId={colorByOptionId}
+                    />
 
                     <PlaybookPanel actions={summary.playbook} currency={currency} />
 

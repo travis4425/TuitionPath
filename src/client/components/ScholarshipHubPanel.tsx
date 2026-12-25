@@ -191,19 +191,42 @@ export function ScholarshipHubPanel({
     [scholarships, continentFilter, countryFilter, majorFilter, fullRideOnly],
   );
 
+  const comparedScholarships = useMemo(() => {
+    const merged: InstitutionScholarship[] = [];
+    const seen = new Set<string>();
+    for (const opt of visibleOptions) {
+      const list = filterScholarshipsForInstitution(
+        scholarships,
+        opt.institutionId,
+        opt.region,
+        institutions,
+      );
+      for (const s of list) {
+        if (!seen.has(s.id)) {
+          seen.add(s.id);
+          merged.push(s);
+        }
+      }
+    }
+    return merged;
+  }, [visibleOptions, scholarships, institutions]);
+
+  const barPool = tab === "compared" ? comparedScholarships : scopedScholarships;
+  const showUpgradeBar = tab !== "roadmap" && barPool.length > 0;
+
   const upgradeImpacts = useMemo(
-    () => computeProfileUpgradeImpacts(scopedScholarships, hunter),
-    [scopedScholarships, hunter],
+    () => computeProfileUpgradeImpacts(barPool, hunter),
+    [barPool, hunter],
   );
 
   const baseEligibleCount = useMemo(() => {
     if (upgradeImpacts.length > 0) return upgradeImpacts[0].baseEligibleCount;
     let count = 0;
-    for (const s of scopedScholarships) {
+    for (const s of barPool) {
       if (evaluateScholarshipReadiness(s, hunter).eligible) count += 1;
     }
     return count;
-  }, [upgradeImpacts, scopedScholarships, hunter]);
+  }, [upgradeImpacts, barPool, hunter]);
 
   const unlockableImpacts = useMemo(
     () => upgradeImpacts.filter((u) => u.unlockedCount > 0),
@@ -258,10 +281,20 @@ export function ScholarshipHubPanel({
           (s.eligibleMajors ?? []).some((m) => t(`major.${m}` as TKey).toLowerCase().includes(q))
         );
       })
-      .map((s) => evaluateScholarshipReadiness(s, effectiveHunter))
-      .filter((m) => (strongOnly ? m.eligible : true))
-      .sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.readinessScore - a.readinessScore);
-  }, [scopedScholarships, searchQuery, strongOnly, effectiveHunter, t]);
+      .map((s) => {
+        const realMatch = evaluateScholarshipReadiness(s, hunter);
+        const displayMatch = activePreview
+          ? evaluateScholarshipReadiness(s, effectiveHunter)
+          : realMatch;
+        return { realMatch, displayMatch };
+      })
+      .filter(({ displayMatch }) => (strongOnly ? displayMatch.eligible : true))
+      .sort(
+        (a, b) =>
+          Number(b.displayMatch.eligible) - Number(a.displayMatch.eligible) ||
+          b.displayMatch.readinessScore - a.displayMatch.readinessScore,
+      );
+  }, [scopedScholarships, searchQuery, strongOnly, hunter, activePreview, effectiveHunter, t]);
 
   const localizedStages = huntingStages.length > 0 ? huntingStages : huntingPlaybook;
 
@@ -342,13 +375,14 @@ export function ScholarshipHubPanel({
         </span>
       </div>
 
+      {showUpgradeBar && (
       <div className="upgrade-unlock-bar" aria-label={t("upgrade.title")}>
         <div className="upgrade-unlock-head">
           <span className="upgrade-unlock-title">{t("upgrade.title")}</span>
           <span className="upgrade-eligible-pill mono">
             {t("upgrade.eligibleNow", {
               eligible: baseEligibleCount,
-              total: scopedScholarships.length,
+              total: barPool.length,
             })}
           </span>
         </div>
@@ -383,7 +417,7 @@ export function ScholarshipHubPanel({
               {t("upgrade.previewBanner", {
                 label: formatUpgradeLabel(activePreview),
                 eligible: activePreview.nextEligibleCount,
-                total: scopedScholarships.length,
+                total: barPool.length,
                 delta: activePreview.unlockedCount,
               })}
             </span>
@@ -411,6 +445,7 @@ export function ScholarshipHubPanel({
           </div>
         )}
       </div>
+      )}
 
       {tab === "compared" && (
         <div id="hub-panel-compared" role="tabpanel" aria-labelledby="hub-tab-compared">
@@ -458,14 +493,22 @@ export function ScholarshipHubPanel({
 
                 {list.map((rawS) => {
                   const s = localizeScholarship(rawS);
-                  const match = evaluateScholarshipReadiness(rawS, effectiveHunter);
+                  const realMatch = evaluateScholarshipReadiness(rawS, hunter);
+                  const displayMatch = activePreview
+                    ? evaluateScholarshipReadiness(rawS, effectiveHunter)
+                    : realMatch;
                   const isActive = opt.activeScholarshipId === s.id;
                   const tipsOpen = Boolean(expandedTips[`${opt.id}-${s.id}`]);
-                  const badge = getBadgeVisual(match, t);
+                  const badge = getBadgeVisual(displayMatch, t);
                   const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
-                  const localizedReasons = match.blockingReasons.map((r) =>
+                  const localizedReasons = displayMatch.blockingReasons.map((r) =>
                     localizeBlockingReason(r, rawS, effectiveHunter, t),
                   );
+                  const realReasons = realMatch.blockingReasons.map((r) =>
+                    localizeBlockingReason(r, rawS, hunter, t),
+                  );
+                  const previewOnlyEligible =
+                    Boolean(activePreview) && displayMatch.eligible && !realMatch.eligible;
                   const majorsText =
                     rawS.eligibleMajors && rawS.eligibleMajors.length > 0
                       ? rawS.eligibleMajors.map((m) => t(`major.${m}` as TKey)).join(" · ")
@@ -474,7 +517,7 @@ export function ScholarshipHubPanel({
                   return (
                     <article
                       key={s.id}
-                      className={`schol-card ${isActive ? "is-active" : ""} ${!match.eligible ? "is-ineligible" : ""}`}
+                      className={`schol-card ${isActive ? "is-active" : ""} ${!displayMatch.eligible ? "is-ineligible" : ""}`}
                     >
                       <div className="schol-card-top">
                         <span className={`tier-badge ${badge.cls}`}>{badge.label}</span>
@@ -524,11 +567,15 @@ export function ScholarshipHubPanel({
                           <button
                             type="button"
                             className="btn btn-apply-schol btn-sm"
-                            disabled={!match.eligible}
-                            title={!match.eligible ? localizedReasons.join("; ") : undefined}
-                            onClick={() => match.eligible && onApplyScholarship(opt.id, s)}
+                            disabled={!realMatch.eligible}
+                            title={!realMatch.eligible ? realReasons.join("; ") : undefined}
+                            onClick={() => realMatch.eligible && onApplyScholarship(opt.id, s)}
                           >
-                            {match.eligible ? t("hub.apply") : t("hub.notEligible")}
+                            {realMatch.eligible
+                              ? t("hub.apply")
+                              : previewOnlyEligible
+                                ? t("upgrade.applyUpgradeFirst")
+                                : t("hub.notEligible")}
                           </button>
                         )}
                         <button
@@ -731,25 +778,30 @@ export function ScholarshipHubPanel({
           </div>
 
           <div className="finder-grid">
-            {finderMatches.map((match) => {
-              const rawS = match.scholarship;
+            {finderMatches.map(({ realMatch, displayMatch }) => {
+              const rawS = displayMatch.scholarship;
               const s = localizeScholarship(rawS);
-              const badge = getBadgeVisual(match, t);
+              const badge = getBadgeVisual(displayMatch, t);
               const primaryInst = institutions.find((i) => i.id === s.institutionIds[0]);
               const tipsOpen = Boolean(expandedTips[`finder-${s.id}`]);
               const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
               const continent = getScholarshipContinent(s);
               const country = getScholarshipCountry(s);
-              const localizedReasons = match.blockingReasons.map((r) =>
+              const localizedReasons = displayMatch.blockingReasons.map((r) =>
                 localizeBlockingReason(r, rawS, effectiveHunter, t),
               );
+              const realReasons = realMatch.blockingReasons.map((r) =>
+                localizeBlockingReason(r, rawS, hunter, t),
+              );
+              const previewOnlyEligible =
+                Boolean(activePreview) && displayMatch.eligible && !realMatch.eligible;
               const majorsText =
                 rawS.eligibleMajors && rawS.eligibleMajors.length > 0
                   ? rawS.eligibleMajors.map((m) => t(`major.${m}` as TKey)).join(" · ")
                   : t("hub.allMajors");
 
               return (
-                <article key={s.id} className={`schol-card ${!match.eligible ? "is-ineligible" : ""}`}>
+                <article key={s.id} className={`schol-card ${!displayMatch.eligible ? "is-ineligible" : ""}`}>
                   <div className="schol-card-top">
                     <span className={`tier-badge ${badge.cls}`}>{badge.label}</span>
                     <span className="schol-stage-tag">{t(stageKey)}</span>
@@ -797,13 +849,15 @@ export function ScholarshipHubPanel({
                       <button
                         type="button"
                         className="btn btn-apply-schol btn-sm"
-                        disabled={!match.eligible}
-                        title={!match.eligible ? localizedReasons.join("; ") : undefined}
-                        onClick={() => match.eligible && onSwapAndApply(safeTargetSlot, primaryInst, s)}
+                        disabled={!realMatch.eligible}
+                        title={!realMatch.eligible ? realReasons.join("; ") : undefined}
+                        onClick={() => realMatch.eligible && onSwapAndApply(safeTargetSlot, primaryInst, s)}
                       >
-                        {match.eligible
+                        {realMatch.eligible
                           ? t("hub.swapApply", { n: safeTargetSlot + 1 })
-                          : t("hub.notEligible")}
+                          : previewOnlyEligible
+                            ? t("upgrade.applyUpgradeFirst")
+                            : t("hub.notEligible")}
                       </button>
                     ) : (
                       <a

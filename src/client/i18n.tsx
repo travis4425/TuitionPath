@@ -450,13 +450,21 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
 
   const localizePreset = useCallback(
     (preset: StudentPreset): PresetCopy => {
+      const labelKey = `preset.${preset.id}.label` as TKey;
+      const taglineKey = `preset.${preset.id}.tagline` as TKey;
+      if (Object.prototype.hasOwnProperty.call(TRANSLATIONS.en, labelKey)) {
+        return {
+          label: t(labelKey),
+          tagline: t(taglineKey),
+        };
+      }
       const byLocale = PRESET_COPY_I18N[locale]?.[preset.id];
       if (byLocale) return byLocale;
       const fallbackEn = PRESET_COPY_I18N.en[preset.id];
       if (fallbackEn) return fallbackEn;
       return { label: preset.label, tagline: preset.tagline };
     },
-    [locale],
+    [locale, t],
   );
 
   const value = useMemo<I18nThemeContextValue>(

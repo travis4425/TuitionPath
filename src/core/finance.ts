@@ -3,6 +3,8 @@ import type {
   CashflowAlert,
   CollegeOption,
   ComparisonSummary,
+  DtiAffordabilityMetrics,
+  DtiBand,
   OptimizationResult,
   PlaybookAction,
   SemesterBreakdown,
@@ -867,6 +869,46 @@ export function compareOptions(
   return {
     ...partialSummary,
     playbook: generateActionPlaybook(profile, options, partialSummary),
+  };
+}
+
+/**
+ * Computes post-graduation monthly Debt-to-Income (DTI) ratio and standard
+ * affordability safety band from a verified simulation result and expected starting salary.
+ */
+export function calculateDtiMetrics(
+  result: SimulationResult,
+  expectedStartingSalary: number,
+): DtiAffordabilityMetrics {
+  const safeSalary =
+    Number.isFinite(expectedStartingSalary) && expectedStartingSalary > 0
+      ? expectedStartingSalary
+      : 0;
+  const monthlyGrossIncomeUsd = safeSalary > 0 ? round2(safeSalary / 12) : 0;
+  const dtiPercent =
+    result.totalDebtAtGraduation <= 0 || monthlyGrossIncomeUsd <= 0
+      ? 0
+      : round1((result.monthlyLoanPayment / monthlyGrossIncomeUsd) * 100);
+
+  const band: DtiBand =
+    result.totalDebtAtGraduation <= 0
+      ? "debt_free"
+      : dtiPercent <= 8
+        ? "safe"
+        : dtiPercent <= 15
+          ? "manageable"
+          : "high_burden";
+
+  return {
+    optionId: result.optionId,
+    optionName: result.optionName,
+    monthlyLoanPaymentUsd: result.monthlyLoanPayment,
+    monthlyGrossIncomeUsd,
+    dtiPercent,
+    band,
+    totalDebtAtGraduationUsd: result.totalDebtAtGraduation,
+    totalLoanInterestUsd: result.totalLoanInterest,
+    breakEvenRoiYears: result.breakEvenRoiYears,
   };
 }
 
