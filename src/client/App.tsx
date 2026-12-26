@@ -35,7 +35,6 @@ import {
   type SavedPlan,
   type SimulationResult,
   type StudentHunterProfile,
-  type StudentPreset,
   type StudentProfile,
   type WhatIfParams,
 } from "../core/types";
@@ -211,9 +210,8 @@ function institutionToOption(inst: InstitutionBenchmark): CollegeOption {
 }
 
 export function App() {
-  const { language, localizePreset, theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
+  const { language, theme, toggleTheme, currency, setCurrency, t } = useI18nTheme();
   const [page, setPage] = useState<AppPage>(() => readPageFromHash());
-  const [presets, setPresets] = useState<StudentPreset[]>([]);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [viewingSharedLink, setViewingSharedLink] = useState(false);
   const [institutions, setInstitutions] = useState<InstitutionBenchmark[]>([]);
@@ -558,15 +556,11 @@ export function App() {
     let active = true;
     async function boot() {
       try {
-        const [presetsRes, instRes, scholRes, plansRes] = await Promise.all([
-          fetch("/api/presets"),
+        const [instRes, scholRes, plansRes] = await Promise.all([
           fetch("/api/institutions"),
           fetch("/api/scholarships"),
           fetch("/api/plans", { headers: planSessionHeaders() }),
         ]);
-        const presetsData = presetsRes.ok
-          ? ((await presetsRes.json()) as { presets: StudentPreset[] })
-          : { presets: [] };
         const instData = instRes.ok
           ? ((await instRes.json()) as { institutions: InstitutionBenchmark[] })
           : { institutions: [] };
@@ -581,7 +575,6 @@ export function App() {
           : { plans: [] };
 
         if (!active) return;
-        setPresets(presetsData.presets);
         setInstitutions(instData.institutions);
         setScholarships(scholData.scholarships);
         setHuntingPlaybook(scholData.huntingPlaybook);
@@ -810,25 +803,6 @@ export function App() {
       window.history.replaceState(null, "", `#${page}`);
     }
     showNotice(t("notice.workspaceRestored"));
-  };
-
-  const handleLoadPreset = (preset: StudentPreset) => {
-    const localized = localizePreset(preset);
-    simSeqRef.current += 1;
-    optSeqRef.current += 1;
-    setProfile(structuredClone(preset.profile));
-    setOptions(structuredClone(preset.options.slice(0, MAX_COMPARE_SCHOOLS)));
-    setCustomAidItems([]);
-    setWhatIf({ loseMeritAfterYear1: false });
-    setActivePresetId(preset.id);
-    setAppliedKnapsack(null);
-    setFocusedScholOptionId(null);
-    setTargetOptionId("");
-    exitSharedMode();
-    setSimError(null);
-    setOptError(null);
-    setActionError(null);
-    showNotice(t("notice.presetLoaded", { name: localized.label }));
   };
 
   const handleShareLink = async () => {
@@ -1599,50 +1573,6 @@ export function App() {
                 <div className="static-data-note" role="note">
                   {t("tuition.staticNote")}
                 </div>
-
-                {presets.length > 0 && (
-                  <section className="preset-section" aria-labelledby="presets-heading">
-                    <div className="preset-bar-header">
-                      <div>
-                        <h2 id="presets-heading" className="section-heading">
-                          {t("presets.heading")}
-                        </h2>
-                        <p className="panel-subtitle">{t("presets.subtitle")}</p>
-                      </div>
-                    </div>
-
-                    <div className="preset-grid">
-                      {presets.map((preset) => {
-                        const localized = localizePreset(preset);
-                        const isActive = activePresetId === preset.id;
-                        return (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            aria-pressed={isActive}
-                            className={`preset-card ${isActive ? "active" : ""}`}
-                            onClick={() => handleLoadPreset(preset)}
-                          >
-                            <div className="preset-card-top">
-                              <span className="preset-card-title">{localized.label}</span>
-                              <span
-                                className={`preset-region-tag region-${preset.region === "VN" ? "vn" : "us"}`}
-                              >
-                                {t(`region.${preset.region}` as TKey)}
-                              </span>
-                            </div>
-                            <p className="preset-card-desc">{localized.tagline}</p>
-                            <div className="preset-card-meta">
-                              <span className="preset-school-count mono">
-                                {t("presets.schoolsCount", { n: preset.options.length })}
-                              </span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                )}
 
                 <section className="preset-section" aria-labelledby="picker-heading">
                   <div className="preset-bar-header">
