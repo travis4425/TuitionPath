@@ -1,8 +1,10 @@
-import type { StudentProfile, WhatIfParams } from "../../core/types";
-import { useI18nTheme } from "../i18n";
+import { getCountryPolicy, getEffectiveTermHourCap } from "../../core/country-policies";
+import type { CollegeOption, RegionCode, StudentProfile, WhatIfParams } from "../../core/types";
+import { useI18nTheme, type TKey } from "../i18n";
 
 interface WhatIfPanelProps {
   profile: StudentProfile;
+  options: CollegeOption[];
   whatIf: WhatIfParams;
   baselineInflationPercent: number;
   hasActiveOverrides: boolean;
@@ -12,6 +14,7 @@ interface WhatIfPanelProps {
 
 export function WhatIfPanel({
   profile,
+  options,
   whatIf,
   baselineInflationPercent,
   hasActiveOverrides,
@@ -21,14 +24,33 @@ export function WhatIfPanel({
   const { t } = useI18nTheme();
   const loseMerit = whatIf.loseMeritAfterYear1 ?? false;
   const includeLiving = whatIf.includeLivingCosts ?? true;
-  const aprValue = whatIf.loanAprPercentOverride ?? profile.defaultLoanAprPercent;
-  const workHoursValue = whatIf.workHoursPerWeekOverride ?? profile.workHoursPerWeek;
   const inflationValue = whatIf.tuitionInflationPercentOverride ?? baselineInflationPercent;
 
   const apCredits = whatIf.apOrTransferCreditsOverride ?? profile.apOrTransferCredits ?? 0;
   const creditsPerSem = whatIf.creditsPerSemesterOverride ?? profile.creditsPerSemester ?? 15;
   const summerCredits = whatIf.summerCreditsPerYearOverride ?? profile.summerCreditsPerYear ?? 0;
   const failedCredits = whatIf.failedOrRetakenCreditsOverride ?? profile.failedOrRetakenCredits ?? 0;
+
+  // Compute legal term-time hour caps across selected universities
+  const countryCaps = Array.from(
+    new Map<RegionCode, { region: RegionCode; cap: number; schools: string[]; url: string }>(
+      options.map((opt) => {
+        const reg: RegionCode = opt.region ?? profile.region ?? "VN";
+        const cap = getEffectiveTermHourCap(reg);
+        const policy = getCountryPolicy(reg);
+        const existingSchools = options
+          .filter((o) => (o.region ?? profile.region ?? "VN") === reg)
+          .map((o) => o.name);
+        return [reg, { region: reg, cap, schools: existingSchools, url: policy.studentWorkLaw.immigrationUrl }];
+      }),
+    ).values(),
+  ).sort((a, b) => a.cap - b.cap);
+
+  const sliderMaxHours =
+    countryCaps.length > 0 ? Math.max(...countryCaps.map((c) => c.cap)) : 20;
+  const rawWorkHours = whatIf.workHoursPerWeekOverride ?? profile.workHoursPerWeek;
+  const workHoursValue = Math.min(rawWorkHours, sliderMaxHours);
+  const clampedCountries = countryCaps.filter((c) => workHoursValue > c.cap);
 
   const totalRequired = Math.max(
     12,
@@ -45,9 +67,7 @@ export function WhatIfPanel({
           <h2 id="whatif-heading" className="panel-title">
             {t("whatif.title")}
           </h2>
-          <p className="panel-subtitle">
-            {t("whatif.subtitle")}
-          </p>
+          <p className="panel-subtitle">{t("whatif.subtitle")}</p>
         </div>
         {hasActiveOverrides && (
           <span className="pill-warning" role="status">
@@ -61,9 +81,7 @@ export function WhatIfPanel({
           <label htmlFor="lose-merit-toggle" className="whatif-toggle-title">
             {t("whatif.loseMerit")}
           </label>
-          <span className="whatif-toggle-desc">
-            {t("whatif.loseMeritDesc")}
-          </span>
+          <span className="whatif-toggle-desc">{t("whatif.loseMeritDesc")}</span>
         </div>
         <button
           id="lose-merit-toggle"
@@ -82,9 +100,7 @@ export function WhatIfPanel({
           <label htmlFor="include-living-toggle" className="whatif-toggle-title">
             {t("whatif.includeLiving")}
           </label>
-          <span className="whatif-toggle-desc">
-            {t("whatif.includeLivingDesc")}
-          </span>
+          <span className="whatif-toggle-desc">{t("whatif.includeLivingDesc")}</span>
         </div>
         <button
           id="include-living-toggle"
@@ -203,38 +219,18 @@ export function WhatIfPanel({
       <div className="whatif-sliders">
         <div className="slider-field">
           <div className="slider-label-row">
-            <label htmlFor="whatif-apr">{t("whatif.apr")}</label>
-            <span className="slider-value mono">{aprValue.toFixed(2)}%</span>
-          </div>
-          <input
-            id="whatif-apr"
-            type="range"
-            min={0}
-            max={15}
-            step={0.25}
-            value={aprValue}
-            onChange={(e) =>
-              onChange({ ...whatIf, loanAprPercentOverride: Number(e.target.value) })
-            }
-          />
-          <div className="slider-hints">
-            <span>0%</span>
-            <span>{t("hint.baselinePct", { n: profile.defaultLoanAprPercent.toFixed(2) })}</span>
-            <span>15%</span>
-          </div>
-        </div>
-
-        <div className="slider-field">
-          <div className="slider-label-row">
             <label htmlFor="whatif-hours">{t("whatif.hours")}</label>
-            <span className="slider-value mono">{t("unit.hrsWk", { n: workHoursValue })}</span>
+            <span className={`slider-value mono ${clampedCountries.length > 0 ? "val-danger" : ""}`}>
+              {t("unit.hrsWk", { n: workHoursValue })}
+            </span>
           </div>
           <input
             id="whatif-hours"
             type="range"
             min={0}
-            max={30}
+            max={Math.max(0, sliderMaxHours)}
             step={1}
+            disabled={sliderMaxHours === 0}
             value={workHoursValue}
             onChange={(e) =>
               onChange({ ...whatIf, workHoursPerWeekOverride: Number(e.target.value) })
@@ -242,9 +238,36 @@ export function WhatIfPanel({
           />
           <div className="slider-hints">
             <span>{t("unit.hrs", { n: 0 })}</span>
-            <span>{t("hint.baselineHrs", { n: profile.workHoursPerWeek })}</span>
-            <span>{t("unit.hrs", { n: 30 })}</span>
+            <span>{t("hint.baselineHrs", { n: Math.min(profile.workHoursPerWeek, sliderMaxHours) })}</span>
+            <span>{t("whatif.legalCapHint", { n: sliderMaxHours })}</span>
           </div>
+          {countryCaps.length > 1 && (
+            <div className="legal-cap-markers" aria-label={t("whatif.capMarkersAria")}>
+              {countryCaps.map((c) => (
+                <span
+                  key={c.region}
+                  className={`cap-marker-chip mono ${workHoursValue > c.cap ? "is-clamped" : ""}`}
+                >
+                  {c.region} {c.cap}h
+                </span>
+              ))}
+            </div>
+          )}
+          {clampedCountries.length > 0 && (
+            <div className="whatif-clamp-note" role="status">
+              {clampedCountries.map((c) => (
+                <div key={c.region}>
+                  {t("whatif.clampedNotice", {
+                    country: t(`region.${c.region}` as TKey),
+                    cap: c.cap,
+                  })}{" "}
+                  <a href={c.url} target="_blank" rel="noopener noreferrer" className="citation-link">
+                    .gov ↗
+                  </a>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="slider-field">

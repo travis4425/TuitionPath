@@ -12,8 +12,6 @@ const SAMPLE_PROFILE: StudentProfile = {
   workHoursPerWeek: 12,
   hourlyWage: 16,
   weeksPerYear: 30,
-  defaultLoanAprPercent: 6.5,
-  loanTermYears: 10,
 };
 
 function makeResult(overrides: Partial<SimulationResult> = {}): SimulationResult {
@@ -31,16 +29,36 @@ function makeResult(overrides: Partial<SimulationResult> = {}): SimulationResult
     overloadAndRetakeExtraTuitionUsd: 0,
     totalCoopEarningsUsd: 0,
     earlyOrDelayedSalaryImpactUsd: 0,
-    trueNetEconomicCostUsd: 82_499.6,
+    trueNetEconomicCostUsd: 72_000,
     totalGrossCost: 92_000,
     totalAid: 20_000,
     totalWorkIncome: 23_040,
     totalFamilyPaid: 20_000,
+    totalFundingGapUsd: 28_960,
+    annualFundingGapUsd: 7_240,
+    costToSalaryMultiple: 0.9,
+    visaPof: {
+      region: "US",
+      status: "shortfall",
+      year1NetTuitionUsd: 10_000,
+      officialLivingPofUsd: 12_000,
+      officialLivingPofLocal: null,
+      localCurrency: "USD",
+      totalRequiredYear1Usd: 22_000,
+      upfrontLiquidFundsUsd: 5_000,
+      shortfallUsd: 17_000,
+      year1CoveragePercent: 45,
+      holdingRule: "SEVP I-20 financial proof.",
+      pofSourceLabel: "DHS SEVP",
+      pofUrl: "https://studyinthestates.dhs.gov",
+    },
+    effectiveWorkHoursPerWeek: 12,
+    legalWorkHourCap: 20,
     totalDebtAtGraduation: 28_960,
-    monthlyLoanPayment: 328.83,
-    totalLoanInterest: 10_499.6,
-    totalRepayment: 39_459.6,
-    breakEvenRoiYears: 2.2,
+    monthlyLoanPayment: 0,
+    totalLoanInterest: 0,
+    totalRepayment: 28_960,
+    breakEvenRoiYears: 0.9,
     alerts: [],
     riskLevel: "low",
     ...overrides,
@@ -67,18 +85,19 @@ function makeSummary(
 }
 
 describe("exportComparisonMarkdown", () => {
-  it("renders title, metadata, formatted USD table rows, winner callout, and alerts", () => {
+  it("renders title, independence notice, Funding Gap & Visa PoF USD table rows, winner callout, and alerts", () => {
     const optTransfer = makeResult({
       optionId: "transfer",
       optionName: "2+2 Transfer Path",
       optionType: "transfer_2plus2",
       totalGrossCost: 70_000,
       totalAid: 16_000,
+      totalFundingGapUsd: 10_460,
+      annualFundingGapUsd: 2_615,
       totalDebtAtGraduation: 10_460,
-      monthlyLoanPayment: 118.77,
-      totalLoanInterest: 3_792.4,
-      totalRepayment: 14_252.4,
-      breakEvenRoiYears: 1.6,
+      costToSalaryMultiple: 0.7,
+      breakEvenRoiYears: 0.7,
+      visaPof: { ...makeResult().visaPof, shortfallUsd: 8_000 },
       riskLevel: "low",
       alerts: [],
     });
@@ -88,11 +107,12 @@ describe("exportComparisonMarkdown", () => {
       optionType: "private_merit",
       totalGrossCost: 168_000,
       totalAid: 88_000,
+      totalFundingGapUsd: 36_960,
+      annualFundingGapUsd: 9_240,
       totalDebtAtGraduation: 36_960,
-      monthlyLoanPayment: 419.67,
-      totalLoanInterest: 13_400.4,
-      totalRepayment: 50_360.4,
-      breakEvenRoiYears: 3.1,
+      costToSalaryMultiple: 1.5,
+      breakEvenRoiYears: 1.5,
+      visaPof: { ...makeResult().visaPof, shortfallUsd: 25_000 },
       riskLevel: "high",
       alerts: [
         {
@@ -102,10 +122,9 @@ describe("exportComparisonMarkdown", () => {
           message: "Losing $22,000/yr merit aid starting Year 2 adds $66,000 in unmet cost.",
         },
         {
-          code: "ANNUAL_LOAN_SPIKE",
+          code: "FUNDING_GAP_UNCOVERED",
           severity: "critical",
-          year: 3,
-          message: "Year 3 borrowing spikes to $24,500.",
+          message: "Unfunded gap of $36,960 (46.2% of net cost).",
         },
       ],
     });
@@ -116,38 +135,33 @@ describe("exportComparisonMarkdown", () => {
       maxDebtSavingsUsd: 26_500,
       appliedWhatIf: {
         loseMeritAfterYear1: true,
-        loanAprPercentOverride: 7.25,
+        workHoursPerWeekOverride: 15,
       },
     });
 
     const md = exportComparisonMarkdown(SAMPLE_PROFILE, summary);
 
-    assert.match(md, /^# UniAtlas Cost & Debt Comparison — Alex Rivera/m);
+    assert.match(md, /^# UniAtlas Cost & Funding Gap Comparison — Alex Rivera/m);
+    assert.ok(md.includes("UniAtlas does NOT provide, broker, or model bank loans"));
     assert.match(md, /College\/University/);
     assert.match(md, /Computer Science/);
     assert.match(md, /\$82,000/);
     assert.match(md, /loseMeritAfterYear1:\s*true/i);
-    assert.match(md, /7\.25%/);
+    assert.match(md, /15 hrs\/wk/);
 
-    // Table headers
     assert.match(
       md,
-      /\|\s*Option\s*\|\s*Gross Cost\s*\|\s*Total Aid\s*\|\s*Debt at Graduation\s*\|\s*Monthly Payment\s*\|\s*Total Interest\s*\|\s*Break-Even ROI \(yrs\)\s*\|\s*Risk\s*\|/,
+      /\|\s*Option\s*\|\s*Gross Cost\s*\|\s*Total Aid\s*\|\s*Total Funding Gap\s*\|\s*Annual Gap\s*\|\s*Y1 Visa PoF Shortfall\s*\|\s*Cost\/Salary \(x\)\s*\|\s*Risk\s*\|/,
     );
+    assert.match(md, /\|\s*2\+2 Transfer Path\s*\|\s*\$70,000\s*\|\s*\$16,000\s*\|\s*\$10,460\s*\|\s*\$2,615\s*\|\s*\$8,000\s*\|\s*0\.7x\s*\|\s*low\s*\|/);
+    assert.match(md, /\|\s*Private Merit College\s*\|\s*\$168,000\s*\|\s*\$88,000\s*\|\s*\$36,960\s*\|\s*\$9,240\s*\|\s*\$25,000\s*\|\s*1\.5x\s*\|\s*high\s*\|/);
 
-    // Formatted USD rows
-    assert.match(md, /\|\s*2\+2 Transfer Path\s*\|\s*\$70,000\s*\|\s*\$16,000\s*\|\s*\$10,460\s*\|\s*\$118\.77\s*\|\s*\$3,792\.40\s*\|\s*1\.6\s*\|\s*low\s*\|/);
-    assert.match(md, /\|\s*Private Merit College\s*\|\s*\$168,000\s*\|\s*\$88,000\s*\|\s*\$36,960\s*\|\s*\$419\.67\s*\|\s*\$13,400\.40\s*\|\s*3\.1\s*\|\s*high\s*\|/);
+    assert.match(md, /Lowest Funding Gap.*2\+2 Transfer Path/);
+    assert.match(md, /Lowest Cost\/Salary Multiple.*2\+2 Transfer Path/);
+    assert.match(md, /Max Funding Gap Savings.*\$26,500/);
 
-    // Winner callout
-    assert.match(md, /Lowest Debt.*2\+2 Transfer Path/);
-    assert.match(md, /Fastest ROI.*2\+2 Transfer Path/);
-    assert.match(md, /Max Debt Savings.*\$26,500/);
-
-    // Alerts section
     assert.match(md, /SCHOLARSHIP_LOSS/);
-    assert.match(md, /ANNUAL_LOAN_SPIKE/);
-    assert.match(md, /Year 3 borrowing spikes to \$24,500/);
+    assert.match(md, /FUNDING_GAP_UNCOVERED/);
   });
 
   it("escapes pipes and neutralizes newlines in profile and option names so table structure holds", () => {
@@ -161,7 +175,7 @@ describe("exportComparisonMarkdown", () => {
       optionName: "Evil | College\n| Fake | Row |",
       alerts: [
         {
-          code: "ANNUAL_LOAN_SPIKE",
+          code: "FUNDING_GAP_UNCOVERED",
           severity: "warning",
           year: 2,
           message: "Alert | with pipe\nand newline",
@@ -176,18 +190,15 @@ describe("exportComparisonMarkdown", () => {
 
     const md = exportComparisonMarkdown(dirtyProfile, summary);
 
-    // Header must remain a single line without injected markdown heading
     const firstLine = md.split("\n")[0];
-    assert.equal(firstLine, "# UniAtlas Cost & Debt Comparison — Jordan \\| Hacker ## Injected Heading");
+    assert.equal(firstLine, "# UniAtlas Cost & Funding Gap Comparison — Jordan \\| Hacker ## Injected Heading");
     assert.equal(md.includes("\n## Injected Heading"), false);
 
-    // Table data row must contain escaped pipes and no raw newline inside the row
     const tableLines = md.split("\n").filter((line) => line.startsWith("|"));
-    assert.equal(tableLines.length, 3); // header + separator + 1 data row
+    assert.equal(tableLines.length, 3);
     assert.ok(tableLines[2].includes("Evil \\| College \\| Fake \\| Row \\|"));
     assert.equal(md.includes("\n| Fake | Row |"), false);
 
-    // Major and alert message must also escape pipes and strip CR/LF
     assert.ok(md.includes("**Major:** Math \\| Data"));
     assert.equal(md.includes("\nData"), false);
     assert.ok(md.includes(": Alert \\| with pipe and newline"));
@@ -210,7 +221,7 @@ describe("exportComparisonMarkdown", () => {
 
     assert.equal(tableLines.length, 3);
     assert.ok(tableLines[2].includes("| School\\\\\\|Name |"));
-    assert.ok(md.includes("- **Lowest Debt:** School\\\\\\|Name"));
+    assert.ok(md.includes("- **Lowest Funding Gap:** School\\\\\\|Name"));
     assert.equal(md.includes("School\\\\|Name"), false);
   });
 
@@ -220,9 +231,9 @@ describe("exportComparisonMarkdown", () => {
       optionName: "HUST",
       totalGrossCost: 10_000,
       totalAid: 2_000,
+      totalFundingGapUsd: 5_000,
+      annualFundingGapUsd: 1_250,
       totalDebtAtGraduation: 5_000,
-      monthlyLoanPayment: 100,
-      totalLoanInterest: 500,
     });
     const summary = makeSummary([opt], {
       lowestDebtOptionId: "vn-opt",
@@ -239,7 +250,7 @@ describe("exportComparisonMarkdown", () => {
     });
 
     const mdVnd = exportComparisonMarkdown(SAMPLE_PROFILE, summary, "VND");
-    assert.match(mdVnd, /^# UniAtlas Cost & Debt Comparison — Alex Rivera/m);
+    assert.match(mdVnd, /^# UniAtlas Cost & Funding Gap Comparison — Alex Rivera/m);
     assert.ok(mdVnd.includes("Currency:** VND (1 USD = 25,400 VND)"));
     assert.ok(mdVnd.includes("254,000,000 VND"));
     assert.ok(mdVnd.includes("includeLivingCosts: false"));
@@ -251,12 +262,13 @@ describe("exportComparisonMarkdown", () => {
     const csvVnd = exportComparisonCsv(summary, "VND");
     const lines = csvVnd.trimEnd().split("\n");
     assert.ok(lines[0].includes("total_gross_cost_vnd,total_aid_vnd"));
+    assert.ok(lines[0].includes("total_funding_gap_vnd"));
     assert.ok(lines[1].includes("254000000,50800000"));
   });
 });
 
 describe("exportComparisonCsv", () => {
-  it("writes the exact header row and cleanly formats numeric and string columns", () => {
+  it("writes the exact Funding Gap & Visa PoF header row and cleanly formats numeric and string columns", () => {
     const summary = makeSummary([
       makeResult({
         optionId: "state-u",
@@ -266,18 +278,15 @@ describe("exportComparisonCsv", () => {
         totalAid: 20_000,
         totalWorkIncome: 23_040,
         totalFamilyPaid: 20_000,
-        totalDebtAtGraduation: 28_960,
-        monthlyLoanPayment: 328.83,
-        totalLoanInterest: 10_499.6,
-        totalRepayment: 39_459.6,
-        breakEvenRoiYears: 2.2,
+        totalFundingGapUsd: 28_960,
+        annualFundingGapUsd: 7_240,
+        costToSalaryMultiple: 0.9,
         riskLevel: "moderate",
         alerts: [
           {
-            code: "ANNUAL_LOAN_SPIKE",
+            code: "FUNDING_GAP_UNCOVERED",
             severity: "warning",
-            year: 4,
-            message: "Year 4 spike",
+            message: "Unfunded gap",
           },
         ],
       }),
@@ -289,11 +298,11 @@ describe("exportComparisonCsv", () => {
     assert.equal(lines.length, 2);
     assert.equal(
       lines[0],
-      "option_id,option_name,option_type,total_gross_cost,total_aid,total_work_income,total_family_paid,total_debt_at_graduation,monthly_loan_payment,total_loan_interest,total_repayment,break_even_roi_years,risk_level,alert_count",
+      "option_id,option_name,option_type,total_gross_cost,total_aid,total_work_income,total_family_paid,total_funding_gap_usd,annual_funding_gap_usd,visa_pof_required_y1_usd,visa_pof_shortfall_y1_usd,cost_to_salary_multiple,risk_level,alert_count",
     );
     assert.equal(
       lines[1],
-      "state-u,State University,public_in_state,92000,20000,23040,20000,28960,328.83,10499.6,39459.6,2.2,moderate,1",
+      "state-u,State University,public_in_state,92000,20000,23040,20000,28960,7240,22000,17000,0.9,moderate,1",
     );
   });
 
@@ -333,7 +342,6 @@ describe("exportComparisonCsv", () => {
 
     const csv = exportComparisonCsv(summary);
 
-    // Every dangerous payload must have a leading apostrophe inside RFC-4180 quotes
     assert.ok(csv.includes('"\'=CMD(\'calc\')"'), "missing neutralization for = payload");
     assert.ok(csv.includes('"\'+1+1"'), "missing neutralization for + payload");
     assert.ok(csv.includes('"\'-2+3"'), "missing neutralization for - payload");

@@ -300,8 +300,10 @@ export interface StudentProfile {
   workHoursPerWeek: number;
   hourlyWage: number;
   weeksPerYear: number;
-  defaultLoanAprPercent: number;
-  loanTermYears: number;
+  /** @deprecated Legacy optional field tolerated only for API backwards compatibility; UniAtlas does not model bank loans. */
+  defaultLoanAprPercent?: number;
+  /** @deprecated Legacy optional field tolerated only for API backwards compatibility; UniAtlas does not model bank loans. */
+  loanTermYears?: number;
   totalDegreeCredits?: number;
   apOrTransferCredits?: number;
   creditsPerSemester?: number;
@@ -351,7 +353,6 @@ export interface WhatIfParams {
   loseMeritAfterYear1?: boolean;
   /** Whether to include estimated regional living costs in simulator totals (default true). */
   includeLivingCosts?: boolean;
-  loanAprPercentOverride?: number;
   workHoursPerWeekOverride?: number;
   tuitionInflationPercentOverride?: number;
   creditsPerSemesterOverride?: number;
@@ -381,10 +382,19 @@ export interface SemesterBreakdown {
   coopEarnings: number;
   familyContribution: number;
   cashCarryInUsed: number;
+  /** Unfunded gap needing additional savings/scholarships (zero bank loan assumed). */
+  fundingGapUsd: number;
+  cumulativeFundingGapUsd: number;
+  /** Compatibility alias of fundingGapUsd (zero bank loan assumed). */
   loanNeeded: number;
+  /** Compatibility alias of cumulativeFundingGapUsd (zero bank loan assumed). */
   cumulativeDebt: number;
   meritActive: boolean;
   scholarshipExpiredCliff: boolean;
+  /** True when statutory waiting period (e.g. KR 6m, CH 6m, TR 12m) zeroes work income in this semester. */
+  workWaitingZeroIncome?: boolean;
+  /** True when host-country visa restricts work strictly to on-campus roles in this semester (e.g. US F-1 Year 1). */
+  workOnCampusOnly?: boolean;
 }
 
 export interface YearBreakdown {
@@ -397,14 +407,21 @@ export interface YearBreakdown {
   workIncome: number;
   familyContribution: number;
   outOfPocketNet: number;
+  annualFundingGapUsd: number;
+  cumulativeFundingGapUsd: number;
+  /** Compatibility alias of annualFundingGapUsd (zero bank loan assumed). */
   annualLoanNeeded: number;
+  /** Compatibility alias of cumulativeFundingGapUsd (zero bank loan assumed). */
   cumulativeDebt: number;
   meritActive: boolean;
 }
 
 export type AlertCode =
-  | "ANNUAL_LOAN_SPIKE"
-  | "HIGH_DEBT_TO_INCOME"
+  | "FUNDING_GAP_UNCOVERED"
+  | "VISA_POF_SHORTFALL"
+  | "WORK_HOURS_CLAMPED_TO_LEGAL_CAP"
+  | "WORK_WAITING_PERIOD_ZERO_INCOME"
+  | "WORK_PERMIT_PREREQUISITE"
   | "SCHOLARSHIP_LOSS"
   | "SCHOLARSHIP_EXPIRED_EXTRA_TERM"
   | "GPA_RETENTION_RISK"
@@ -417,6 +434,26 @@ export interface CashflowAlert {
   year?: number;
   message: string;
   params?: Record<string, string | number>;
+}
+
+export type VisaPofStatus = "domestic_no_visa" | "meets_requirement" | "shortfall";
+
+export interface VisaPofEvaluation {
+  region: RegionCode;
+  status: VisaPofStatus;
+  year1NetTuitionUsd: number;
+  officialLivingPofUsd: number;
+  officialLivingPofLocal: number | null;
+  localCurrency: string;
+  totalRequiredYear1Usd: number;
+  /** Upfront family liquid cash in Year 1 (strictly EXCLUDES future part-time wages). */
+  upfrontLiquidFundsUsd: number;
+  shortfallUsd: number;
+  /** Year-1 cashflow coverage % (primary readiness metric for domestic VN scenarios). */
+  year1CoveragePercent: number;
+  holdingRule: string;
+  pofSourceLabel: string;
+  pofUrl: string;
 }
 
 export interface SimulationResult {
@@ -454,10 +491,29 @@ export interface SimulationResult {
   totalAid: number;
   totalWorkIncome: number;
   totalFamilyPaid: number;
+  /** Primary honest metric: total unfunded gap across the degree (zero bank loan assumed). */
+  totalFundingGapUsd: number;
+  /** Average annual unfunded gap across the degree duration. */
+  annualFundingGapUsd: number;
+  /** Total outlay (family + work + unfunded gap) divided by expected gross starting salary (no $12k floor distortion). */
+  costToSalaryMultiple: number;
+  /** Official Year-1 Visa Proof-of-Funds readiness check (excludes future part-time wages). */
+  visaPof: VisaPofEvaluation;
+  /** Actual weekly work hours applied after host-country legal cap clamping. */
+  effectiveWorkHoursPerWeek: number;
+  /** Host-country legal weekly work hour ceiling applied to this school. */
+  legalWorkHourCap: number;
+  /** Set when requested work hours exceeded host-country legal cap and were clamped. */
+  workHoursClampedFrom?: number;
+  /** Compatibility alias equal to totalFundingGapUsd (zero bank loan assumed). */
   totalDebtAtGraduation: number;
+  /** Always 0: UniAtlas does not provide, broker, or model bank loans. */
   monthlyLoanPayment: number;
+  /** Always 0: UniAtlas does not provide, broker, or model bank loans. */
   totalLoanInterest: number;
+  /** Equal to totalFundingGapUsd (zero loan interest). */
   totalRepayment: number;
+  /** Equal to costToSalaryMultiple (years of gross starting salary equivalent). */
   breakEvenRoiYears: number;
   alerts: CashflowAlert[];
   riskLevel: "low" | "moderate" | "high";
@@ -473,20 +529,6 @@ export interface PlaybookAction {
   targetOptionName?: string;
   priority: "high" | "medium";
   params?: Record<string, string | number>;
-}
-
-export type DtiBand = "debt_free" | "safe" | "manageable" | "high_burden";
-
-export interface DtiAffordabilityMetrics {
-  optionId: string;
-  optionName: string;
-  monthlyLoanPaymentUsd: number;
-  monthlyGrossIncomeUsd: number;
-  dtiPercent: number;
-  band: DtiBand;
-  totalDebtAtGraduationUsd: number;
-  totalLoanInterestUsd: number;
-  breakEvenRoiYears: number;
 }
 
 export type ChatAction =
@@ -527,6 +569,8 @@ export interface AidItem {
   annualValueUsd: number;
   weeklyHours: number;
   notes?: string;
+  sourceKind?: "verified_scholarship" | "legal_work_scenario" | "user_custom";
+  officialUrl?: string;
 }
 
 export interface OptimizationResult {
@@ -546,6 +590,8 @@ export interface AppliedKnapsackState {
   addedAnnualUsd: number;
   totalWeeklyHours: number;
   itemCount: number;
+  syncedWorkHours?: number;
+  prevWorkHoursOverride?: number;
 }
 
 export interface StudentPreset {

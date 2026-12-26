@@ -1,25 +1,28 @@
+import {
+  getCountryPolicy,
+  getEffectiveTermHourCap,
+  getEffectiveWaitingSemesters,
+  resolveStatutoryMinWage,
+} from "./country-policies";
 import type {
   AidItem,
   AppliedKnapsackState,
   CashflowAlert,
   CollegeOption,
   ComparisonSummary,
-  DtiAffordabilityMetrics,
-  DtiBand,
+  InstitutionScholarship,
   OptimizationResult,
   PlaybookAction,
+  RegionCode,
   SemesterBreakdown,
   SimulationResult,
   StudentProfile,
+  VisaPofEvaluation,
   WhatIfParams,
   YearBreakdown,
 } from "./types";
 
-const ANNUAL_LOAN_WARNING_USD = 12_000;
-const ANNUAL_LOAN_CRITICAL_USD = 22_000;
-const MIN_ANNUAL_SURPLUS_USD = 12_000;
-const POST_GRAD_SURPLUS_RATE = 0.45;
-const MAX_KNAPSACK_WEEKLY_HOURS = 168;
+const MAX_KNAPSACK_WEEKLY_HOURS = 48;
 const MAX_SIMULATION_SEMESTERS = 16;
 
 const DEFAULT_DEGREE_CREDITS = 120;
@@ -61,41 +64,9 @@ function formatAlertUsd(value: number): string {
   })}`;
 }
 
-/**
- * Standard amortizing monthly loan payment (PMT).
- * Returns 0 for non-positive/non-finite principal or termYears, and falls back
- * to straight-line division when annualAprPercent <= 0 (or underflows).
- */
-export function calculateMonthlyLoanPayment(
-  principal: number,
-  annualAprPercent: number,
-  termYears = 10,
-): number {
-  if (!Number.isFinite(principal) || !Number.isFinite(termYears)) {
-    return 0;
-  }
-  if (principal <= 0 || termYears <= 0) {
-    return 0;
-  }
-  const totalMonths = termYears * 12;
-  if (!Number.isFinite(annualAprPercent) || annualAprPercent <= 0) {
-    return round2(principal / totalMonths);
-  }
-  const monthlyRate = annualAprPercent / 100 / 12;
-  const factor = Math.pow(1 + monthlyRate, totalMonths);
-  if (!Number.isFinite(factor)) {
-    return round2(principal * monthlyRate);
-  }
-  if (factor <= 1) {
-    return round2(principal / totalMonths);
-  }
-  return round2((principal * (monthlyRate * factor)) / (factor - 1));
-}
-
 function resolveCoopSlotIndices(studyTarget: number, coopCount: number): Set<number> {
   const slots = new Set<number>();
   if (coopCount <= 0) return slots;
-  // Place co-ops naturally between sophomore and senior study terms
   const candidates = [4, 6, 8, 5, 7];
   for (const c of candidates) {
     if (slots.size >= coopCount) break;
@@ -107,14 +78,95 @@ function resolveCoopSlotIndices(studyTarget: number, coopCount: number): Set<num
 }
 
 /**
- * Deterministic semester-by-semester degree simulation supporting:
- * - Separate Years 1–2 vs Years 3+ base tuition with compounding annual inflation
- * - Flat-rate credit windows & per-credit overload / summer / retake surcharges
- * - Prior AP/transfer credits (early graduation) & failed/retaken credits (extra terms)
- * - Fixed merit awards, % tuition waivers (scaling with inflation), Year-1-only entry grants,
- *   8-semester scholarship expiration cliffs, and GPA retention risk from >=9 failed credits
- * - Full-time paid Co-op semesters ($0 tuition, net earnings carry-forward)
- * - Early/delayed career starting-salary opportunity cost
+ * Evaluates Year-1 Official Visa Proof-of-Funds readiness against verified `.gov`
+ * immigration thresholds. Strictly EXCLUDES future projected part-time wages because
+ * embassies require upfront liquid funds, scholarships, or blocked accounts.
+ */
+export function evaluateVisaProofOfFunds(
+  option: Pick<CollegeOption, "region" | "cityOrProvince" | "name" | "annualLivingCost">,
+  profile: Pick<StudentProfile, "annualFamilyContribution" | "region">,
+  year1: Pick<YearBreakdown, "tuition" | "livingCost" | "grossCost" | "meritScholarship" | "needGrant" | "workIncome" | "familyContribution">,
+): VisaPofEvaluation {
+  const region: RegionCode = option.region ?? profile.region ?? "VN";
+  const policy = getCountryPolicy(region);
+  const pof = policy.proofOfFunds;
+
+  const year1Aid = round2(Math.max(0, year1.meritScholarship + year1.needGrant));
+  const year1NetTuitionUsd = round2(Math.max(0, year1.tuition - year1Aid));
+  const upfrontLiquidFundsUsd = round2(Math.max(0, profile.annualFamilyContribution));
+  const year1TotalCovered = round2(year1Aid + upfrontLiquidFundsUsd + Math.max(0, year1.workIncome));
+  const year1CoveragePercent =
+    year1.grossCost > 0
+      ? round1(Math.min(100, (year1TotalCovered / year1.grossCost) * 100))
+      : 100;
+
+  if (pof.isDomesticNoVisaPof) {
+    return {
+      region,
+      status: "domestic_no_visa",
+      year1NetTuitionUsd,
+      officialLivingPofUsd: 0,
+      officialLivingPofLocal: null,
+      localCurrency: pof.localCurrency,
+      totalRequiredYear1Usd: 0,
+      upfrontLiquidFundsUsd,
+      shortfallUsd: 0,
+      year1CoveragePercent,
+      holdingRule: pof.holdingRule,
+      pofSourceLabel: pof.pofSourceLabel,
+      pofUrl: pof.pofUrl,
+    };
+  }
+
+  // Resolve metro override (e.g., London £14,130 vs Outside London £10,827; Seoul KRW 20M vs Regional KRW 16M)
+  const hay = `${option.cityOrProvince ?? ""} ${option.name ?? ""}`.toLowerCase();
+  let officialLivingPofLocal = pof.livingAmountLocal;
+  let officialLivingPofUsd = pof.livingAmountUsdApprox;
+
+  if (pof.metroOverride && pof.metroOverride.match.some((m) => hay.includes(m.toLowerCase()))) {
+    officialLivingPofLocal = pof.metroOverride.livingAmountLocal;
+    officialLivingPofUsd = pof.metroOverride.livingAmountUsdApprox;
+  }
+
+  // Countries without a single flat statutory living sum (e.g., US Form I-20 COA, JP, SG, HK, TW, CN, IN, HU, AE, TR, SA, BR)
+  // use the institution's published annual living estimate as the Year-1 living benchmark.
+  const effectiveLivingPofUsd =
+    officialLivingPofUsd !== null
+      ? round2(officialLivingPofUsd)
+      : round2(Math.max(0, option.annualLivingCost));
+
+  const totalRequiredYear1Usd = pof.addYear1Tuition
+    ? round2(year1NetTuitionUsd + effectiveLivingPofUsd)
+    : round2(Math.max(effectiveLivingPofUsd, year1NetTuitionUsd));
+
+  // Embassies do NOT count projected future part-time wages toward upfront visa PoF
+  const shortfallUsd = round2(Math.max(0, totalRequiredYear1Usd - upfrontLiquidFundsUsd));
+
+  return {
+    region,
+    status: shortfallUsd > 0 ? "shortfall" : "meets_requirement",
+    year1NetTuitionUsd,
+    officialLivingPofUsd: effectiveLivingPofUsd,
+    officialLivingPofLocal,
+    localCurrency: pof.localCurrency,
+    totalRequiredYear1Usd,
+    upfrontLiquidFundsUsd,
+    shortfallUsd,
+    year1CoveragePercent,
+    holdingRule: pof.holdingRule,
+    pofSourceLabel: pof.pofSourceLabel,
+    pofUrl: pof.pofUrl,
+  };
+}
+
+/**
+ * Deterministic semester-by-semester degree simulation with:
+ * - Zero assumed bank loans, zero loan interest, zero monthly bank payments
+ * - Primary honest metric: Unfunded Gap (`totalFundingGapUsd` / `annualFundingGapUsd`)
+ * - Official `.gov` per-country legal work-hour clamping, waiting periods (KR/CH 6m, TR 12m),
+ *   SA/IN 0h off-campus prohibition, and US F-1 Year-1 on-campus flag
+ * - Official Year-1 Visa Proof-of-Funds readiness check (excluding future part-time wages)
+ * - Clean Cost-to-Gross-Salary Multiple (`totalOutlay / expectedStartingSalary`, no $12k floor distortion)
  */
 export function simulateCollegeOption(
   option: CollegeOption,
@@ -123,11 +175,18 @@ export function simulateCollegeOption(
 ): SimulationResult {
   const loseMeritAfterYear1 = whatIf?.loseMeritAfterYear1 ?? false;
   const includeLivingCosts = whatIf?.includeLivingCosts ?? true;
-  const aprPercent = whatIf?.loanAprPercentOverride ?? profile.defaultLoanAprPercent;
-  const workHours = whatIf?.workHoursPerWeekOverride ?? profile.workHoursPerWeek;
+  const requestedWorkHours = Math.max(0, whatIf?.workHoursPerWeekOverride ?? profile.workHoursPerWeek);
   const inflationPercent = whatIf?.tuitionInflationPercentOverride ?? option.tuitionInflationPercent;
   const inflationRate = inflationPercent / 100;
   const growthBase = Math.max(0, 1 + inflationRate);
+
+  const effectiveRegion: RegionCode = option.region ?? profile.region ?? "VN";
+  const policy = getCountryPolicy(effectiveRegion);
+  const legalWorkHourCap = getEffectiveTermHourCap(effectiveRegion);
+  const effectiveWorkHoursPerWeek = Math.min(requestedWorkHours, legalWorkHourCap);
+  const workHoursClampedFrom =
+    requestedWorkHours > legalWorkHourCap ? requestedWorkHours : undefined;
+  const waitingSemesters = getEffectiveWaitingSemesters(effectiveRegion);
 
   const totalDegreeCredits = Math.max(
     30,
@@ -165,8 +224,8 @@ export function simulateCollegeOption(
   const estimatedStudyTerms = Math.ceil(totalCreditsRequiredOnCampus / creditsPerSemester);
   const coopSlots = resolveCoopSlotIndices(estimatedStudyTerms, desiredCoopCount);
 
-  const annualWorkIncome = round2(workHours * profile.hourlyWage * profile.weeksPerYear);
-  const semesterWorkIncome = round2(annualWorkIncome / 2);
+  const annualWorkIncome = round2(effectiveWorkHoursPerWeek * profile.hourlyWage * profile.weeksPerYear);
+  const baseSemesterWorkIncome = round2(annualWorkIncome / 2);
   const semesterFamilyContribution = round2(profile.annualFamilyContribution / 2);
   const semesterLivingCost = includeLivingCosts ? round2(option.annualLivingCost / 2) : 0;
 
@@ -174,8 +233,8 @@ export function simulateCollegeOption(
   let studySemIndex = 0;
   let coopPlaced = 0;
   let summerTermsCount = 0;
-  let calendarStep = 0; // Each Fall/Spring/Co-op increments 0.5 yr
-  let cumulativeDebt = 0;
+  let calendarStep = 0;
+  let cumulativeFundingGap = 0;
   let cashCarryForward = 0;
   let overloadAndRetakeExtraTuitionUsd = 0;
   let totalCoopEarningsUsd = 0;
@@ -193,14 +252,14 @@ export function simulateCollegeOption(
     const academicYear = Math.ceil(calendarStep / 2);
     const term: "Fall" | "Spring" = calendarStep % 2 === 1 ? "Fall" : "Spring";
 
-    // Place scheduled Co-op term (only while student still has remaining study or is mid-degree)
+    // Scheduled Co-op term
     if (coopPlaced < desiredCoopCount && coopSlots.has(slot) && remainingCredits > 0) {
       coopPlaced += 1;
       const grossCost = semesterLivingCost;
       const availableCash = round2(cashCarryForward + coopNetPerTerm);
-      const loanNeeded = round2(Math.max(0, grossCost - availableCash));
+      const fundingGapUsd = round2(Math.max(0, grossCost - availableCash));
       cashCarryForward = round2(Math.max(0, availableCash - grossCost));
-      cumulativeDebt = round2(cumulativeDebt + loanNeeded);
+      cumulativeFundingGap = round2(cumulativeFundingGap + fundingGapUsd);
       totalGrossCost = round2(totalGrossCost + grossCost);
       totalCoopEarningsUsd = round2(totalCoopEarningsUsd + coopNetPerTerm);
 
@@ -225,8 +284,10 @@ export function simulateCollegeOption(
         coopEarnings: coopNetPerTerm,
         familyContribution: 0,
         cashCarryInUsed: round2(availableCash - coopNetPerTerm),
-        loanNeeded,
-        cumulativeDebt,
+        fundingGapUsd,
+        cumulativeFundingGapUsd: cumulativeFundingGap,
+        loanNeeded: fundingGapUsd,
+        cumulativeDebt: cumulativeFundingGap,
         meritActive: false,
         scholarshipExpiredCliff: false,
       });
@@ -259,8 +320,7 @@ export function simulateCollegeOption(
         );
       }
       const year1Ref = stepSchedule[0] > 0 ? stepSchedule[0] : baseAnnualTuition;
-      inflationFactor =
-        year1Ref > 0 ? inflatedAnnualTuition / year1Ref : 1;
+      inflationFactor = year1Ref > 0 ? inflatedAnnualTuition / year1Ref : 1;
     } else {
       inflationFactor = Math.pow(growthBase, academicYear - 1);
       inflatedAnnualTuition = round2(baseAnnualTuition * inflationFactor);
@@ -280,14 +340,12 @@ export function simulateCollegeOption(
     let overloadTuition: number;
 
     if (billingModel === "per_credit") {
-      // Pay strictly for the credits of the courses enrolled this semester (e.g., 1 course = 2–4 cr).
       const standardSemesters = totalDegreeCredits <= 96 ? 6 : 8;
       const standardSemCredits = Math.max(12, Math.round(totalDegreeCredits / standardSemesters));
       const semPerCredit = inflatedAnnualTuition / (standardSemCredits * 2);
       tuitionBase = round2(creditsTaken * semPerCredit);
       overloadTuition = 0;
     } else if (billingModel === "per_course") {
-      // Pay per discrete course (e.g., RMIT: 12 RMIT CP/course, 4 courses/sem × 6 sems = 24 courses).
       const cpc = Math.max(1, option.creditsPerCourse ?? 4);
       const coursesTaken = Math.max(1, Math.ceil(creditsTaken / cpc));
       const baseCoursesPerSem = Math.max(1, Math.round(DEFAULT_CREDITS_PER_SEM / cpc));
@@ -298,7 +356,6 @@ export function simulateCollegeOption(
       tuitionBase = round2(coursesTaken * unitCoursePrice);
       overloadTuition = 0;
     } else if (billingModel === "per_semester_block") {
-      // Fixed semester package within standard credit cap; underload reduces proportionally, overload adds per-credit fee.
       tuitionBase =
         creditsTaken < flatMin
           ? round2(fullSemTuition * (creditsTaken / flatMin))
@@ -306,7 +363,6 @@ export function simulateCollegeOption(
       const overloadCredits = Math.max(0, creditsTaken - flatMax);
       overloadTuition = round2(overloadCredits * inflatedPerCredit);
     } else {
-      // US flat-rate band (default).
       tuitionBase =
         creditsTaken < flatMin
           ? round2(fullSemTuition * (creditsTaken / DEFAULT_CREDITS_PER_SEM))
@@ -330,14 +386,24 @@ export function simulateCollegeOption(
     const needGrant = round2(fullNeedPerYear / 2);
     const oneTimeGrant = academicYear === 1 ? round2(oneTimeEntryGrant / 2) : 0;
 
+    // Enforce statutory waiting period (KR 6m -> Sem 1 = $0; CH 6m -> Sem 1 = $0; TR 12m -> Year 1 = $0)
+    // and KR D-2 GPA >= 2.0 gate when student suffers >=9 failed credits.
+    const inWaitingPeriod = studySemIndex <= waitingSemesters;
+    const krGpaWorkBlocked = effectiveRegion === "KR" && gpaRetentionLost && studySemIndex >= 3;
+    const semesterWorkIncome =
+      inWaitingPeriod || krGpaWorkBlocked ? 0 : baseSemesterWorkIncome;
+    const workOnCampusOnly = Boolean(
+      policy.studentWorkLaw.firstYearOnCampusOnly && academicYear === 1 && semesterWorkIncome > 0,
+    );
+
     const grossCost = round2(tuition + semesterLivingCost);
     const outOfPocketNet = round2(Math.max(0, grossCost - meritScholarship - needGrant - oneTimeGrant));
 
     const cashIn = round2(cashCarryForward + semesterWorkIncome + semesterFamilyContribution);
     const carryUsed = round2(Math.min(cashCarryForward, outOfPocketNet));
-    const loanNeeded = round2(Math.max(0, outOfPocketNet - cashIn));
+    const fundingGapUsd = round2(Math.max(0, outOfPocketNet - cashIn));
     cashCarryForward = round2(Math.max(0, cashIn - outOfPocketNet));
-    cumulativeDebt = round2(cumulativeDebt + loanNeeded);
+    cumulativeFundingGap = round2(cumulativeFundingGap + fundingGapUsd);
 
     totalGrossCost = round2(totalGrossCost + grossCost);
     totalAid = round2(totalAid + meritScholarship + needGrant + oneTimeGrant);
@@ -365,11 +431,15 @@ export function simulateCollegeOption(
       coopEarnings: 0,
       familyContribution: semesterFamilyContribution,
       cashCarryInUsed: carryUsed,
-      loanNeeded,
-      cumulativeDebt,
+      fundingGapUsd,
+      cumulativeFundingGapUsd: cumulativeFundingGap,
+      loanNeeded: fundingGapUsd,
+      cumulativeDebt: cumulativeFundingGap,
       meritActive,
       scholarshipExpiredCliff:
         scholarshipExpiredCliff && (fullMeritPerYear > 0 || percentWaiver > 0),
+      ...(inWaitingPeriod && effectiveWorkHoursPerWeek > 0 ? { workWaitingZeroIncome: true } : {}),
+      ...(workOnCampusOnly ? { workOnCampusOnly: true } : {}),
     });
 
     // Optional Summer fast-track / retake term after each Spring semester
@@ -381,10 +451,10 @@ export function simulateCollegeOption(
       overloadAndRetakeExtraTuitionUsd = round2(overloadAndRetakeExtraTuitionUsd + sumTuition);
       const sumLiving = includeLivingCosts ? round2(option.annualLivingCost * 0.12) : 0;
       const sumGross = round2(sumTuition + sumLiving);
-      const sumLoan = round2(Math.max(0, sumGross - cashCarryForward));
+      const sumGap = round2(Math.max(0, sumGross - cashCarryForward));
       const sumCarryUsed = round2(Math.min(cashCarryForward, sumGross));
       cashCarryForward = round2(Math.max(0, cashCarryForward - sumGross));
-      cumulativeDebt = round2(cumulativeDebt + sumLoan);
+      cumulativeFundingGap = round2(cumulativeFundingGap + sumGap);
       totalGrossCost = round2(totalGrossCost + sumGross);
 
       semesters.push({
@@ -408,8 +478,10 @@ export function simulateCollegeOption(
         coopEarnings: 0,
         familyContribution: 0,
         cashCarryInUsed: sumCarryUsed,
-        loanNeeded: sumLoan,
-        cumulativeDebt,
+        fundingGapUsd: sumGap,
+        cumulativeFundingGapUsd: cumulativeFundingGap,
+        loanNeeded: sumGap,
+        cumulativeDebt: cumulativeFundingGap,
         meritActive: false,
         scholarshipExpiredCliff: false,
       });
@@ -432,8 +504,10 @@ export function simulateCollegeOption(
         workIncome: round2(sem.workIncome + sem.coopEarnings),
         familyContribution: sem.familyContribution,
         outOfPocketNet: round2(Math.max(0, sem.grossCost - yrAid)),
-        annualLoanNeeded: sem.loanNeeded,
-        cumulativeDebt: sem.cumulativeDebt,
+        annualFundingGapUsd: sem.fundingGapUsd,
+        cumulativeFundingGapUsd: sem.cumulativeFundingGapUsd,
+        annualLoanNeeded: sem.fundingGapUsd,
+        cumulativeDebt: sem.cumulativeFundingGapUsd,
         meritActive: sem.meritActive,
       });
     } else {
@@ -447,38 +521,66 @@ export function simulateCollegeOption(
       existing.outOfPocketNet = round2(
         Math.max(0, existing.grossCost - existing.meritScholarship - existing.needGrant),
       );
-      existing.annualLoanNeeded = round2(existing.annualLoanNeeded + sem.loanNeeded);
-      existing.cumulativeDebt = sem.cumulativeDebt;
+      existing.annualFundingGapUsd = round2(existing.annualFundingGapUsd + sem.fundingGapUsd);
+      existing.cumulativeFundingGapUsd = sem.cumulativeFundingGapUsd;
+      existing.annualLoanNeeded = existing.annualFundingGapUsd;
+      existing.cumulativeDebt = sem.cumulativeFundingGapUsd;
       existing.meritActive = existing.meritActive || sem.meritActive;
     }
   }
   const years = Array.from(yearMap.values()).sort((a, b) => a.year - b.year);
 
-  const totalDebtAtGraduation = round2(cumulativeDebt);
-  const safeTermYears = Number.isFinite(profile.loanTermYears) ? profile.loanTermYears : 0;
-  const monthlyLoanPayment = calculateMonthlyLoanPayment(
-    totalDebtAtGraduation,
-    aprPercent,
-    safeTermYears,
-  );
-  const totalRepayment =
-    safeTermYears > 0 ? round2(monthlyLoanPayment * safeTermYears * 12) : 0;
-  const totalLoanInterest = round2(Math.max(0, totalRepayment - totalDebtAtGraduation));
-
+  // Zero assumed bank loans, zero monthly payments, zero loan interest
+  const totalFundingGapUsd = round2(cumulativeFundingGap);
   const calendarYearsToGraduate = round1((studySemIndex + coopPlaced) * 0.5);
+  const annualFundingGapUsd =
+    calendarYearsToGraduate > 0
+      ? round2(totalFundingGapUsd / calendarYearsToGraduate)
+      : totalFundingGapUsd;
+
   const earlyOrDelayedSalaryImpactUsd = round2(
     (4.0 - calendarYearsToGraduate) * profile.expectedStartingSalary,
   );
 
-  const totalOutOfPocketPlusDebt = round2(totalFamilyPaid + totalWorkIncome + totalRepayment);
-  const trueNetEconomicCostUsd = round2(totalOutOfPocketPlusDebt - earlyOrDelayedSalaryImpactUsd);
-  const annualPostGradSurplus = Math.max(
-    MIN_ANNUAL_SURPLUS_USD,
-    profile.expectedStartingSalary * POST_GRAD_SURPLUS_RATE,
-  );
-  const breakEvenRoiYears = round1(totalOutOfPocketPlusDebt / annualPostGradSurplus);
+  const totalOutlay = round2(totalFamilyPaid + totalWorkIncome + totalFundingGapUsd);
+  const trueNetEconomicCostUsd = round2(totalOutlay - earlyOrDelayedSalaryImpactUsd);
 
-  // Build actionable cashflow & trajectory alerts
+  // Clean Cost-to-Gross-Salary Multiple (no arbitrary $12,000 surplus floor distortion)
+  const safeSalary =
+    Number.isFinite(profile.expectedStartingSalary) && profile.expectedStartingSalary > 0
+      ? profile.expectedStartingSalary
+      : 0;
+  const costToSalaryMultiple = safeSalary > 0 ? round1(totalOutlay / safeSalary) : 0;
+
+  // Official Year-1 Visa Proof-of-Funds check (excludes projected future part-time wages)
+  const year1Row: YearBreakdown = years[0] ?? {
+    year: 1,
+    tuition: option.annualTuitionYears1To2,
+    livingCost: includeLivingCosts ? option.annualLivingCost : 0,
+    grossCost: option.annualTuitionYears1To2 + (includeLivingCosts ? option.annualLivingCost : 0),
+    meritScholarship: 0,
+    needGrant: 0,
+    workIncome: 0,
+    familyContribution: profile.annualFamilyContribution,
+    outOfPocketNet: option.annualTuitionYears1To2,
+    annualFundingGapUsd: 0,
+    cumulativeFundingGapUsd: 0,
+    annualLoanNeeded: 0,
+    cumulativeDebt: 0,
+    meritActive: false,
+  };
+  const visaPof = evaluateVisaProofOfFunds(
+    {
+      region: effectiveRegion,
+      cityOrProvince: option.cityOrProvince,
+      name: option.name,
+      annualLivingCost: option.annualLivingCost,
+    },
+    profile,
+    year1Row,
+  );
+
+  // Build honest cashflow, academic, visa PoF, and work-law alerts (zero fabricated bank-loan alerts)
   const alerts: CashflowAlert[] = [];
   const hasMeritAward = fullMeritPerYear > 0 || percentWaiver > 0;
 
@@ -540,26 +642,77 @@ export function simulateCollegeOption(
     });
   }
 
-  for (const row of years) {
-    if (row.annualLoanNeeded > ANNUAL_LOAN_WARNING_USD) {
-      const isCritical = row.annualLoanNeeded > ANNUAL_LOAN_CRITICAL_USD;
-      const thresholdUsd = isCritical ? ANNUAL_LOAN_CRITICAL_USD : ANNUAL_LOAN_WARNING_USD;
-      alerts.push({
-        code: "ANNUAL_LOAN_SPIKE",
-        severity: isCritical ? "critical" : "warning",
-        year: row.year,
-        message: `Year ${row.year} borrowing spikes to ${formatAlertUsd(row.annualLoanNeeded)} (${isCritical ? "above" : "exceeds"} ${formatAlertUsd(thresholdUsd)} threshold).`,
-        params: { year: row.year, loanUsd: row.annualLoanNeeded, thresholdUsd },
-      });
-    }
+  if (workHoursClampedFrom !== undefined) {
+    alerts.push({
+      code: "WORK_HOURS_CLAMPED_TO_LEGAL_CAP",
+      severity: legalWorkHourCap === 0 ? "critical" : "warning",
+      message: `${policy.countryName} student visa caps term-time work at ${legalWorkHourCap} hrs/wk — clamped from ${workHoursClampedFrom} hrs/wk.`,
+      params: {
+        country: policy.countryName,
+        cap: legalWorkHourCap,
+        requested: workHoursClampedFrom,
+      },
+    });
   }
 
-  if (totalDebtAtGraduation > profile.expectedStartingSalary) {
+  if (waitingSemesters > 0 && effectiveWorkHoursPerWeek > 0) {
     alerts.push({
-      code: "HIGH_DEBT_TO_INCOME",
+      code: "WORK_WAITING_PERIOD_ZERO_INCOME",
+      severity: "warning",
+      year: 1,
+      message: `${policy.countryName} requires a ${policy.studentWorkLaw.waitingPeriodMonths}-month waiting period before student work — first ${waitingSemesters} semester(s) modeled at $0 work income.`,
+      params: {
+        country: policy.countryName,
+        months: policy.studentWorkLaw.waitingPeriodMonths,
+        sems: waitingSemesters,
+      },
+    });
+  }
+
+  if (
+    effectiveWorkHoursPerWeek > 0 &&
+    (policy.studentWorkLaw.requiresPriorPermit ||
+      policy.studentWorkLaw.firstYearOnCampusOnly ||
+      policy.studentWorkLaw.approvedInstitutionsOnly)
+  ) {
+    const permitLabel = policy.studentWorkLaw.permitName ?? policy.studentWorkLaw.visaName;
+    alerts.push({
+      code: "WORK_PERMIT_PREREQUISITE",
+      severity: "warning",
+      message: `${policy.countryName} requires ${permitLabel} before legal part-time work.`,
+      params: {
+        country: policy.countryName,
+        permit: permitLabel,
+      },
+    });
+  }
+
+  if (visaPof.status === "shortfall" && visaPof.shortfallUsd > 0) {
+    alerts.push({
+      code: "VISA_POF_SHORTFALL",
       severity: "critical",
-      message: `Projected graduation debt (${formatAlertUsd(totalDebtAtGraduation)}) exceeds expected starting salary (${formatAlertUsd(profile.expectedStartingSalary)}).`,
-      params: { debtUsd: totalDebtAtGraduation, salaryUsd: profile.expectedStartingSalary },
+      year: 1,
+      message: `Year-1 upfront funds (${formatAlertUsd(visaPof.upfrontLiquidFundsUsd)}) are ${formatAlertUsd(visaPof.shortfallUsd)} below ${policy.countryName}'s official visa proof-of-funds requirement (${formatAlertUsd(visaPof.totalRequiredYear1Usd)}; excludes future part-time wages).`,
+      params: {
+        country: policy.countryName,
+        upfrontUsd: visaPof.upfrontLiquidFundsUsd,
+        shortfallUsd: visaPof.shortfallUsd,
+        requiredUsd: visaPof.totalRequiredYear1Usd,
+      },
+    });
+  }
+
+  if (totalFundingGapUsd > 0) {
+    const totalNetCost = round2(Math.max(1, totalGrossCost - totalAid));
+    const gapPct = round1(Math.min(100, (totalFundingGapUsd / totalNetCost) * 100));
+    alerts.push({
+      code: "FUNDING_GAP_UNCOVERED",
+      severity: gapPct > 30 ? "critical" : "warning",
+      message: `Unfunded gap of ${formatAlertUsd(totalFundingGapUsd)} (${gapPct}% of net cost) requires additional scholarships, family savings, or lower-cost options.`,
+      params: {
+        gapUsd: totalFundingGapUsd,
+        pct: gapPct,
+      },
     });
   }
 
@@ -604,11 +757,18 @@ export function simulateCollegeOption(
     totalAid,
     totalWorkIncome,
     totalFamilyPaid,
-    totalDebtAtGraduation,
-    monthlyLoanPayment,
-    totalLoanInterest,
-    totalRepayment,
-    breakEvenRoiYears,
+    totalFundingGapUsd,
+    annualFundingGapUsd,
+    costToSalaryMultiple,
+    visaPof,
+    effectiveWorkHoursPerWeek,
+    legalWorkHourCap,
+    ...(workHoursClampedFrom !== undefined ? { workHoursClampedFrom } : {}),
+    totalDebtAtGraduation: totalFundingGapUsd,
+    monthlyLoanPayment: 0,
+    totalLoanInterest: 0,
+    totalRepayment: totalFundingGapUsd,
+    breakEvenRoiYears: costToSalaryMultiple,
     alerts,
     riskLevel,
   };
@@ -626,46 +786,40 @@ export function generateActionPlaybook(
   if (options.length === 0 || summary.results.length === 0) return [];
   const actions: PlaybookAction[] = [];
 
-  const lowestDebtResult =
+  const lowestGapResult =
     summary.results.find((r) => r.optionId === summary.lowestDebtOptionId) ?? summary.results[0];
-  const highestDebtResult = summary.results.reduce((a, b) =>
-    b.totalDebtAtGraduation > a.totalDebtAtGraduation ? b : a,
+  const highestGapResult = summary.results.reduce((a, b) =>
+    b.totalFundingGapUsd > a.totalFundingGapUsd ? b : a,
   );
   const currentCredits =
     summary.appliedWhatIf.creditsPerSemesterOverride ?? profile.creditsPerSemester ?? DEFAULT_CREDITS_PER_SEM;
   const currentFailed =
     summary.appliedWhatIf.failedOrRetakenCreditsOverride ?? profile.failedOrRetakenCredits ?? 0;
 
-  // 1. Pathway arbitrage recommendation
-  if (summary.maxDebtSavingsUsd > 0 && highestDebtResult.optionId !== lowestDebtResult.optionId) {
-    const termYears =
-      Number.isFinite(profile.loanTermYears) && profile.loanTermYears > 0
-        ? profile.loanTermYears
-        : 10;
+  // 1. Pathway arbitrage recommendation (pure Funding Gap comparison — zero bank loan assumptions)
+  if (summary.maxDebtSavingsUsd > 0 && highestGapResult.optionId !== lowestGapResult.optionId) {
     actions.push({
       id: "pathway-arbitrage",
       category: "arbitrage",
       priority: "high",
-      title: `Choose ${lowestDebtResult.optionName} over ${highestDebtResult.optionName}`,
+      title: `Choose ${lowestGapResult.optionName} over ${highestGapResult.optionName}`,
       impactUsd: summary.maxDebtSavingsUsd,
-      impactLabel: `Save ${formatAlertUsd(summary.maxDebtSavingsUsd)} debt`,
-      targetOptionName: lowestDebtResult.optionName,
-      detail: `Cuts graduation borrowing from ${formatAlertUsd(highestDebtResult.totalDebtAtGraduation)} to ${formatAlertUsd(lowestDebtResult.totalDebtAtGraduation)} (${formatAlertUsd(lowestDebtResult.monthlyLoanPayment)}/mo vs ${formatAlertUsd(highestDebtResult.monthlyLoanPayment)}/mo over ${termYears} years).`,
+      impactLabel: `Save ${formatAlertUsd(summary.maxDebtSavingsUsd)} gap`,
+      targetOptionName: lowestGapResult.optionName,
+      detail: `Cuts total unfunded gap from ${formatAlertUsd(highestGapResult.totalFundingGapUsd)} to ${formatAlertUsd(lowestGapResult.totalFundingGapUsd)} (saving ${formatAlertUsd(summary.maxDebtSavingsUsd)} out-of-pocket).`,
       params: {
-        best: lowestDebtResult.optionName,
-        worst: highestDebtResult.optionName,
-        highDebtUsd: highestDebtResult.totalDebtAtGraduation,
-        lowDebtUsd: lowestDebtResult.totalDebtAtGraduation,
-        lowMoUsd: lowestDebtResult.monthlyLoanPayment,
-        highMoUsd: highestDebtResult.monthlyLoanPayment,
-        years: termYears,
+        best: lowestGapResult.optionName,
+        worst: highestGapResult.optionName,
+        highGapUsd: highestGapResult.totalFundingGapUsd,
+        lowGapUsd: lowestGapResult.totalFundingGapUsd,
+        savingsUsd: summary.maxDebtSavingsUsd,
       },
     });
   }
 
   // 2. Flat-rate credit pacing opportunity (try bumping credits/sem up to 18)
   if (currentCredits < 18) {
-    const candidate = options.find((o) => o.id === highestDebtResult.optionId) ?? options[0];
+    const candidate = options.find((o) => o.id === highestGapResult.optionId) ?? options[0];
     const maxCr = Math.min(18, candidate.flatRateMaxCredits ?? 18);
     const baseSim = simulateCollegeOption(candidate, profile, summary.appliedWhatIf);
     const fastSim = simulateCollegeOption(candidate, profile, {
@@ -722,8 +876,7 @@ export function generateActionPlaybook(
       });
     }
   } else {
-    // Quantify proactive downside buffer if 2 courses (6 credits) fail
-    const watchOpt = options.find((o) => o.id === highestDebtResult.optionId) ?? options[0];
+    const watchOpt = options.find((o) => o.id === highestGapResult.optionId) ?? options[0];
     const baseSim = simulateCollegeOption(watchOpt, profile, summary.appliedWhatIf);
     const failSim = simulateCollegeOption(watchOpt, profile, {
       ...summary.appliedWhatIf,
@@ -756,7 +909,7 @@ export function generateActionPlaybook(
       ...summary.appliedWhatIf,
       loseMeritAfterYear1: true,
     });
-    const meritAtStake = round2(lostSim.totalDebtAtGraduation - safeSim.totalDebtAtGraduation);
+    const meritAtStake = round2(lostSim.totalFundingGapUsd - safeSim.totalFundingGapUsd);
     if (meritAtStake > 0) {
       const renewalGpaStr = meritOpt.scholarshipRenewalGpa?.toFixed(1) ?? "3.0";
       actions.push({
@@ -767,7 +920,7 @@ export function generateActionPlaybook(
         impactUsd: meritAtStake,
         impactLabel: `${formatAlertUsd(meritAtStake)} at stake`,
         targetOptionName: meritOpt.name,
-        detail: `Maintaining a ${renewalGpaStr}+ GPA preserves ${formatAlertUsd(meritAtStake)} in debt protection across Years 2–4. Keep weekly work capped below burnout levels.`,
+        detail: `Maintaining a ${renewalGpaStr}+ GPA preserves ${formatAlertUsd(meritAtStake)} in funding protection across Years 2–4. Keep weekly work capped below burnout levels.`,
         params: {
           school: meritOpt.name,
           gpa: renewalGpaStr,
@@ -781,9 +934,9 @@ export function generateActionPlaybook(
 }
 
 /**
- * Simulate all provided college options and identify lowest debt, fastest ROI,
+ * Simulate all provided college options and identify lowest funding gap, lowest cost-to-salary multiple,
  * best true economic outcome (including early/delayed salary), fastest graduation,
- * max debt savings, and an actionable Decision Playbook.
+ * max funding-gap savings, and an actionable Decision Playbook.
  */
 export function compareOptions(
   options: CollegeOption[],
@@ -798,9 +951,6 @@ export function compareOptions(
     loseMeritAfterYear1: whatIf?.loseMeritAfterYear1 ?? false,
     ...(whatIf?.includeLivingCosts !== undefined
       ? { includeLivingCosts: whatIf.includeLivingCosts }
-      : {}),
-    ...(whatIf?.loanAprPercentOverride !== undefined
-      ? { loanAprPercentOverride: whatIf.loanAprPercentOverride }
       : {}),
     ...(whatIf?.workHoursPerWeekOverride !== undefined
       ? { workHoursPerWeekOverride: whatIf.workHoursPerWeekOverride }
@@ -824,23 +974,23 @@ export function compareOptions(
 
   const results = options.map((option) => simulateCollegeOption(option, profile, appliedWhatIf));
 
-  let lowestDebt = results[0];
-  let highestDebt = results[0];
+  let lowestGap = results[0];
+  let highestGap = results[0];
   let fastestRoi = results[0];
   let bestEconomic = results[0];
   let fastestGrad = results[0];
 
   for (const res of results.slice(1)) {
-    if (res.totalDebtAtGraduation < lowestDebt.totalDebtAtGraduation) {
-      lowestDebt = res;
+    if (res.totalFundingGapUsd < lowestGap.totalFundingGapUsd) {
+      lowestGap = res;
     }
-    if (res.totalDebtAtGraduation > highestDebt.totalDebtAtGraduation) {
-      highestDebt = res;
+    if (res.totalFundingGapUsd > highestGap.totalFundingGapUsd) {
+      highestGap = res;
     }
     if (
-      res.breakEvenRoiYears < fastestRoi.breakEvenRoiYears ||
-      (res.breakEvenRoiYears === fastestRoi.breakEvenRoiYears &&
-        res.totalDebtAtGraduation < fastestRoi.totalDebtAtGraduation)
+      res.costToSalaryMultiple < fastestRoi.costToSalaryMultiple ||
+      (res.costToSalaryMultiple === fastestRoi.costToSalaryMultiple &&
+        res.totalFundingGapUsd < fastestRoi.totalFundingGapUsd)
     ) {
       fastestRoi = res;
     }
@@ -850,16 +1000,16 @@ export function compareOptions(
     if (
       res.calendarYearsToGraduate < fastestGrad.calendarYearsToGraduate ||
       (res.calendarYearsToGraduate === fastestGrad.calendarYearsToGraduate &&
-        res.totalDebtAtGraduation < fastestGrad.totalDebtAtGraduation)
+        res.totalFundingGapUsd < fastestGrad.totalFundingGapUsd)
     ) {
       fastestGrad = res;
     }
   }
 
-  const maxDebtSavingsUsd = round2(highestDebt.totalDebtAtGraduation - lowestDebt.totalDebtAtGraduation);
+  const maxDebtSavingsUsd = round2(highestGap.totalFundingGapUsd - lowestGap.totalFundingGapUsd);
   const partialSummary = {
     results,
-    lowestDebtOptionId: lowestDebt.optionId,
+    lowestDebtOptionId: lowestGap.optionId,
     fastestRoiOptionId: fastestRoi.optionId,
     bestEconomicOptionId: bestEconomic.optionId,
     fastestGradOptionId: fastestGrad.optionId,
@@ -874,49 +1024,105 @@ export function compareOptions(
 }
 
 /**
- * Computes post-graduation monthly Debt-to-Income (DTI) ratio and standard
- * affordability safety band from a verified simulation result and expected starting salary.
+ * Builds a 100% transparent, non-fabricated aid & legal part-time work catalog
+ * for a given CollegeOption by combining:
+ *  1) Verified 0-hour scholarships from `scholarships.ts` matching the school/region, AND
+ *  2) Legal country-specific part-time work blocks computed mathematically from `country-policies.ts`
+ *     (respecting legal hour caps and statutory minimum wages; 0 blocks for SA/IN where off-campus work is prohibited).
  */
-export function calculateDtiMetrics(
-  result: SimulationResult,
-  expectedStartingSalary: number,
-): DtiAffordabilityMetrics {
-  const safeSalary =
-    Number.isFinite(expectedStartingSalary) && expectedStartingSalary > 0
-      ? expectedStartingSalary
-      : 0;
-  const monthlyGrossIncomeUsd = safeSalary > 0 ? round2(safeSalary / 12) : 0;
+export function buildVerifiedAidCatalog(
+  option: CollegeOption,
+  scholarships: readonly InstitutionScholarship[],
+  profile: Pick<StudentProfile, "hourlyWage" | "weeksPerYear">,
+): AidItem[] {
+  const items: AidItem[] = [];
+  const region: RegionCode = option.region ?? "VN";
+  const policy = getCountryPolicy(region);
+  const instId = option.institutionId ?? option.id;
 
-  let dtiPercent: number;
-  let band: DtiBand;
-  if (result.totalDebtAtGraduation <= 0) {
-    dtiPercent = 0;
-    band = "debt_free";
-  } else if (monthlyGrossIncomeUsd <= 0) {
-    dtiPercent = 100;
-    band = "high_burden";
-  } else {
-    dtiPercent = round1((result.monthlyLoanPayment / monthlyGrossIncomeUsd) * 100);
-    band = dtiPercent <= 8 ? "safe" : dtiPercent <= 15 ? "manageable" : "high_burden";
+  // Group 1: Real verified scholarships (0 hrs/wk) matching this school or nationwide in its region
+  const matching = scholarships.filter(
+    (s) =>
+      s.institutionIds.includes(instId) ||
+      (Boolean(s.nationwide) && s.regions.includes(region)),
+  );
+  const seenSchol = new Set<string>();
+  for (const s of matching.slice(0, 6)) {
+    if (seenSchol.has(s.id)) continue;
+    seenSchol.add(s.id);
+    const waiverUsd = round2((option.annualTuitionYears1To2 * s.tuitionPercentWaiver) / 100);
+    const annualVal = round2(waiverUsd + s.annualFixedUsd);
+    if (annualVal <= 0) continue;
+    items.push({
+      id: `schol-${s.id}`,
+      name: s.name,
+      category: s.provider === "Government" ? "grant" : "scholarship",
+      annualValueUsd: annualVal,
+      weeklyHours: 0,
+      notes: s.coverageSummary,
+      sourceKind: "verified_scholarship",
+      officialUrl: s.officialUrl,
+    });
   }
 
-  return {
-    optionId: result.optionId,
-    optionName: result.optionName,
-    monthlyLoanPaymentUsd: result.monthlyLoanPayment,
-    monthlyGrossIncomeUsd,
-    dtiPercent,
-    band,
-    totalDebtAtGraduationUsd: result.totalDebtAtGraduation,
-    totalLoanInterestUsd: result.totalLoanInterest,
-    breakEvenRoiYears: result.breakEvenRoiYears,
-  };
+  // Group 2: Legal country-specific part-time work blocks (non-overlapping so 0/1 knapsack never exceeds legal cap)
+  const legalCap = getEffectiveTermHourCap(region);
+  if (legalCap > 0) {
+    const resolvedWage = resolveStatutoryMinWage(region, option.cityOrProvince ?? option.name);
+    const effectiveWage =
+      resolvedWage.hasStatutoryMinWage && resolvedWage.hourlyUsd !== null
+        ? resolvedWage.hourlyUsd
+        : Math.max(0, profile.hourlyWage);
+    const weeks = Math.max(0, Math.min(52, profile.weeksPerYear));
+    const waitingSems = getEffectiveWaitingSemesters(region);
+    // Adjust Year-1 effective work fraction when statutory waiting period applies (e.g. KR/CH 6m -> 50% Year 1)
+    const activeFraction = waitingSems >= 2 ? 0.5 : waitingSems === 1 ? 0.75 : 1.0;
+
+    if (effectiveWage > 0 && weeks > 0) {
+      const safeBlockHours = Math.min(10, legalCap);
+      const safeAnnual = round2(safeBlockHours * effectiveWage * weeks * activeFraction);
+      if (safeAnnual > 0) {
+        const wageLabel = resolvedWage.hasStatutoryMinWage
+          ? `${resolvedWage.currency} ${resolvedWage.hourlyLocal}/hr (~$${effectiveWage.toFixed(2)}/hr)`
+          : `User est. $${effectiveWage.toFixed(2)}/hr (no statutory min wage)`;
+        items.push({
+          id: `legal-work-safe-${region}`,
+          name: `${policy.countryName} Legal Part-Time (${safeBlockHours} hrs/wk — Academic-Safe)`,
+          category: "work_study",
+          annualValueUsd: safeAnnual,
+          weeklyHours: safeBlockHours,
+          notes: `${policy.studentWorkLaw.visaName} · ${wageLabel} × ${weeks} wks/yr${waitingSems > 0 ? ` (adjusted for ${policy.studentWorkLaw.waitingPeriodMonths}-mo wait)` : ""}.`,
+          sourceKind: "legal_work_scenario",
+          officialUrl: policy.studentWorkLaw.immigrationUrl,
+        });
+      }
+
+      const extraHours = Math.max(0, Math.min(legalCap, 30) - safeBlockHours);
+      if (extraHours >= 4) {
+        const extraAnnual = round2(extraHours * effectiveWage * weeks * activeFraction);
+        if (extraAnnual > 0) {
+          items.push({
+            id: `legal-work-cap-${region}`,
+            name: `${policy.countryName} Additional Legal Shift (+${extraHours} hrs/wk up to ${Math.min(legalCap, 30)}h cap)`,
+            category: "assistantship",
+            annualValueUsd: extraAnnual,
+            weeklyHours: extraHours,
+            notes: `Brings total weekly hours to legal ceiling (${policy.studentWorkLaw.termCapDetail}).`,
+            sourceKind: "legal_work_scenario",
+            officialUrl: policy.studentWorkLaw.immigrationUrl,
+          });
+        }
+      }
+    }
+  }
+
+  return items;
 }
 
 /**
  * Exact 0/1 dynamic-programming knapsack maximizing total annual aid/work
  * funding subject to integer-ceiling weekly work hours <= floor(maxWeeklyHours).
- * Capacity is capped at 168 hrs/week and non-finite entries are excluded.
+ * Capacity is capped safely at 48 hrs/week and non-finite entries are excluded.
  */
 export function optimizeAidKnapsack(
   items: AidItem[],
@@ -1010,40 +1216,68 @@ export function undoKnapsackPackageFromOptions(
 }
 
 /**
- * Applies the optimal Knapsack aid package onto `targetOptionId` without double-counting
- * or stacking: any previously applied package is cleanly undone first, then the optimal
- * annual funding is added to `targetOption.annualNeedGrant`.
+ * Applies the optimal Knapsack package onto `targetOptionId` WITHOUT double-counting
+ * work income:
+ * - Only 0-hour verified scholarships/grants are added to `targetOption.annualNeedGrant`.
+ * - Positive-hour legal work items are NOT added to `annualNeedGrant`; instead their
+ *   clamped weekly hours are returned as `syncedWorkHours` to sync cleanly into
+ *   `whatIf.workHoursPerWeekOverride` so What-If and Knapsack NEVER double-count wages!
  */
 export function applyKnapsackPackageToOptions(
   options: CollegeOption[],
   targetOptionId: string,
   optimization: OptimizationResult,
   previousApplied: AppliedKnapsackState | null,
-): { options: CollegeOption[]; applied: AppliedKnapsackState } | null {
-  const addedAnnualUsd = Math.round(optimization.totalAnnualValueUsd);
-  if (!Number.isFinite(addedAnnualUsd) || addedAnnualUsd <= 0) {
+  currentWorkHoursOverride?: number,
+): { options: CollegeOption[]; applied: AppliedKnapsackState; syncedWorkHours?: number } | null {
+  if (optimization.selectedItems.length === 0 || optimization.totalAnnualValueUsd <= 0) {
     return null;
   }
   const cleanOptions = undoKnapsackPackageFromOptions(options, previousApplied);
   const target = cleanOptions.find((o) => o.id === targetOptionId);
   if (!target) return null;
 
+  // Separate 0-hour non-work awards from positive-hour work items to eliminate double-counting
+  const zeroHourAwardUsd = Math.round(
+    optimization.selectedItems
+      .filter((item) => item.weeklyHours === 0)
+      .reduce((sum, item) => sum + item.annualValueUsd, 0),
+  );
+  const legalCap = getEffectiveTermHourCap(target.region);
+  const rawWorkHours = Math.round(
+    optimization.selectedItems
+      .filter((item) => item.weeklyHours > 0)
+      .reduce((sum, item) => sum + item.weeklyHours, 0),
+  );
+  const syncedWorkHours = rawWorkHours > 0 ? Math.min(rawWorkHours, legalCap) : undefined;
+
+  if (zeroHourAwardUsd <= 0 && syncedWorkHours === undefined) {
+    return null;
+  }
+
   const prevAnnualNeedGrant = target.annualNeedGrant;
   const nextOptions = cleanOptions.map((opt) =>
     opt.id === targetOptionId
-      ? { ...opt, annualNeedGrant: round2(opt.annualNeedGrant + addedAnnualUsd) }
+      ? { ...opt, annualNeedGrant: round2(opt.annualNeedGrant + zeroHourAwardUsd) }
       : opt,
   );
 
   return {
     options: nextOptions,
+    ...(syncedWorkHours !== undefined ? { syncedWorkHours } : {}),
     applied: {
       targetOptionId: target.id,
       targetOptionName: target.name,
       prevAnnualNeedGrant,
-      addedAnnualUsd,
-      totalWeeklyHours: optimization.totalWeeklyHours,
+      addedAnnualUsd: zeroHourAwardUsd > 0 ? zeroHourAwardUsd : Math.round(optimization.totalAnnualValueUsd),
+      totalWeeklyHours: syncedWorkHours ?? 0,
       itemCount: optimization.selectedItems.length,
+      ...(syncedWorkHours !== undefined ? { syncedWorkHours } : {}),
+      ...(previousApplied?.prevWorkHoursOverride !== undefined
+        ? { prevWorkHoursOverride: previousApplied.prevWorkHoursOverride }
+        : currentWorkHoursOverride !== undefined
+          ? { prevWorkHoursOverride: currentWorkHoursOverride }
+          : {}),
     },
   };
 }

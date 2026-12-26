@@ -85,8 +85,12 @@ describe("GradBuddy optional env-gated adapter & SSRF validation", () => {
     assert.equal(offline.mode, "offline_verified");
     assert.equal(offline.liveApiConnected, false);
     assert.equal(offline.fallbackReason, "unconfigured");
-    assert.equal(offline.exportPayload.schemaVersion, "uniatlas-gradbuddy-v1");
+    assert.equal(offline.exportPayload.schemaVersion, "uniatlas-gradbuddy-v2");
     assert.equal(offline.exportPayload.pathways.length, preset.options.length);
+    assert.equal("dtiPercent" in offline.exportPayload.pathways[0], false);
+    assert.equal("monthlyLoanPaymentUsd" in offline.exportPayload.pathways[0], false);
+    assert.equal(typeof offline.exportPayload.pathways[0].totalFundingGapUsd, "number");
+    assert.equal(typeof offline.exportPayload.pathways[0].visaPofShortfallYear1Usd, "number");
 
     // 2. Mocked live HTTPS success
     const live = await benchmarkWithGradBuddy(preset.profile, preset.options, {}, "USD", {

@@ -9,10 +9,6 @@ import {
   type FormEvent,
 } from "react";
 import {
-  applyKnapsackPackageToOptions,
-  undoKnapsackPackageFromOptions,
-} from "../core/finance";
-import {
   applyScholarshipToOptionWithBase,
   clearScholarshipFromOptionWithBase,
   filterScholarshipsForInstitution,
@@ -59,9 +55,6 @@ import {
   type AppPage,
 } from "./workspace-state";
 
-const AffordabilityDtiPanel = lazy(() =>
-  import("./components/AffordabilityDtiPanel").then((m) => ({ default: m.AffordabilityDtiPanel })),
-);
 const AssistantChatbox = lazy(() =>
   import("./components/AssistantChatbox").then((m) => ({ default: m.AssistantChatbox })),
 );
@@ -71,11 +64,21 @@ const ComparisonChart = lazy(() =>
 const DegreeTimelineRibbon = lazy(() =>
   import("./components/DegreeTimelineRibbon").then((m) => ({ default: m.DegreeTimelineRibbon })),
 );
+const FundingGapReadinessPanel = lazy(() =>
+  import("./components/FundingGapReadinessPanel").then((m) => ({
+    default: m.FundingGapReadinessPanel,
+  })),
+);
 const GradBuddySyncStrip = lazy(() =>
   import("./components/GradBuddySyncStrip").then((m) => ({ default: m.GradBuddySyncStrip })),
 );
 const KnapsackPanel = lazy(() =>
   import("./components/KnapsackPanel").then((m) => ({ default: m.KnapsackPanel })),
+);
+const LegalWorkTimelineCard = lazy(() =>
+  import("./components/LegalWorkTimelineCard").then((m) => ({
+    default: m.LegalWorkTimelineCard,
+  })),
 );
 const PlaybookPanel = lazy(() =>
   import("./components/PlaybookPanel").then((m) => ({ default: m.PlaybookPanel })),
@@ -129,13 +132,11 @@ const DEFAULT_PROFILE: StudentProfile = {
   division: "College/University",
   major: "Computer Science",
   region: "VN",
-  expectedStartingSalary: 14_400,
+  expectedStartingSalary: 12_000,
   annualFamilyContribution: 2_000,
   workHoursPerWeek: 10,
-  hourlyWage: 3.5,
+  hourlyWage: 1.0,
   weeksPerYear: 36,
-  defaultLoanAprPercent: 7.5,
-  loanTermYears: 7,
   totalDegreeCredits: 128,
   apOrTransferCredits: 0,
   creditsPerSemester: 16,
@@ -231,7 +232,7 @@ export function App() {
 
   // Start with ZERO default schools — user freely chooses 1 to 5 universities.
   const [options, setOptions] = useState<CollegeOption[]>([]);
-  const [aidCatalog, setAidCatalog] = useState<AidItem[]>([]);
+  const [customAidItems, setCustomAidItems] = useState<AidItem[]>([]);
   const [whatIf, setWhatIf] = useState<WhatIfParams>({ loseMeritAfterYear1: false });
 
   const [summary, setSummary] = useState<ComparisonSummary | null>(null);
@@ -243,6 +244,18 @@ export function App() {
   const [optimization, setOptimization] = useState<OptimizationResult | null>(null);
   const [appliedKnapsack, setAppliedKnapsack] = useState<AppliedKnapsackState | null>(null);
   const [focusedScholOptionId, setFocusedScholOptionId] = useState<string | null>(null);
+  const [financeMod, setFinanceMod] = useState<typeof import("../core/finance") | null>(null);
+
+  useEffect(() => {
+    if (page !== "simulator" || financeMod) return;
+    let active = true;
+    void import("../core/finance").then((mod) => {
+      if (active) setFinanceMod(mod);
+    });
+    return () => {
+      active = false;
+    };
+  }, [page, financeMod]);
 
   const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([]);
   const [showSaveForm, setShowSaveForm] = useState(false);
@@ -567,11 +580,6 @@ export function App() {
         setHuntingPlaybook(scholData.huntingPlaybook);
         setSavedPlans(plansData.plans);
 
-        const defaultAidPreset =
-          presetsData.presets.find(
-            (p) => p.id === (languageRef.current === "vi" ? "vn-3-mien" : "us-cs-pathways"),
-          ) ?? presetsData.presets[0];
-
         const hashState =
           typeof window !== "undefined"
             ? parseHashState(window.location.hash)
@@ -589,9 +597,6 @@ export function App() {
             setOptions(sharedOptions);
             setActivePresetId(null);
             setViewingSharedLink(true);
-            if (defaultAidPreset) {
-              setAidCatalog(structuredClone(defaultAidPreset.aidCatalog));
-            }
             showNotice(tRef.current("notice.sharedLoaded", { n: sharedOptions.length }));
             return;
           }
@@ -609,12 +614,10 @@ export function App() {
           setActivePresetId(restored.activePresetId ?? null);
           setAppliedKnapsack(restored.appliedKnapsack ?? null);
           if (restored.aidCatalog && restored.aidCatalog.length > 0) {
-            setAidCatalog(restored.aidCatalog);
-          } else if (defaultAidPreset) {
-            setAidCatalog(structuredClone(defaultAidPreset.aidCatalog));
+            setCustomAidItems(
+              restored.aidCatalog.filter((item) => item.sourceKind === "user_custom"),
+            );
           }
-        } else if (defaultAidPreset) {
-          setAidCatalog(structuredClone(defaultAidPreset.aidCatalog));
         }
       } catch (err) {
         if (!active) return;
@@ -643,7 +646,7 @@ export function App() {
         hunter,
         options,
         whatIf,
-        aidCatalog,
+        aidCatalog: customAidItems,
         activePresetId,
         appliedKnapsack,
       });
@@ -656,7 +659,7 @@ export function App() {
     hunter,
     options,
     whatIf,
-    aidCatalog,
+    customAidItems,
     activePresetId,
     appliedKnapsack,
   ]);
@@ -693,9 +696,16 @@ export function App() {
   const hasSummary = summary !== null;
   const activeTargetGapUsd = useMemo(() => {
     if (!activeTargetResult) return 0;
-    const denom = Math.max(1, activeTargetResult.calendarYearsToGraduate);
-    return Math.round(activeTargetResult.totalDebtAtGraduation / denom);
+    return Math.round(activeTargetResult.annualFundingGapUsd);
   }, [activeTargetResult]);
+
+  const effectiveAidCatalog = useMemo(() => {
+    const targetId = activeTargetResult?.optionId ?? targetOptionId;
+    const targetOpt = options.find((o) => o.id === targetId) ?? options[0];
+    if (!targetOpt || !financeMod) return customAidItems;
+    const verified = financeMod.buildVerifiedAidCatalog(targetOpt, scholarships, profile);
+    return [...verified, ...customAidItems];
+  }, [activeTargetResult, targetOptionId, options, scholarships, profile, customAidItems, financeMod]);
 
   useEffect(() => {
     if (!hasSummary) {
@@ -704,13 +714,13 @@ export function App() {
       return;
     }
     const timer = window.setTimeout(() => {
-      runOptimize(aidCatalog, maxWeeklyHours, activeTargetGapUsd);
+      runOptimize(effectiveAidCatalog, maxWeeklyHours, activeTargetGapUsd);
     }, 180);
     return () => {
       window.clearTimeout(timer);
       optAbortRef.current?.abort();
     };
-  }, [hasSummary, aidCatalog, maxWeeklyHours, activeTargetGapUsd, runOptimize]);
+  }, [hasSummary, effectiveAidCatalog, maxWeeklyHours, activeTargetGapUsd, runOptimize]);
 
   const baselineInflationPercent = useMemo(() => {
     if (options.length === 0) return 3.0;
@@ -722,7 +732,6 @@ export function App() {
     return (
       Boolean(whatIf.loseMeritAfterYear1) ||
       whatIf.includeLivingCosts === false ||
-      whatIf.loanAprPercentOverride !== undefined ||
       whatIf.workHoursPerWeekOverride !== undefined ||
       whatIf.tuitionInflationPercentOverride !== undefined ||
       whatIf.creditsPerSemesterOverride !== undefined ||
@@ -756,7 +765,7 @@ export function App() {
       hunter,
       options,
       whatIf,
-      aidCatalog,
+      aidCatalog: customAidItems,
       activePresetId,
       appliedKnapsack,
     });
@@ -779,7 +788,7 @@ export function App() {
       setActivePresetId(restored.activePresetId ?? null);
       setAppliedKnapsack(restored.appliedKnapsack ?? null);
       if (restored.aidCatalog && restored.aidCatalog.length > 0) {
-        setAidCatalog(restored.aidCatalog);
+        setCustomAidItems(restored.aidCatalog.filter((i) => i.sourceKind === "user_custom"));
       }
     } else {
       setProfile(DEFAULT_PROFILE);
@@ -802,7 +811,7 @@ export function App() {
     optSeqRef.current += 1;
     setProfile(structuredClone(preset.profile));
     setOptions(structuredClone(preset.options.slice(0, MAX_COMPARE_SCHOOLS)));
-    setAidCatalog(structuredClone(preset.aidCatalog));
+    setCustomAidItems([]);
     setWhatIf({ loseMeritAfterYear1: false });
     setActivePresetId(preset.id);
     setAppliedKnapsack(null);
@@ -1042,15 +1051,19 @@ export function App() {
   };
 
   const handleApplyKnapsack = () => {
-    if (!optimization || !activeTargetResult) return;
-    const res = applyKnapsackPackageToOptions(
+    if (!optimization || !activeTargetResult || !financeMod) return;
+    const res = financeMod.applyKnapsackPackageToOptions(
       options,
       activeTargetResult.optionId,
       optimization,
       appliedKnapsack,
+      whatIf.workHoursPerWeekOverride,
     );
     if (!res) return;
     setOptions(res.options);
+    if (res.syncedWorkHours !== undefined) {
+      setWhatIf((prev) => ({ ...prev, workHoursPerWeekOverride: res.syncedWorkHours }));
+    }
     setAppliedKnapsack(res.applied);
     exitSharedMode();
     showNotice(
@@ -1064,7 +1077,30 @@ export function App() {
   const handleUndoKnapsack = () => {
     if (!appliedKnapsack) return;
     const school = appliedKnapsack.targetOptionName;
-    setOptions((prev) => undoKnapsackPackageFromOptions(prev, appliedKnapsack));
+    const prevWork = appliedKnapsack.prevWorkHoursOverride;
+    const hadSyncedWork = appliedKnapsack.syncedWorkHours !== undefined;
+    if (financeMod) {
+      setOptions((prev) => financeMod.undoKnapsackPackageFromOptions(prev, appliedKnapsack));
+    } else {
+      setOptions((prev) =>
+        prev.map((opt) =>
+          opt.id === appliedKnapsack.targetOptionId
+            ? { ...opt, annualNeedGrant: appliedKnapsack.prevAnnualNeedGrant }
+            : opt,
+        ),
+      );
+    }
+    if (hadSyncedWork) {
+      setWhatIf((prev) => {
+        const next = { ...prev };
+        if (prevWork === undefined) {
+          delete next.workHoursPerWeekOverride;
+        } else {
+          next.workHoursPerWeekOverride = prevWork;
+        }
+        return next;
+      });
+    }
     setAppliedKnapsack(null);
     exitSharedMode();
     showNotice(t("notice.knapUndone", { school }));
@@ -1384,11 +1420,11 @@ export function App() {
               <div className="hero-kpi">
                 <div className="hero-kpi-label">{t("kpi.lowestDebt")}</div>
                 <div className="hero-kpi-value mono kpi-emerald">
-                  {money(lowestDebtResult?.totalDebtAtGraduation ?? 0)}
+                  {money(lowestDebtResult?.totalFundingGapUsd ?? 0)}
                 </div>
                 <div className="hero-kpi-sub">
                   {lowestDebtResult?.optionName} ·{" "}
-                  {t("unit.perMonth", { v: money(lowestDebtResult?.monthlyLoanPayment ?? 0) })}
+                  {t("unit.perYear", { v: money(lowestDebtResult?.annualFundingGapUsd ?? 0) })}
                 </div>
               </div>
 
@@ -1846,7 +1882,11 @@ export function App() {
                             res.calendarYearsToGraduate < 4;
                           const tuitionAlerts = res.alerts.filter(
                             (a) =>
-                              a.code !== "ANNUAL_LOAN_SPIKE" && a.code !== "HIGH_DEBT_TO_INCOME",
+                              a.code !== "FUNDING_GAP_UNCOVERED" &&
+                              a.code !== "VISA_POF_SHORTFALL" &&
+                              a.code !== "WORK_HOURS_CLAMPED_TO_LEGAL_CAP" &&
+                              a.code !== "WORK_WAITING_PERIOD_ZERO_INCOME" &&
+                              a.code !== "WORK_PERMIT_PREREQUISITE",
                           );
 
                           return (
@@ -2146,6 +2186,17 @@ export function App() {
                   </div>
                 ) : (
                   <>
+                    <LegalWorkTimelineCard
+                      options={options}
+                      currency={currency}
+                      currentHourlyWageUsd={profile.hourlyWage}
+                      onApplyMinWageUsd={(hourlyUsd, label) => {
+                        exitSharedMode();
+                        setProfile((prev) => ({ ...prev, hourlyWage: hourlyUsd }));
+                        showNotice(t("worklaw.appliedNotice", { label }));
+                      }}
+                    />
+
                     <DegreeTimelineRibbon
                       results={summary.results}
                       expectedStartingSalary={profile.expectedStartingSalary}
@@ -2155,6 +2206,7 @@ export function App() {
                     <div className="analysis-split">
                       <WhatIfPanel
                         profile={profile}
+                        options={options}
                         whatIf={whatIf}
                         baselineInflationPercent={baselineInflationPercent}
                         hasActiveOverrides={hasActiveOverrides}
@@ -2170,10 +2222,9 @@ export function App() {
                       <ComparisonChart results={summary.results} currency={currency} />
                     </div>
 
-                    <AffordabilityDtiPanel
+                    <FundingGapReadinessPanel
                       results={summary.results}
                       expectedStartingSalary={profile.expectedStartingSalary}
-                      loanTermYears={profile.loanTermYears}
                       currency={currency}
                       colorByOptionId={colorByOptionId}
                     />
@@ -2181,11 +2232,12 @@ export function App() {
                     <PlaybookPanel actions={summary.playbook} currency={currency} />
 
                     <KnapsackPanel
-                      items={aidCatalog}
+                      items={effectiveAidCatalog}
                       results={summary.results}
                       targetOptionId={activeTargetResult?.optionId ?? ""}
                       targetGapUsd={activeTargetGapUsd}
                       maxWeeklyHours={maxWeeklyHours}
+                      weeksPerYear={profile.weeksPerYear}
                       optimization={optimization}
                       loading={optimizing}
                       currency={currency}
@@ -2196,6 +2248,14 @@ export function App() {
                       onMaxHoursChange={setMaxWeeklyHours}
                       onApplyPackage={handleApplyKnapsack}
                       onUndoPackage={handleUndoKnapsack}
+                      onAddCustomItem={(item) => {
+                        exitSharedMode();
+                        setCustomAidItems((prev) => [...prev, item]);
+                      }}
+                      onRemoveCustomItem={(id) => {
+                        exitSharedMode();
+                        setCustomAidItems((prev) => prev.filter((item) => item.id !== id));
+                      }}
                     />
 
                     <GradBuddySyncStrip

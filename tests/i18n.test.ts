@@ -35,8 +35,11 @@ import { MAJOR_FIELD_CODES, REGION_LABELS, type AlertCode } from "../src/core/ty
 import { formatMoney, formatMoneyCompact } from "../src/client/format";
 
 const ALERT_CODES: AlertCode[] = [
-  "ANNUAL_LOAN_SPIKE",
-  "HIGH_DEBT_TO_INCOME",
+  "FUNDING_GAP_UNCOVERED",
+  "VISA_POF_SHORTFALL",
+  "WORK_HOURS_CLAMPED_TO_LEGAL_CAP",
+  "WORK_WAITING_PERIOD_ZERO_INCOME",
+  "WORK_PERMIT_PREREQUISITE",
   "SCHOLARSHIP_LOSS",
   "SCHOLARSHIP_EXPIRED_EXTRA_TERM",
   "GPA_RETENTION_RISK",
@@ -127,12 +130,14 @@ describe("i18n dictionary", () => {
     assert.ok(formatMoneyCompact(12_500, "USD", "en").includes("$"));
   });
 
-  it("covers all 7 alert codes", () => {
-    assert.equal(ALERT_CODES.length, 7);
+  it("covers all 10 honest alert codes", () => {
+    assert.equal(ALERT_CODES.length, 10);
     for (const locale of LOCALES) {
       for (const code of ALERT_CODES) {
         const key = `alert.${code}` as TKey;
+        const msgKey = `alertMsg.${code}` as TKey;
         assert.ok(TRANSLATIONS[locale][key], `${locale} missing ${key}`);
+        assert.ok(TRANSLATIONS[locale][msgKey], `${locale} missing ${msgKey}`);
       }
     }
   });
@@ -243,7 +248,8 @@ describe("i18n hunting stages", () => {
       "catalog.scholCountOne",
       "filter.countryAria",
       "preset.us-cs-pathways.label",
-      "dti.title",
+      "gap.title",
+      "worklaw.title",
     ];
 
     for (const [code, pack] of Object.entries(extraPacks)) {

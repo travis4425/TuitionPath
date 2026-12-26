@@ -1,4 +1,3 @@
-import { calculateDtiMetrics } from "../../core/finance";
 import type {
   ComparisonSummary,
   DisplayCurrency,
@@ -87,7 +86,6 @@ export function PrintExecutiveBrief({
           gpa: hunter.gpaScale4.toFixed(2),
           ielts: hunter.ieltsScore.toFixed(1),
           salary: money(profile.expectedStartingSalary),
-          years: profile.loanTermYears,
         })}
       </p>
 
@@ -98,15 +96,15 @@ export function PrintExecutiveBrief({
             <th>{t("metric.duration")}</th>
             <th>{t("scenario.totalTuition")}</th>
             <th>{t("metric.aid")}</th>
-            <th>{t("print.colDebtDti")}</th>
-            <th>{t("dti.monthlyPayment")}</th>
-            <th>{t("dti.breakEven")}</th>
+            <th>{t("print.colFundingGap")}</th>
+            <th>{t("gap.visaPofHeading")}</th>
+            <th>{t("gap.costMultiple")}</th>
           </tr>
         </thead>
         <tbody>
           {summary.results.map((res) => {
             const totalTuition = res.years.reduce((sum, y) => sum + y.tuition, 0);
-            const dti = calculateDtiMetrics(res, profile.expectedStartingSalary);
+            const pof = res.visaPof;
             return (
               <tr key={res.optionId}>
                 <td>
@@ -122,13 +120,19 @@ export function PrintExecutiveBrief({
                 <td className="mono">{money(totalTuition)}</td>
                 <td className="mono">{res.totalAid > 0 ? `-${money(res.totalAid)}` : "—"}</td>
                 <td className="mono">
-                  <strong>{money(res.totalDebtAtGraduation)}</strong>
+                  <strong>{money(res.totalFundingGapUsd)}</strong>
                   <div className="print-cell-sub">
-                    {dti.dtiPercent.toFixed(1)}% DTI · {t(`dti.band.${dti.band}` as TKey)}
+                    {t("unit.perYear", { v: money(res.annualFundingGapUsd) })}
                   </div>
                 </td>
-                <td className="mono">{money(res.monthlyLoanPayment)}</td>
-                <td className="mono">{t("unit.yrs", { n: res.breakEvenRoiYears.toFixed(1) })}</td>
+                <td className="mono">
+                  {pof.status === "domestic_no_visa"
+                    ? t("gap.pofDomestic", { pct: pof.year1CoveragePercent.toFixed(0) })
+                    : pof.status === "meets_requirement"
+                      ? t("gap.pofPass")
+                      : t("gap.pofShortfall", { amount: money(pof.shortfallUsd) })}
+                </td>
+                <td className="mono">{t("gap.multipleVal", { n: res.costToSalaryMultiple.toFixed(1) })}</td>
               </tr>
             );
           })}
@@ -156,7 +160,7 @@ export function PrintExecutiveBrief({
 
       {allAlerts.length > 0 && (
         <div className="print-section">
-          <h2 className="print-section-title">{t("dti.title")}</h2>
+          <h2 className="print-section-title">{t("gap.title")}</h2>
           <ul className="print-list">
             {allAlerts.map((item) => (
               <li key={item.key}>

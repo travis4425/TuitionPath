@@ -143,21 +143,23 @@ function validateProfile(raw: unknown): ValidationResult<StudentProfile> {
   });
   if (!weeksPerYear.ok) return weeksPerYear;
 
-  const defaultLoanAprPercent = validateFiniteNumber(
-    raw.defaultLoanAprPercent,
-    "profile.defaultLoanAprPercent",
-    { min: 0, max: 40 },
-  );
-  if (!defaultLoanAprPercent.ok) return defaultLoanAprPercent;
-
-  const loanTermYears = validateFiniteNumber(raw.loanTermYears, "profile.loanTermYears", {
-    min: 1,
-    max: 30,
-    integer: true,
-  });
-  if (!loanTermYears.ok) return loanTermYears;
-
   const extra: Partial<StudentProfile> = {};
+  if (raw.defaultLoanAprPercent !== undefined) {
+    const legacyApr = validateFiniteNumber(
+      raw.defaultLoanAprPercent,
+      "profile.defaultLoanAprPercent",
+      { min: 0, max: 40 },
+    );
+    if (!legacyApr.ok) return legacyApr;
+  }
+  if (raw.loanTermYears !== undefined) {
+    const legacyTerm = validateFiniteNumber(raw.loanTermYears, "profile.loanTermYears", {
+      min: 1,
+      max: 30,
+      integer: true,
+    });
+    if (!legacyTerm.ok) return legacyTerm;
+  }
   if (raw.region !== undefined) {
     if (typeof raw.region !== "string" || !REGION_CODES.has(raw.region)) {
       return { ok: false, error: "profile.region is invalid" };
@@ -221,8 +223,6 @@ function validateProfile(raw: unknown): ValidationResult<StudentProfile> {
       workHoursPerWeek: workHoursPerWeek.value,
       hourlyWage: hourlyWage.value,
       weeksPerYear: weeksPerYear.value,
-      defaultLoanAprPercent: defaultLoanAprPercent.value,
-      loanTermYears: loanTermYears.value,
       ...extra,
     },
   };
@@ -514,7 +514,6 @@ function validateWhatIf(raw: unknown): ValidationResult<WhatIfParams> {
       max: 40,
     });
     if (!apr.ok) return apr;
-    value.loanAprPercentOverride = apr.value;
   }
 
   if (raw.workHoursPerWeekOverride !== undefined) {

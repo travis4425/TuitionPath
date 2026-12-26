@@ -124,9 +124,17 @@ describe("UniAtlas API", () => {
     assert.equal(body.summary.results.length, preset.options.length);
     assert.ok(body.summary.lowestDebtOptionId);
     assert.ok(body.summary.fastestRoiOptionId);
-    assert.ok(body.markdown.includes("# UniAtlas Cost & Debt Comparison"));
+    assert.ok(body.markdown.includes("# UniAtlas Cost & Funding Gap Comparison"));
     assert.ok(body.csv.startsWith("option_id,option_name,option_type,"));
     assert.equal(body.csv.trim().split("\n").length, preset.options.length + 1);
+  });
+
+  it("GET /api/country-policies returns all 35 verified .gov country policies", async () => {
+    const res = await fetch(`${baseUrl}/api/country-policies`);
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as { policies: Array<{ region: string; verificationStatus: string }> };
+    assert.equal(body.policies.length, 35);
+    assert.ok(body.policies.every((p) => p.verificationStatus === "verified"));
   });
 
   it("POST /api/simulate rejects invalid payloads with HTTP 400", async () => {
@@ -814,7 +822,7 @@ describe("UniAtlas API", () => {
     };
     assert.equal(okBody.mode, "offline_verified");
     assert.equal(okBody.liveApiConnected, false);
-    assert.equal(okBody.exportPayload.schemaVersion, "uniatlas-gradbuddy-v1");
+    assert.equal(okBody.exportPayload.schemaVersion, "uniatlas-gradbuddy-v2");
     assert.equal(okBody.exportPayload.pathways.length, preset.options.length);
 
     const badRes = await fetch(`${baseUrl}/api/gradbuddy/benchmark`, {

@@ -144,8 +144,19 @@ function parseProfile(raw: unknown, fallback: StudentProfile): StudentProfile | 
     !isFiniteInRange(raw.annualFamilyContribution, 0, MAX_MONEY_USD) ||
     !isFiniteInRange(raw.workHoursPerWeek, 0, MAX_WEEKLY_HOURS) ||
     !isFiniteInRange(raw.hourlyWage, 0, MAX_HOURLY_WAGE) ||
-    !isFiniteInRange(raw.weeksPerYear, 0, 52) ||
-    !isFiniteInRange(raw.defaultLoanAprPercent, 0, 40) ||
+    !isFiniteInRange(raw.weeksPerYear, 0, 52)
+  ) {
+    return null;
+  }
+
+  if (
+    raw.defaultLoanAprPercent !== undefined &&
+    !isFiniteInRange(raw.defaultLoanAprPercent, 0, 40)
+  ) {
+    return null;
+  }
+  if (
+    raw.loanTermYears !== undefined &&
     !isFiniteInRange(raw.loanTermYears, 1, 30, { integer: true })
   ) {
     return null;
@@ -204,8 +215,6 @@ function parseProfile(raw: unknown, fallback: StudentProfile): StudentProfile | 
     workHoursPerWeek: raw.workHoursPerWeek,
     hourlyWage: raw.hourlyWage,
     weeksPerYear: raw.weeksPerYear,
-    defaultLoanAprPercent: raw.defaultLoanAprPercent,
-    loanTermYears: raw.loanTermYears,
     ...extra,
   };
 }
@@ -385,7 +394,6 @@ function parseWhatIf(raw: unknown): WhatIfParams | null {
   }
   if (raw.loanAprPercentOverride !== undefined) {
     if (!isFiniteInRange(raw.loanAprPercentOverride, 0, 40)) return null;
-    out.loanAprPercentOverride = raw.loanAprPercentOverride;
   }
   if (raw.workHoursPerWeekOverride !== undefined) {
     if (!isFiniteInRange(raw.workHoursPerWeekOverride, 0, MAX_WEEKLY_HOURS)) return null;
@@ -449,7 +457,7 @@ function parseAppliedKnapsack(
   if (!validOptionIds.has(targetOptionId)) {
     return null;
   }
-  return {
+  const out: AppliedKnapsackState = {
     targetOptionId,
     targetOptionName: raw.targetOptionName.trim(),
     prevAnnualNeedGrant: raw.prevAnnualNeedGrant,
@@ -457,6 +465,16 @@ function parseAppliedKnapsack(
     totalWeeklyHours: raw.totalWeeklyHours,
     itemCount: raw.itemCount,
   };
+  if (raw.syncedWorkHours !== undefined && isFiniteInRange(raw.syncedWorkHours, 0, MAX_WEEKLY_HOURS)) {
+    out.syncedWorkHours = raw.syncedWorkHours;
+  }
+  if (
+    raw.prevWorkHoursOverride !== undefined &&
+    isFiniteInRange(raw.prevWorkHoursOverride, 0, MAX_WEEKLY_HOURS)
+  ) {
+    out.prevWorkHoursOverride = raw.prevWorkHoursOverride;
+  }
+  return out;
 }
 
 export function serializeWorkspace(snap: Omit<WorkspaceSnapshot, "v">): string {

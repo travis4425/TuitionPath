@@ -1,11 +1,11 @@
 import { isIP } from "node:net";
-import { calculateDtiMetrics, compareOptions } from "../core/finance";
+import { compareOptions } from "../core/finance";
 import type {
   CollegeOption,
   ComparisonSummary,
   DisplayCurrency,
-  DtiBand,
   StudentProfile,
+  VisaPofStatus,
   WhatIfParams,
 } from "../core/types";
 
@@ -28,19 +28,21 @@ export interface GradBuddyPathwayRecord {
   calendarYearsToGraduate: number;
   totalGrossCostUsd: number;
   totalAidUsd: number;
-  totalDebtAtGraduationUsd: number;
-  monthlyLoanPaymentUsd: number;
-  totalLoanInterestUsd: number;
-  breakEvenRoiYears: number;
-  dtiPercent: number;
-  dtiBand: DtiBand;
+  totalFundingGapUsd: number;
+  annualFundingGapUsd: number;
+  costToSalaryMultiple: number;
+  visaPofStatus: VisaPofStatus;
+  visaPofRequiredYear1Usd: number;
+  visaPofShortfallYear1Usd: number;
+  effectiveWorkHoursPerWeek: number;
+  legalWorkHourCap: number;
   riskLevel: "low" | "moderate" | "high";
   alertsCount: number;
   officialSourceUrl?: string;
 }
 
 export interface GradBuddyPlanPayload {
-  schemaVersion: "uniatlas-gradbuddy-v1";
+  schemaVersion: "uniatlas-gradbuddy-v2";
   generatedAt: string;
   division: StudentProfile["division"];
   currency: DisplayCurrency;
@@ -48,15 +50,15 @@ export interface GradBuddyPlanPayload {
     major: string;
     expectedStartingSalaryUsd: number;
     annualFamilyContributionUsd: number;
-    defaultLoanAprPercent: number;
-    loanTermYears: number;
+    workHoursPerWeek: number;
+    hourlyWageUsd: number;
   };
   pathways: GradBuddyPathwayRecord[];
   recommendations: {
-    lowestDebtOptionId: string;
+    lowestFundingGapOptionId: string;
     bestEconomicOptionId: string;
     fastestGradOptionId: string;
-    maxDebtSavingsUsd: number;
+    maxFundingGapSavingsUsd: number;
   };
 }
 
@@ -86,13 +88,10 @@ function isPrivateOrBlockedHost(rawHostname: string): boolean {
   const host = rawHostname.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
   if (!host) return true;
 
-  // Reject ALL raw IPv4 and IPv6 literals unconditionally (eliminates WHATWG hex-normalized
-  // IPv4-mapped IPv6 bypasses like [::ffff:7f00:1], [::ffff:a9fe:a9fe], [fe90::1], etc.)
   if (isIP(host) !== 0 || host.includes(":")) {
     return true;
   }
 
-  // Require a valid multi-label public FQDN
   if (
     !host.includes(".") ||
     host.includes("..") ||
@@ -171,29 +170,28 @@ export function buildGradBuddyPlanPayload(
   summary: ComparisonSummary,
   currency: DisplayCurrency,
 ): GradBuddyPlanPayload {
-  const pathways: GradBuddyPathwayRecord[] = summary.results.map((res) => {
-    const dti = calculateDtiMetrics(res, profile.expectedStartingSalary);
-    return {
-      optionId: res.optionId,
-      optionName: res.optionName,
-      ...(res.region ? { region: res.region } : {}),
-      calendarYearsToGraduate: res.calendarYearsToGraduate,
-      totalGrossCostUsd: res.totalGrossCost,
-      totalAidUsd: res.totalAid,
-      totalDebtAtGraduationUsd: res.totalDebtAtGraduation,
-      monthlyLoanPaymentUsd: res.monthlyLoanPayment,
-      totalLoanInterestUsd: res.totalLoanInterest,
-      breakEvenRoiYears: res.breakEvenRoiYears,
-      dtiPercent: dti.dtiPercent,
-      dtiBand: dti.band,
-      riskLevel: res.riskLevel,
-      alertsCount: res.alerts.length,
-      ...(res.officialSourceUrl ? { officialSourceUrl: res.officialSourceUrl } : {}),
-    };
-  });
+  const pathways: GradBuddyPathwayRecord[] = summary.results.map((res) => ({
+    optionId: res.optionId,
+    optionName: res.optionName,
+    ...(res.region ? { region: res.region } : {}),
+    calendarYearsToGraduate: res.calendarYearsToGraduate,
+    totalGrossCostUsd: res.totalGrossCost,
+    totalAidUsd: res.totalAid,
+    totalFundingGapUsd: res.totalFundingGapUsd,
+    annualFundingGapUsd: res.annualFundingGapUsd,
+    costToSalaryMultiple: res.costToSalaryMultiple,
+    visaPofStatus: res.visaPof.status,
+    visaPofRequiredYear1Usd: res.visaPof.totalRequiredYear1Usd,
+    visaPofShortfallYear1Usd: res.visaPof.shortfallUsd,
+    effectiveWorkHoursPerWeek: res.effectiveWorkHoursPerWeek,
+    legalWorkHourCap: res.legalWorkHourCap,
+    riskLevel: res.riskLevel,
+    alertsCount: res.alerts.length,
+    ...(res.officialSourceUrl ? { officialSourceUrl: res.officialSourceUrl } : {}),
+  }));
 
   return {
-    schemaVersion: "uniatlas-gradbuddy-v1",
+    schemaVersion: "uniatlas-gradbuddy-v2",
     generatedAt: new Date().toISOString(),
     division: profile.division,
     currency,
@@ -201,15 +199,15 @@ export function buildGradBuddyPlanPayload(
       major: profile.major,
       expectedStartingSalaryUsd: profile.expectedStartingSalary,
       annualFamilyContributionUsd: profile.annualFamilyContribution,
-      defaultLoanAprPercent: profile.defaultLoanAprPercent,
-      loanTermYears: profile.loanTermYears,
+      workHoursPerWeek: profile.workHoursPerWeek,
+      hourlyWageUsd: profile.hourlyWage,
     },
     pathways,
     recommendations: {
-      lowestDebtOptionId: summary.lowestDebtOptionId,
+      lowestFundingGapOptionId: summary.lowestDebtOptionId,
       bestEconomicOptionId: summary.bestEconomicOptionId,
       fastestGradOptionId: summary.fastestGradOptionId,
-      maxDebtSavingsUsd: summary.maxDebtSavingsUsd,
+      maxFundingGapSavingsUsd: summary.maxDebtSavingsUsd,
     },
   };
 }

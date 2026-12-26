@@ -42,11 +42,11 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
   const plotWidth = width - margin.left - margin.right;
   const plotHeight = height - margin.top - margin.bottom;
 
-  const maxDebt = Math.max(
+  const maxGap = Math.max(
     0,
-    ...results.flatMap((r) => r.years.map((y) => y.cumulativeDebt)),
+    ...results.flatMap((r) => r.years.map((y) => y.cumulativeFundingGapUsd)),
   );
-  const { max: yMax, ticks } = computeNiceScale(maxDebt);
+  const { max: yMax, ticks } = computeNiceScale(maxGap);
 
   const count = Math.max(results.length, 1);
   const groupWidth = plotWidth / years.length;
@@ -65,9 +65,7 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
           <h2 id="chart-heading" className="panel-title">
             {t("chart.title", { n: years[years.length - 1] })}
           </h2>
-          <p className="panel-subtitle">
-            {t("chart.subtitle")}
-          </p>
+          <p className="panel-subtitle">{t("chart.subtitle")}</p>
         </div>
 
         <ul className="chart-legend" aria-label={t("chart.legendAria")}>
@@ -121,9 +119,9 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
               <g key={year}>
                 {results.map((res, sIdx) => {
                   const row = res.years.find((y) => y.year === year);
-                  const debt = row ? row.cumulativeDebt : res.totalDebtAtGraduation;
+                  const gap = row ? row.cumulativeFundingGapUsd : res.totalFundingGapUsd;
                   const graduated = !row;
-                  const barHeight = Math.max(0, (debt / yMax) * plotHeight);
+                  const barHeight = Math.max(0, (gap / yMax) * plotHeight);
                   const x = groupStartX + sIdx * (barWidth + innerGap);
                   const y = margin.top + plotHeight - barHeight;
                   const color = SERIES_COLORS[sIdx % SERIES_COLORS.length];
@@ -141,18 +139,18 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
                       >
                         <title>
                           {graduated
-                            ? t("chart.graduatedTip", { name: res.optionName, debt: formatUsd(debt) })
-                            : t("chart.yearTip", { name: res.optionName, year, debt: formatUsd(debt) })}
+                            ? t("chart.graduatedTip", { name: res.optionName, debt: formatUsd(gap) })
+                            : t("chart.yearTip", { name: res.optionName, year, debt: formatUsd(gap) })}
                         </title>
                       </rect>
-                      {!graduated && debt > 0 && (
+                      {!graduated && gap > 0 && (
                         <text
                           x={x + barWidth / 2}
                           y={Math.max(14, y - 6)}
                           textAnchor="middle"
                           className="chart-bar-value"
                         >
-                          {formatCompactUsd(debt)}
+                          {formatCompactUsd(gap)}
                         </text>
                       )}
                     </g>
@@ -185,10 +183,10 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
         <div className="breakdown-rows">
           {results.map((res) => {
             const paidSelf = res.totalFamilyPaid + res.totalWorkIncome + res.totalCoopEarningsUsd;
-            const totalBar = Math.max(res.totalAid + paidSelf + res.totalDebtAtGraduation, 1);
+            const totalBar = Math.max(res.totalAid + paidSelf + res.totalFundingGapUsd, 1);
             const aidPct = (res.totalAid / totalBar) * 100;
             const paidPct = (paidSelf / totalBar) * 100;
-            const debtPct = (res.totalDebtAtGraduation / totalBar) * 100;
+            const gapPct = (res.totalFundingGapUsd / totalBar) * 100;
 
             return (
               <div key={res.optionId} className="breakdown-row">
@@ -205,7 +203,7 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
                     name: res.optionName,
                     aid: formatUsd(res.totalAid),
                     self: formatUsd(paidSelf),
-                    debt: formatUsd(res.totalDebtAtGraduation),
+                    debt: formatUsd(res.totalFundingGapUsd),
                   })}
                 >
                   {aidPct > 0 && (
@@ -214,14 +212,14 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
                   {paidPct > 0 && (
                     <span className="bk-seg bk-paid" style={{ width: `${paidPct}%` }} />
                   )}
-                  {debtPct > 0 && (
-                    <span className="bk-seg bk-debt" style={{ width: `${debtPct}%` }} />
+                  {gapPct > 0 && (
+                    <span className="bk-seg bk-debt" style={{ width: `${gapPct}%` }} />
                   )}
                 </div>
                 <div className="breakdown-figures mono">
                   <span>{t("breakdown.aidFig", { v: formatUsd(res.totalAid) })}</span>
                   <span>{t("breakdown.selfFig", { v: formatUsd(paidSelf) })}</span>
-                  <span>{t("breakdown.debtFig", { v: formatUsd(res.totalDebtAtGraduation) })}</span>
+                  <span>{t("breakdown.debtFig", { v: formatUsd(res.totalFundingGapUsd) })}</span>
                 </div>
               </div>
             );

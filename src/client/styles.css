@@ -4605,3 +4605,295 @@ a:focus-visible {
     text-align: right;
   }
 }
+
+
+/* ==================== WAVE 1: LEGAL WORK TIMELINE & FUNDING GAP READINESS ==================== */
+.worklaw-panel {
+  margin-bottom: 20px;
+}
+
+.worklaw-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  white-space: nowrap;
+}
+
+.worklaw-table-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.worklaw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  text-align: start;
+}
+
+.worklaw-table th {
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.worklaw-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.worklaw-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.worklaw-country-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 155px;
+}
+
+.worklaw-visa-name {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.worklaw-school-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.worklaw-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.wl-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.wl-pill-ok {
+  background: var(--emerald-soft);
+  color: var(--emerald);
+}
+
+.wl-pill-warn {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.wl-pill-danger {
+  background: var(--crimson-soft);
+  color: var(--crimson);
+}
+
+.wl-pill-neutral {
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+}
+
+.worklaw-scope,
+.worklaw-note {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.worklaw-prohibited-list {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--crimson-soft);
+  font-size: 12px;
+  color: var(--crimson);
+}
+
+.worklaw-prohibited-label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.worklaw-prohibited-list ul {
+  margin: 0;
+  padding-inline-start: 16px;
+}
+
+.worklaw-cap-box,
+.worklaw-wage-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 165px;
+}
+
+.worklaw-cap-num,
+.worklaw-wage-num {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.text-danger {
+  color: var(--crimson);
+}
+
+.worklaw-wage-usd {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--emerald);
+}
+
+.worklaw-wage-date,
+.worklaw-cap-detail,
+.worklaw-break-note {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.independence-banner {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--cobalt-soft);
+  border: 1px solid rgba(29, 78, 216, 0.25);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pof-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pof-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.pof-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.pof-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+.pof-excl-note {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.legal-cap-markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.cap-marker-chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border);
+}
+
+.cap-marker-chip.is-clamped {
+  background: var(--crimson-soft);
+  color: var(--crimson);
+  border-color: rgba(185, 28, 28, 0.35);
+}
+
+.whatif-clamp-note {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.knap-custom-form {
+  display: grid;
+  grid-template-columns: 2fr 1.1fr 1fr 0.8fr auto;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  align-items: center;
+}
+
+.knap-custom-form input,
+.knap-custom-form select {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.aid-item-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+@media (max-width: 760px) {
+  .knap-custom-form {
+    grid-template-columns: 1fr;
+  }
+}

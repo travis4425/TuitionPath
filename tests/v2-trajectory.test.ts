@@ -19,8 +19,6 @@ const BASE_PROFILE: StudentProfile = {
   workHoursPerWeek: 10,
   hourlyWage: 16,
   weeksPerYear: 30,
-  defaultLoanAprPercent: 6.5,
-  loanTermYears: 10,
   totalDegreeCredits: 120,
   apOrTransferCredits: 0,
   creditsPerSemester: 15,
@@ -173,12 +171,12 @@ describe("v2 academic trajectories & nuanced aid", () => {
     assert.ok(STUDENT_PRESETS.every((p) => p.options.every((o) => Boolean(o.officialSourceUrl))));
   });
 
-  it("interpolates profile.loanTermYears in pathway-arbitrage and emits structured numeric params on playbook & alerts", () => {
-    const profile7: StudentProfile = { ...BASE_PROFILE, loanTermYears: 7 };
+  it("emits honest Funding Gap params in pathway-arbitrage and structured numeric params on alerts (zero bank loans)", () => {
     const lowCost: CollegeOption = {
       ...BASE_PRIVATE,
       id: "low-cost",
       name: "Low Cost State",
+      region: "US",
       annualTuitionYears1To2: 10_000,
       annualTuitionYears3To4: 10_000,
       annualLivingCost: 8_000,
@@ -188,31 +186,32 @@ describe("v2 academic trajectories & nuanced aid", () => {
       ...BASE_PRIVATE,
       id: "high-cost",
       name: "High Cost Private",
+      region: "US",
       annualTuitionYears1To2: 65_000,
       annualTuitionYears3To4: 65_000,
       annualLivingCost: 18_000,
       tuitionPercentScholarship: 0,
       oneTimeEntryGrantUsd: 5_000,
     };
-    const summary = compareOptions([lowCost, highCost], profile7);
+    const summary = compareOptions([lowCost, highCost], BASE_PROFILE);
     const arbitrage = summary.playbook.find((a) => a.id === "pathway-arbitrage");
     assert.ok(arbitrage, "Expected pathway-arbitrage action");
-    assert.ok(arbitrage.detail.includes("over 7 years"), `Expected 'over 7 years', got: ${arbitrage.detail}`);
-    assert.ok(!arbitrage.detail.includes("over 10 years"), "Must not hardcode 10 years");
-    assert.equal(arbitrage.params?.years, 7);
-    assert.equal(typeof arbitrage.params?.highDebtUsd, "number");
-    assert.equal(typeof arbitrage.params?.lowDebtUsd, "number");
-    assert.equal(typeof arbitrage.params?.lowMoUsd, "number");
-    assert.equal(typeof arbitrage.params?.highMoUsd, "number");
+    assert.ok(arbitrage.detail.includes("unfunded gap"), `Expected 'unfunded gap', got: ${arbitrage.detail}`);
+    assert.ok(!arbitrage.detail.includes("/mo"), "Must not emit fabricated monthly loan payments");
+    assert.equal(typeof arbitrage.params?.highGapUsd, "number");
+    assert.equal(typeof arbitrage.params?.lowGapUsd, "number");
+    assert.equal(typeof arbitrage.params?.savingsUsd, "number");
 
     const highRes = summary.results.find((r) => r.optionId === "high-cost")!;
     const frontDrop = highRes.alerts.find((a) => a.code === "FRONTLOADED_AID_DROP");
     assert.ok(frontDrop, "Expected FRONTLOADED_AID_DROP alert");
     assert.equal(frontDrop.params?.grantUsd, 5_000);
-    const dti = highRes.alerts.find((a) => a.code === "HIGH_DEBT_TO_INCOME");
-    assert.ok(dti, "Expected HIGH_DEBT_TO_INCOME alert");
-    assert.equal(typeof dti.params?.debtUsd, "number");
-    assert.equal(dti.params?.salaryUsd, profile7.expectedStartingSalary);
+    const gapAlert = highRes.alerts.find((a) => a.code === "FUNDING_GAP_UNCOVERED");
+    assert.ok(gapAlert, "Expected FUNDING_GAP_UNCOVERED alert");
+    assert.equal(typeof gapAlert.params?.gapUsd, "number");
+    const pofAlert = highRes.alerts.find((a) => a.code === "VISA_POF_SHORTFALL");
+    assert.ok(pofAlert, "Expected VISA_POF_SHORTFALL alert");
+    assert.equal(typeof pofAlert.params?.shortfallUsd, "number");
   });
 
   it("keeps canonical STUDENT_PRESETS aidCatalog and taglines free of Vietnamese diacritics/strings", () => {

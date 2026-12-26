@@ -17,11 +17,11 @@ const CSV_HEADERS_USD = [
   "total_aid",
   "total_work_income",
   "total_family_paid",
-  "total_debt_at_graduation",
-  "monthly_loan_payment",
-  "total_loan_interest",
-  "total_repayment",
-  "break_even_roi_years",
+  "total_funding_gap_usd",
+  "annual_funding_gap_usd",
+  "visa_pof_required_y1_usd",
+  "visa_pof_shortfall_y1_usd",
+  "cost_to_salary_multiple",
   "risk_level",
   "alert_count",
 ] as const;
@@ -34,19 +34,15 @@ const CSV_HEADERS_VND = [
   "total_aid_vnd",
   "total_work_income_vnd",
   "total_family_paid_vnd",
-  "total_debt_at_graduation_vnd",
-  "monthly_loan_payment_vnd",
-  "total_loan_interest_vnd",
-  "total_repayment_vnd",
-  "break_even_roi_years",
+  "total_funding_gap_vnd",
+  "annual_funding_gap_vnd",
+  "visa_pof_required_y1_vnd",
+  "visa_pof_shortfall_y1_vnd",
+  "cost_to_salary_multiple",
   "risk_level",
   "alert_count",
 ] as const;
 
-/**
- * Neutralize Markdown table delimiters and line breaks so user-supplied text
- * cannot break table alignment or inject new Markdown blocks.
- */
 function escapeMarkdownText(value: string): string {
   return value.replace(/[\r\n]+/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").trim();
 }
@@ -82,9 +78,6 @@ function formatAppliedWhatIf(applied: ComparisonSummary["appliedWhatIf"]): strin
   if (applied.includeLivingCosts !== undefined) {
     parts.push(`includeLivingCosts: ${applied.includeLivingCosts}`);
   }
-  if (applied.loanAprPercentOverride !== undefined) {
-    parts.push(`loanAprPercentOverride: ${applied.loanAprPercentOverride}%`);
-  }
   if (applied.workHoursPerWeekOverride !== undefined) {
     parts.push(`workHoursPerWeekOverride: ${applied.workHoursPerWeekOverride} hrs/wk`);
   }
@@ -112,9 +105,6 @@ function resolveOptionName(results: SimulationResult[], optionId: string): strin
 
 /**
  * Format a single CSV cell per RFC-4180 while neutralizing spreadsheet formula injection.
- * Finite numeric inputs are emitted directly as numbers so non-negative totals remain numeric;
- * string inputs whose raw or left-trimmed value starts with `=`, `+`, `-`, `@`, `\t`, or `\r`
- * are prefixed with `'` before RFC-4180 quoting.
  */
 export function csvCell(value: string | number): string {
   if (typeof value === "number") {
@@ -136,7 +126,8 @@ export function csvCell(value: string | number): string {
 
 /**
  * Export a degree comparison report in Markdown with escaped user text,
- * formatted USD or VND metrics, winner callouts, and cashflow alerts.
+ * honest Funding Gap & Visa PoF metrics (zero fabricated bank loans),
+ * winner callouts, and cashflow/legal alerts.
  */
 export function exportComparisonMarkdown(
   profile: StudentProfile,
@@ -148,31 +139,37 @@ export function exportComparisonMarkdown(
       ? ` | **Currency:** VND (1 USD = ${USD_TO_VND_RATE.toLocaleString("en-US")} VND)`
       : "";
   const lines: string[] = [
-    `# UniAtlas Cost & Debt Comparison — ${escapeMarkdownText(profile.name)}`,
+    `# UniAtlas Cost & Funding Gap Comparison — ${escapeMarkdownText(profile.name)}`,
     "",
-    `**Division:** ${escapeMarkdownText(profile.division)} | **Major:** ${escapeMarkdownText(profile.major)} | **Expected Starting Salary:** ${formatAmount(profile.expectedStartingSalary, currency)}${currencyNote} | **What-If:** ${formatAppliedWhatIf(summary.appliedWhatIf)}`,
+    `**Division:** ${escapeMarkdownText(profile.division)} | **Major:** ${escapeMarkdownText(profile.major)} | **Est. Gross Starting Salary:** ${formatAmount(profile.expectedStartingSalary, currency)}${currencyNote} | **What-If:** ${formatAppliedWhatIf(summary.appliedWhatIf)}`,
     "",
-    "| Option | Gross Cost | Total Aid | Debt at Graduation | Monthly Payment | Total Interest | Break-Even ROI (yrs) | Risk |",
+    "> *Independence notice: UniAtlas does NOT provide, broker, or model bank loans. All figures reflect published tuition, verified aid, family budget, legal part-time work caps, and official Year-1 Visa Proof-of-Funds.*",
+    "",
+    "| Option | Gross Cost | Total Aid | Total Funding Gap | Annual Gap | Y1 Visa PoF Shortfall | Cost/Salary (x) | Risk |",
     "| --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
 
   for (const result of summary.results) {
+    const pofShortfall = result.visaPof?.shortfallUsd ?? 0;
+    const gapTotal = result.totalFundingGapUsd ?? result.totalDebtAtGraduation;
+    const gapAnnual = result.annualFundingGapUsd ?? 0;
+    const multiple = result.costToSalaryMultiple ?? result.breakEvenRoiYears;
     lines.push(
-      `| ${escapeMarkdownText(result.optionName)} | ${formatAmount(result.totalGrossCost, currency)} | ${formatAmount(result.totalAid, currency)} | ${formatAmount(result.totalDebtAtGraduation, currency)} | ${formatAmount(result.monthlyLoanPayment, currency)} | ${formatAmount(result.totalLoanInterest, currency)} | ${result.breakEvenRoiYears} | ${escapeMarkdownText(result.riskLevel)} |`,
+      `| ${escapeMarkdownText(result.optionName)} | ${formatAmount(result.totalGrossCost, currency)} | ${formatAmount(result.totalAid, currency)} | ${formatAmount(gapTotal, currency)} | ${formatAmount(gapAnnual, currency)} | ${formatAmount(pofShortfall, currency)} | ${multiple}x | ${escapeMarkdownText(result.riskLevel)} |`,
     );
   }
 
-  const lowestDebtName = resolveOptionName(summary.results, summary.lowestDebtOptionId);
-  const fastestRoiName = resolveOptionName(summary.results, summary.fastestRoiOptionId);
+  const lowestGapName = resolveOptionName(summary.results, summary.lowestDebtOptionId);
+  const lowestMultipleName = resolveOptionName(summary.results, summary.fastestRoiOptionId);
 
   lines.push(
     "",
     "## Winner Summary",
-    `- **Lowest Debt:** ${escapeMarkdownText(lowestDebtName)}`,
-    `- **Fastest ROI:** ${escapeMarkdownText(fastestRoiName)}`,
-    `- **Max Debt Savings:** ${formatAmount(summary.maxDebtSavingsUsd, currency)}`,
+    `- **Lowest Funding Gap:** ${escapeMarkdownText(lowestGapName)}`,
+    `- **Lowest Cost/Salary Multiple:** ${escapeMarkdownText(lowestMultipleName)}`,
+    `- **Max Funding Gap Savings:** ${formatAmount(summary.maxDebtSavingsUsd, currency)}`,
     "",
-    "## Cashflow Alerts",
+    "## Cashflow & Legal Alerts",
   );
 
   const alertLines = summary.results.flatMap((result) =>
@@ -202,6 +199,11 @@ export function exportComparisonCsv(
   const rows: string[] = [headers.join(",")];
 
   for (const result of summary.results) {
+    const gapTotal = result.totalFundingGapUsd ?? result.totalDebtAtGraduation;
+    const gapAnnual = result.annualFundingGapUsd ?? 0;
+    const pofReq = result.visaPof?.totalRequiredYear1Usd ?? 0;
+    const pofShort = result.visaPof?.shortfallUsd ?? 0;
+    const multiple = result.costToSalaryMultiple ?? result.breakEvenRoiYears;
     const cells = [
       csvCell(result.optionId),
       csvCell(result.optionName),
@@ -210,11 +212,11 @@ export function exportComparisonCsv(
       csvCell(scaleCsvMoney(result.totalAid, currency)),
       csvCell(scaleCsvMoney(result.totalWorkIncome, currency)),
       csvCell(scaleCsvMoney(result.totalFamilyPaid, currency)),
-      csvCell(scaleCsvMoney(result.totalDebtAtGraduation, currency)),
-      csvCell(scaleCsvMoney(result.monthlyLoanPayment, currency)),
-      csvCell(scaleCsvMoney(result.totalLoanInterest, currency)),
-      csvCell(scaleCsvMoney(result.totalRepayment, currency)),
-      csvCell(result.breakEvenRoiYears),
+      csvCell(scaleCsvMoney(gapTotal, currency)),
+      csvCell(scaleCsvMoney(gapAnnual, currency)),
+      csvCell(scaleCsvMoney(pofReq, currency)),
+      csvCell(scaleCsvMoney(pofShort, currency)),
+      csvCell(multiple),
       csvCell(result.riskLevel),
       csvCell(result.alerts.length),
     ];

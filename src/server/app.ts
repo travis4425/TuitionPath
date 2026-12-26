@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { isWorldLanguageCode } from "../client/world-languages";
+import { ALL_COUNTRY_POLICIES } from "../core/country-policies";
 import { exportComparisonCsv, exportComparisonMarkdown } from "../core/export";
 import { compareOptions, optimizeAidKnapsack } from "../core/finance";
 import { STUDENT_PRESETS } from "../core/presets";
@@ -169,6 +170,10 @@ export function createApp(options: AppOptions = {}): express.Express {
 
   app.get("/api/institutions", (_req: Request, res: Response) => {
     res.status(200).json({ institutions: VERIFIED_INSTITUTIONS });
+  });
+
+  app.get("/api/country-policies", (_req: Request, res: Response) => {
+    res.status(200).json({ policies: ALL_COUNTRY_POLICIES });
   });
 
   app.get("/api/scholarships", (_req: Request, res: Response) => {
