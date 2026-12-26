@@ -1,4 +1,4 @@
-import type { CollegeOption, InstitutionBenchmark, MajorField } from "./types";
+import type { CollegeOption, InstitutionBenchmark, MajorField } from "./types.js";
 
 /**
  * Curated real-world undergraduate tuition, majors & cost-of-attendance benchmarks

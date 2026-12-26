@@ -1,5 +1,5 @@
-import { HUNTING_STAGES_I18N, TRANSLATIONS, type Dictionary } from "../client/i18n-dict";
-import { de, es, HUNTING_STAGES_DE, HUNTING_STAGES_ES } from "../client/i18n-pack-de-es";
+import { HUNTING_STAGES_I18N, TRANSLATIONS, type Dictionary } from "../client/i18n-dict.js";
+import { de, es, HUNTING_STAGES_DE, HUNTING_STAGES_ES } from "../client/i18n-pack-de-es.js";
 import {
   ja,
   ko,
@@ -7,13 +7,13 @@ import {
   HUNTING_STAGES_JA,
   HUNTING_STAGES_KO,
   HUNTING_STAGES_ZH_CN,
-} from "../client/i18n-pack-cjk";
-import { zhTW, th, HUNTING_STAGES_ZH_TW, HUNTING_STAGES_TH } from "../client/i18n-pack-zh-tw-th";
-import { pt, it, HUNTING_STAGES_PT, HUNTING_STAGES_IT } from "../client/i18n-pack-pt-it";
-import { ru, nl, HUNTING_STAGES_RU, HUNTING_STAGES_NL } from "../client/i18n-pack-ru-nl";
-import { ar, id, HUNTING_STAGES_AR, HUNTING_STAGES_ID } from "../client/i18n-pack-ar-id";
-import { isWorldLanguageCode } from "../client/world-languages";
-import type { HuntingRoadmapStage } from "../core/types";
+} from "../client/i18n-pack-cjk.js";
+import { zhTW, th, HUNTING_STAGES_ZH_TW, HUNTING_STAGES_TH } from "../client/i18n-pack-zh-tw-th.js";
+import { pt, it, HUNTING_STAGES_PT, HUNTING_STAGES_IT } from "../client/i18n-pack-pt-it.js";
+import { ru, nl, HUNTING_STAGES_RU, HUNTING_STAGES_NL } from "../client/i18n-pack-ru-nl.js";
+import { ar, id, HUNTING_STAGES_AR, HUNTING_STAGES_ID } from "../client/i18n-pack-ar-id.js";
+import { isWorldLanguageCode } from "../client/world-languages.js";
+import type { HuntingRoadmapStage } from "../core/types.js";
 
 export interface TranslatedBundle {
   lang: string;

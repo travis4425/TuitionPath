@@ -3,7 +3,7 @@ import {
   getEffectiveTermHourCap,
   getEffectiveWaitingSemesters,
   resolveStatutoryMinWage,
-} from "./country-policies";
+} from "./country-policies.js";
 import type {
   AidItem,
   AppliedKnapsackState,
@@ -20,7 +20,7 @@ import type {
   VisaPofEvaluation,
   WhatIfParams,
   YearBreakdown,
-} from "./types";
+} from "./types.js";
 
 const MAX_KNAPSACK_WEEKLY_HOURS = 48;
 const MAX_SIMULATION_SEMESTERS = 16;

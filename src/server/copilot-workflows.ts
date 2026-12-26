@@ -1,4 +1,4 @@
-import { VERIFIED_INSTITUTIONS } from "../core/institutions";
+import { VERIFIED_INSTITUTIONS } from "../core/institutions.js";
 import type {
   ChatAction,
   CollegeOption,
@@ -15,8 +15,8 @@ import type {
   StudentHunterProfile,
   StudentProfile,
   WhatIfParams,
-} from "../core/types";
-import { CHAT_PHRASES, getServerRegionName, type ReplyLang } from "./chat-i18n";
+} from "../core/types.js";
+import { CHAT_PHRASES, getServerRegionName, type ReplyLang } from "./chat-i18n.js";
 import {
   buildBalancedPortfolioTool,
   buildChecklistBriefTool,
@@ -27,7 +27,7 @@ import {
   runGapCoachTool,
   runWhatIfTool,
   type CopilotCitation,
-} from "./copilot-tools";
+} from "./copilot-tools.js";
 
 export interface WorkflowTurnInput {
   message: string;

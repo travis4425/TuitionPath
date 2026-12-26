@@ -1,7 +1,7 @@
-import { buildVerifiedAidCatalog } from "./finance";
-import { findInstitutionById, institutionToCollegeOption } from "./institutions";
-import { INSTITUTION_SCHOLARSHIPS } from "./scholarships";
-import type { CollegeOption, StudentPreset, StudentProfile } from "./types";
+import { buildVerifiedAidCatalog } from "./finance.js";
+import { findInstitutionById, institutionToCollegeOption } from "./institutions.js";
+import { INSTITUTION_SCHOLARSHIPS } from "./scholarships.js";
+import type { CollegeOption, StudentPreset, StudentProfile } from "./types.js";
 
 function fromInst(
   id: string,

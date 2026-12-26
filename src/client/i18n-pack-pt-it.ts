@@ -1,5 +1,5 @@
-import type { Dictionary } from "./i18n-dict";
-import type { HuntingRoadmapStage } from "../core/types";
+import type { Dictionary } from "./i18n-dict.js";
+import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const pt: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} universidades verificadas em 6 continentes e 35 países — anuidades oficiais e bolsas",

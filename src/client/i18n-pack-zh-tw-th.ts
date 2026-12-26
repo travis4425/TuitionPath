@@ -1,5 +1,5 @@
-import type { Dictionary } from "./i18n-dict";
-import type { HuntingRoadmapStage } from "../core/types";
+import type { Dictionary } from "./i18n-dict.js";
+import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const zhTW: Dictionary = {
   "brand.subtitle": "UniAtlas · 涵蓋 6 大洲、35 國 {schools} 所經驗證大學 — 官方學費與獎學金資料",

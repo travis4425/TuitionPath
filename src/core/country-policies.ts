@@ -1,4 +1,4 @@
-import type { RegionCode } from "./types";
+import type { RegionCode } from "./types.js";
 
 export type TermCapUnit =
   | "hours_per_week"

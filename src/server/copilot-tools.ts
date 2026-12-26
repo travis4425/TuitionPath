@@ -1,20 +1,20 @@
-import { buildMatrixAnalytics } from "../core/comparison-matrix";
+import { buildMatrixAnalytics } from "../core/comparison-matrix.js";
 import {
   getCountryPolicy,
   getEffectiveTermHourCap,
   resolveStatutoryMinWage,
-} from "../core/country-policies";
-import { compareOptions } from "../core/finance";
-import { VERIFIED_INSTITUTIONS } from "../core/institutions";
+} from "../core/country-policies.js";
+import { compareOptions } from "../core/finance.js";
+import { VERIFIED_INSTITUTIONS } from "../core/institutions.js";
 import {
   computeProfileUpgradeImpacts,
   evaluateScholarshipReadiness,
   filterScholarshipsForInstitution,
-} from "../core/scholarship-utils";
+} from "../core/scholarship-utils.js";
 import {
   INSTITUTION_SCHOLARSHIPS,
   SCHOLARSHIP_HUNTING_PLAYBOOK,
-} from "../core/scholarships";
+} from "../core/scholarships.js";
 import {
   MAJOR_FIELD_LABELS,
   REGION_TO_CONTINENT,
@@ -31,8 +31,8 @@ import {
   type StudentHunterProfile,
   type StudentProfile,
   type WhatIfParams,
-} from "../core/types";
-import { CHAT_PHRASES, getServerRegionName, type ReplyLang } from "./chat-i18n";
+} from "../core/types.js";
+import { CHAT_PHRASES, getServerRegionName, type ReplyLang } from "./chat-i18n.js";
 
 export interface CopilotCitation {
   label: string;

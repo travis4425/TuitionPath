@@ -1,11 +1,11 @@
-import { VERIFIED_INSTITUTIONS } from "../core/institutions";
+import { VERIFIED_INSTITUTIONS } from "../core/institutions.js";
 import {
   evaluateScholarshipReadiness,
   getScholarshipContinent,
   getScholarshipCountry,
   getScholarshipsForInstitution,
   INSTITUTION_SCHOLARSHIPS,
-} from "../core/scholarships";
+} from "../core/scholarships.js";
 import {
   REGION_TO_CONTINENT,
   USD_TO_VND_RATE,
@@ -27,27 +27,27 @@ import {
   type StudentHunterProfile,
   type StudentProfile,
   type WhatIfParams,
-} from "../core/types";
+} from "../core/types.js";
 import {
   CHAT_PHRASES,
   fmtTemplate,
   getServerRegionName,
   resolveReplyLang,
   type ReplyLang,
-} from "./chat-i18n";
+} from "./chat-i18n.js";
 import {
   synthesizeGroundedReply,
   type CopilotLlmProvider,
-} from "./copilot-llm";
+} from "./copilot-llm.js";
 import {
   normalizeHunter as normalizeCopilotHunter,
   normalizeProfile,
   runGapCoachTool,
-} from "./copilot-tools";
+} from "./copilot-tools.js";
 import {
   isValidWorkflowId,
   runCopilotWorkflowTurn,
-} from "./copilot-workflows";
+} from "./copilot-workflows.js";
 
 export type { ChatAction };
 

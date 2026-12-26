@@ -1,5 +1,5 @@
-import type { SavedPlan } from "../core/types";
-import { MAX_PLANS_PER_SESSION, PlanLimitExceededError } from "./store";
+import type { SavedPlan } from "../core/types.js";
+import { MAX_PLANS_PER_SESSION, PlanLimitExceededError } from "./store.js";
 
 export interface SupabaseStoreConfig {
   url: string;

@@ -1,5 +1,5 @@
-import type { CopilotMode } from "../core/types";
-import type { CopilotCitation } from "./copilot-tools";
+import type { CopilotMode } from "../core/types.js";
+import type { CopilotCitation } from "./copilot-tools.js";
 
 export type CopilotLlmProvider = "none" | "gemini" | "openai" | "deepseek";
 

@@ -4,7 +4,7 @@ import {
   type CollegeOption,
   type StudentProfile,
   type WhatIfParams,
-} from "../core/types";
+} from "../core/types.js";
 
 export const PLAN_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
 

@@ -4,7 +4,7 @@ import {
   type DisplayCurrency,
   type SimulationResult,
   type StudentProfile,
-} from "./types";
+} from "./types.js";
 
 const FORMULA_INJECTION_PREFIX_RE = /^[=+\-@\t\r]/;
 const CSV_QUOTE_REQUIRED_RE = /[",\n\r]/;

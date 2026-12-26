@@ -1,4 +1,4 @@
-import { VERIFIED_INSTITUTIONS } from "./institutions";
+import { VERIFIED_INSTITUTIONS } from "./institutions.js";
 import {
   applyScholarshipToOptionWithBase,
   clearScholarshipFromOptionWithBase,
@@ -8,13 +8,13 @@ import {
   getScholarshipContinent,
   getScholarshipCountry,
   getScholarshipType,
-} from "./scholarship-utils";
+} from "./scholarship-utils.js";
 import type {
   CollegeOption,
   HuntingRoadmapStage,
   InstitutionScholarship,
   RegionCode,
-} from "./types";
+} from "./types.js";
 
 export {
   computeProfileUpgradeImpacts,

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { SavedPlan } from "../core/types";
+import type { SavedPlan } from "../core/types.js";
 
 export const MAX_PLANS_PER_SESSION = 20;
 

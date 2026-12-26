@@ -1,4 +1,4 @@
-import { REGION_LABELS, type ContinentCode, type MajorField, type RegionCode } from "../core/types";
+import { REGION_LABELS, type ContinentCode, type MajorField, type RegionCode } from "../core/types.js";
 
 export type ReplyLang =
   | "vi"

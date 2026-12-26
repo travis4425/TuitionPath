@@ -1,5 +1,5 @@
-import type { Dictionary } from "./i18n-dict";
-import type { HuntingRoadmapStage } from "../core/types";
+import type { Dictionary } from "./i18n-dict.js";
+import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const ar: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} جامعة موثّقة عبر 6 قارات و35 دولة — الرسوم الدراسية الرسمية والمنح",

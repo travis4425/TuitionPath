@@ -1,5 +1,5 @@
-import type { Dictionary } from "./i18n-dict";
-import type { HuntingRoadmapStage } from "../core/types";
+import type { Dictionary } from "./i18n-dict.js";
+import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const ja: Dictionary = {
   "brand.subtitle": "UniAtlas · 6大陸35か国・{schools}校の認証済み大学 — 公式学費と奨学金アトラス",

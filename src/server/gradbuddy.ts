@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { compareOptions } from "../core/finance";
+import { compareOptions } from "../core/finance.js";
 import type {
   CollegeOption,
   ComparisonSummary,
@@ -7,7 +7,7 @@ import type {
   StudentProfile,
   VisaPofStatus,
   WhatIfParams,
-} from "../core/types";
+} from "../core/types.js";
 
 export interface GradBuddyConfig {
   apiUrl?: string;

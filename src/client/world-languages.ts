@@ -1,4 +1,4 @@
-import type { RegionCode } from "../core/types";
+import type { RegionCode } from "../core/types.js";
 
 export interface WorldLanguage {
   code: string;

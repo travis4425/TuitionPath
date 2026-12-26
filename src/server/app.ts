@@ -2,46 +2,46 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
-import { isWorldLanguageCode } from "../client/world-languages";
-import { ALL_COUNTRY_POLICIES } from "../core/country-policies";
-import { exportComparisonCsv, exportComparisonMarkdown } from "../core/export";
-import { compareOptions, optimizeAidKnapsack } from "../core/finance";
-import { STUDENT_PRESETS } from "../core/presets";
-import { VERIFIED_INSTITUTIONS } from "../core/institutions";
-import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/scholarships";
+import { isWorldLanguageCode } from "../client/world-languages.js";
+import { ALL_COUNTRY_POLICIES } from "../core/country-policies.js";
+import { exportComparisonCsv, exportComparisonMarkdown } from "../core/export.js";
+import { compareOptions, optimizeAidKnapsack } from "../core/finance.js";
+import { STUDENT_PRESETS } from "../core/presets.js";
+import { VERIFIED_INSTITUTIONS } from "../core/institutions.js";
+import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/scholarships.js";
 import type {
   ChatHistoryTurn,
   CollegeOption,
   CopilotWorkflowState,
   SavedPlan,
   WhatIfParams,
-} from "../core/types";
+} from "../core/types.js";
 import {
   answerStudyAbroadQuestionAsync,
   type ChatQuickIntent,
   type ChatRequestPayload,
-} from "./chat";
-import { getCopilotCapabilities } from "./copilot-llm";
-import { isValidWorkflowId } from "./copilot-workflows";
+} from "./chat.js";
+import { getCopilotCapabilities } from "./copilot-llm.js";
+import { isValidWorkflowId } from "./copilot-workflows.js";
 import {
   benchmarkWithGradBuddy,
   getGradBuddyStatus,
   type GradBuddyConfig,
-} from "./gradbuddy";
-import { getOrTranslateBundle } from "./i18n-translator";
-import { createPlanStore, MAX_PLANS_PER_SESSION, PlanLimitExceededError } from "./store";
+} from "./gradbuddy.js";
+import { getOrTranslateBundle } from "./i18n-translator.js";
+import { createPlanStore, MAX_PLANS_PER_SESSION, PlanLimitExceededError } from "./store.js";
 import {
   createSupabasePlanStore,
   resolveSupabaseConfig,
   type AsyncPlanStore,
   type SupabaseStoreConfig,
-} from "./supabase-store";
+} from "./supabase-store.js";
 import {
   validateCreatePlanRequest,
   validateOptimizeRequest,
   validatePlanId,
   validateSimulateRequest,
-} from "./validation";
+} from "./validation.js";
 
 export interface AppOptions {
   dataDir?: string;

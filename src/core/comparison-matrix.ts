@@ -4,11 +4,11 @@ import {
   resolveStatutoryMinWage,
   type CountryPolicy,
   type ResolvedStatutoryWage,
-} from "./country-policies";
+} from "./country-policies.js";
 import {
   evaluateScholarshipReadiness,
   filterScholarshipsForInstitution,
-} from "./scholarship-utils";
+} from "./scholarship-utils.js";
 import type {
   CollegeOption,
   InstitutionBenchmark,
@@ -18,7 +18,7 @@ import type {
   ScholarshipMatchResult,
   SimulationResult,
   StudentHunterProfile,
-} from "./types";
+} from "./types.js";
 
 export interface BestEligibleScholarshipInfo {
   match: ScholarshipMatchResult;

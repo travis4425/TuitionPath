@@ -1,4 +1,4 @@
-import { createApp } from "./app";
+import { createApp } from "./app.js";
 
 const PORT = Number(process.env.PORT) || 4177;
 const HOST = process.env.HOST || "127.0.0.1";

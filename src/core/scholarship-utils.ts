@@ -11,7 +11,7 @@ import {
   type ScholarshipMatchResult,
   type ScholarshipType,
   type StudentHunterProfile,
-} from "./types";
+} from "./types.js";
 
 /**
  * Pure, data-free scholarship helpers safe to import in the client bundle
