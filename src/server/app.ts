@@ -31,6 +31,12 @@ import {
 import { getOrTranslateBundle } from "./i18n-translator";
 import { createPlanStore, MAX_PLANS_PER_SESSION, PlanLimitExceededError } from "./store";
 import {
+  createSupabasePlanStore,
+  resolveSupabaseConfig,
+  type AsyncPlanStore,
+  type SupabaseStoreConfig,
+} from "./supabase-store";
+import {
   validateCreatePlanRequest,
   validateOptimizeRequest,
   validatePlanId,
@@ -52,6 +58,12 @@ export interface AppOptions {
   gradBuddyFetch?: typeof fetch;
   /** Optional environment override for Copilot LLM provider detection (defaults to process.env). */
   copilotEnv?: NodeJS.ProcessEnv;
+  /** Optional Supabase PostgreSQL plan store configuration (pass null to force local disk store). */
+  supabase?: SupabaseStoreConfig | null;
+  /** Optional fetch implementation override for testing the Supabase store adapter. */
+  supabaseFetch?: typeof fetch;
+  /** Whether Express should serve built static files from staticDir (default: true; false on Vercel CDN). */
+  serveStatic?: boolean;
 }
 
 const VALID_CHAT_INTENTS: ReadonlySet<ChatQuickIntent> = new Set([
@@ -108,6 +120,16 @@ interface BodyParserError extends Error {
 export function createApp(options: AppOptions = {}): express.Express {
   const dataDir = options.dataDir ?? path.join(process.cwd(), "data");
   const staticDir = path.resolve(options.staticDir ?? path.join(process.cwd(), "dist"));
+  const serveStatic = options.serveStatic ?? true;
+  const supabaseConfig =
+    options.supabase !== undefined
+      ? options.supabase
+      : options.dataDir
+        ? null
+        : resolveSupabaseConfig(process.env);
+  const supabaseStore: AsyncPlanStore | null = supabaseConfig
+    ? createSupabasePlanStore(supabaseConfig, options.supabaseFetch)
+    : null;
   const defaultStore = createPlanStore(dataDir);
   const sessionStores = new Map<string, ReturnType<typeof createPlanStore>>();
   const maxCachedSessions = Math.max(1, options.maxCachedSessions ?? DEFAULT_MAX_CACHED_SESSIONS);
@@ -115,17 +137,19 @@ export function createApp(options: AppOptions = {}): express.Express {
   const chatRateLimiter = createRateLimiter(rateLimitMax);
   const planWriteRateLimiter = createRateLimiter(rateLimitMax);
 
-  function resolvePlanStore(
-    req: Request,
-    res: Response,
-  ): ReturnType<typeof createPlanStore> | null {
+  function resolveSessionId(req: Request, res: Response): string | null {
     const rawHeader = req.header("x-uniatlas-session");
-    if (!rawHeader) return defaultStore;
+    if (!rawHeader) return "default";
     const sessionId = rawHeader.trim();
     if (!SESSION_ID_REGEX.test(sessionId)) {
       res.status(400).json({ error: "Invalid session identifier" });
       return null;
     }
+    return sessionId;
+  }
+
+  function resolveLocalPlanStore(sessionId: string): ReturnType<typeof createPlanStore> {
+    if (sessionId === "default") return defaultStore;
     const existing = sessionStores.get(sessionId);
     if (existing) {
       // Promote to MRU position.
@@ -375,15 +399,22 @@ export function createApp(options: AppOptions = {}): express.Express {
     res.status(200).json(result);
   });
 
-  app.get("/api/plans", (req: Request, res: Response) => {
-    const store = resolvePlanStore(req, res);
-    if (!store) return;
-    res.status(200).json({ plans: store.list() });
+  app.get("/api/plans", async (req: Request, res: Response, next: NextFunction) => {
+    const sessionId = resolveSessionId(req, res);
+    if (!sessionId) return;
+    try {
+      const plans = supabaseStore
+        ? await supabaseStore.list(sessionId)
+        : resolveLocalPlanStore(sessionId).list();
+      res.status(200).json({ plans });
+    } catch (err) {
+      next(err);
+    }
   });
 
-  app.post("/api/plans", planWriteRateLimiter, (req: Request, res: Response) => {
-    const store = resolvePlanStore(req, res);
-    if (!store) return;
+  app.post("/api/plans", planWriteRateLimiter, async (req: Request, res: Response, next: NextFunction) => {
+    const sessionId = resolveSessionId(req, res);
+    if (!sessionId) return;
     const parsed = validateCreatePlanRequest(req.body);
     if (!parsed.ok) {
       res.status(400).json({ error: parsed.error });
@@ -403,7 +434,12 @@ export function createApp(options: AppOptions = {}): express.Express {
     };
 
     try {
-      store.add(plan);
+      if (supabaseStore) {
+        await supabaseStore.add(sessionId, plan);
+      } else {
+        resolveLocalPlanStore(sessionId).add(plan);
+      }
+      res.status(201).json({ plan });
     } catch (err) {
       if (err instanceof PlanLimitExceededError) {
         res.status(409).json({
@@ -411,27 +447,32 @@ export function createApp(options: AppOptions = {}): express.Express {
         });
         return;
       }
-      throw err;
+      next(err);
     }
-    res.status(201).json({ plan });
   });
 
-  app.delete("/api/plans/:id", planWriteRateLimiter, (req: Request, res: Response) => {
-    const store = resolvePlanStore(req, res);
-    if (!store) return;
+  app.delete("/api/plans/:id", planWriteRateLimiter, async (req: Request, res: Response, next: NextFunction) => {
+    const sessionId = resolveSessionId(req, res);
+    if (!sessionId) return;
     const parsedId = validatePlanId(req.params.id);
     if (!parsedId.ok) {
       res.status(400).json({ error: parsedId.error });
       return;
     }
 
-    const removed = store.remove(parsedId.value);
-    if (!removed) {
-      res.status(404).json({ error: "Plan not found" });
-      return;
-    }
+    try {
+      const removed = supabaseStore
+        ? await supabaseStore.remove(sessionId, parsedId.value)
+        : resolveLocalPlanStore(sessionId).remove(parsedId.value);
+      if (!removed) {
+        res.status(404).json({ error: "Plan not found" });
+        return;
+      }
 
-    res.status(200).json({ deleted: true, id: parsedId.value });
+      res.status(200).json({ deleted: true, id: parsedId.value });
+    } catch (err) {
+      next(err);
+    }
   });
 
   // Express 5 catch-all for unknown API routes (avoids bare "*" wildcard).
@@ -439,7 +480,7 @@ export function createApp(options: AppOptions = {}): express.Express {
     res.status(404).json({ error: "API route not found" });
   });
 
-  if (fs.existsSync(staticDir)) {
+  if (serveStatic && fs.existsSync(staticDir)) {
     app.use(
       express.static(staticDir, {
         setHeaders: (res, filePath) => {
