@@ -1,0 +1,918 @@
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  buildMatrixAnalytics,
+  type MatrixColumnData,
+  type MatrixRowId,
+} from "../../core/comparison-matrix";
+import type {
+  CollegeOption,
+  DisplayCurrency,
+  InstitutionBenchmark,
+  InstitutionScholarship,
+  MajorField,
+  SimulationResult,
+  StudentHunterProfile,
+} from "../../core/types";
+import { formatLocalizedAlert } from "../alert-format";
+import { formatMoney } from "../format";
+import { useI18nTheme, type TKey } from "../i18n";
+
+interface ComparisonMatrixProps {
+  options: CollegeOption[];
+  results: SimulationResult[];
+  institutions: InstitutionBenchmark[];
+  scholarships: InstitutionScholarship[];
+  hunter: StudentHunterProfile;
+  currency: DisplayCurrency;
+  colorByOptionId: Record<string, string>;
+  highlightedMajor?: "ALL" | MajorField;
+  onRemoveOption: (optionId: string, name: string) => void;
+  onApplyScholarship: (optionId: string, scholarship: InstitutionScholarship) => void;
+  onClearScholarship: (optionId: string) => void;
+  onJumpToScholarships: (optionId: string) => void;
+}
+
+type GroupKey = "tuition" | "scholarships" | "program" | "policies";
+
+interface MatrixRowDef {
+  id: MatrixRowId;
+  labelKey: TKey;
+  renderCell: (col: MatrixColumnData) => ReactNode;
+}
+
+function institutionTypeKey(type: CollegeOption["type"]): TKey {
+  switch (type) {
+    case "public_in_state":
+      return "matrix.typePublic";
+    case "private_merit":
+      return "matrix.typePrivate";
+    case "transfer_2plus2":
+      return "matrix.typeTransfer";
+    default:
+      return "matrix.typeCustom";
+  }
+}
+
+export function ComparisonMatrix({
+  options,
+  results,
+  institutions,
+  scholarships,
+  hunter,
+  currency,
+  colorByOptionId,
+  highlightedMajor = "ALL",
+  onRemoveOption,
+  onApplyScholarship,
+  onClearScholarship,
+  onJumpToScholarships,
+}: ComparisonMatrixProps) {
+  const { language, t } = useI18nTheme();
+  const [differencesOnly, setDifferencesOnly] = useState(false);
+  const [pinnedBaselineId, setPinnedBaselineId] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState<Record<GroupKey, boolean>>({
+    tuition: false,
+    scholarships: false,
+    program: false,
+    policies: false,
+  });
+
+  const analytics = useMemo(
+    () =>
+      buildMatrixAnalytics(
+        options,
+        results,
+        institutions,
+        scholarships,
+        hunter,
+        pinnedBaselineId,
+      ),
+    [options, results, institutions, scholarships, hunter, pinnedBaselineId],
+  );
+
+  const money = (v: number) => formatMoney(v, currency, language);
+
+  if (analytics.columns.length === 0) return null;
+
+  const { columns, baselineOptionId, isBaselinePinned, bestInRow, rowHasDifference, verdict } =
+    analytics;
+  const baselineCol = columns.find((c) => c.option.id === baselineOptionId) ?? columns[0];
+
+  const toggleGroup = (key: GroupKey) => {
+    setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleTogglePin = (optionId: string) => {
+    setPinnedBaselineId((prev) => (prev === optionId ? null : optionId));
+  };
+
+  const isBest = (rowId: MatrixRowId, optionId: string): boolean =>
+    Boolean(bestInRow[rowId]?.has(optionId));
+
+  const groups: Array<{ key: GroupKey; titleKey: TKey; rows: MatrixRowDef[] }> = [
+    {
+      key: "tuition",
+      titleKey: "matrix.groupTuition",
+      rows: [
+        {
+          id: "totalTuition",
+          labelKey: "matrix.rowTotalTuition",
+          renderCell: (col) => {
+            const isBase = col.option.id === baselineOptionId;
+            const delta = col.deltaFromBaselineUsd;
+            const barColor = colorByOptionId[col.option.id] ?? "#059669";
+            return (
+              <div className="matrix-tuition-cell">
+                <div className="matrix-hero-row">
+                  <span className="matrix-hero-val mono">{money(col.totalPublishedTuitionUsd)}</span>
+                  {isBest("totalTuition", col.option.id) && (
+                    <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                  )}
+                </div>
+                <div className="matrix-inline-bar" aria-hidden="true">
+                  <span
+                    className="matrix-inline-bar-fill"
+                    style={{ width: `${col.publishedBarPercent}%`, backgroundColor: barColor }}
+                  />
+                </div>
+                <div className="matrix-delta-row">
+                  {columns.length >= 2 && (
+                    <span
+                      className={`matrix-delta-pill mono ${
+                        isBase
+                          ? "is-base"
+                          : delta > 0
+                            ? "is-higher"
+                            : "is-lower"
+                      }`}
+                    >
+                      {isBase
+                        ? t("matrix.baselineTag")
+                        : delta > 0
+                          ? `+${money(delta)}`
+                          : `-${money(Math.abs(delta))}`}
+                    </span>
+                  )}
+                  {col.result.officialSourceUrl && (
+                    <a
+                      href={col.result.officialSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="citation-link"
+                    >
+                      {col.result.sourceLabel ?? t("scenario.officialSource")} ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            );
+          },
+        },
+        {
+          id: "year1Tuition",
+          labelKey: "matrix.rowYear1",
+          renderCell: (col) => (
+            <div className="matrix-val-inline">
+              <span className="mono matrix-strong-num">{money(col.year1TuitionUsd)}</span>
+              {isBest("year1Tuition", col.option.id) && (
+                <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: "avgAnnualTuition",
+          labelKey: "matrix.rowAvgYear",
+          renderCell: (col) => (
+            <div className="matrix-val-inline">
+              <span className="mono">{t("unit.perYear", { v: money(col.avgAnnualTuitionUsd) })}</span>
+              {isBest("avgAnnualTuition", col.option.id) && (
+                <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: "nativeNote",
+          labelKey: "matrix.rowNativeNote",
+          renderCell: (col) => {
+            const note = col.result.localCurrencyNote ?? col.institution?.localCurrencyNote;
+            return (
+              <div className="matrix-text-cell">
+                <span>{note ?? col.result.academicYear ?? "—"}</span>
+                {col.result.academicYear && note && (
+                  <span className="matrix-muted-sub">{col.result.academicYear}</span>
+                )}
+              </div>
+            );
+          },
+        },
+        {
+          id: "escalation",
+          labelKey: "matrix.rowEscalation",
+          renderCell: (col) => {
+            const inflPct = col.option.tuitionInflationPercent;
+            return (
+              <div className="matrix-text-cell">
+                <span>
+                  {inflPct > 0
+                    ? t("scenario.inflationRise", { pct: inflPct.toFixed(1) })
+                    : t("scenario.inflationFixed")}
+                </span>
+                {col.result.years.length > 1 && (
+                  <span className="matrix-steps mono">
+                    {col.result.years
+                      .slice(0, 4)
+                      .map((y) => `${t("scenario.yearShort", { n: y.year })}: ${money(y.tuition)}`)
+                      .join(" → ")}
+                  </span>
+                )}
+              </div>
+            );
+          },
+        },
+        {
+          id: "billing",
+          labelKey: "matrix.rowBilling",
+          renderCell: (col) => {
+            const totalCr = col.option.totalDegreeCredits ?? col.institution?.totalDegreeCredits ?? 120;
+            const flatMin = col.option.flatRateMinCredits ?? col.institution?.flatRateMinCredits ?? 12;
+            const flatMax = col.option.flatRateMaxCredits ?? col.institution?.flatRateMaxCredits ?? 18;
+            const overload = col.option.perCreditOverloadUsd ?? col.institution?.perCreditOverloadUsd ?? 0;
+            return (
+              <div className="matrix-text-cell">
+                {col.result.billingModel && (
+                  <span className="citation-chip chip-billing">
+                    {t(`billing.${col.result.billingModel}` as TKey)}
+                  </span>
+                )}
+                <span className="matrix-muted-sub mono">
+                  {t("matrix.creditsBand", { total: totalCr, min: flatMin, max: flatMax })}
+                </span>
+                {overload > 0 && (
+                  <span className="matrix-muted-sub mono">
+                    {t("matrix.overloadRate", { v: money(overload) })}
+                  </span>
+                )}
+              </div>
+            );
+          },
+        },
+      ],
+    },
+    {
+      key: "scholarships",
+      titleKey: "matrix.groupScholarships",
+      rows: [
+        {
+          id: "activeSchol",
+          labelKey: "matrix.rowActiveSchol",
+          renderCell: (col) =>
+            col.result.activeScholarshipName ? (
+              <div className="active-schol-pill matrix-active-pill">
+                <span>🎓 {col.result.activeScholarshipName}</span>
+                <button
+                  type="button"
+                  aria-label={t("scenario.removeSchol", {
+                    schol: col.result.activeScholarshipName,
+                    school: col.result.optionName,
+                  })}
+                  onClick={() => onClearScholarship(col.option.id)}
+                >
+                  ×
+                </button>
+              </div>
+            ) : (
+              <div className="matrix-text-cell">
+                <span className="matrix-muted-sub">{t("matrix.noneApplied")}</span>
+                <button
+                  type="button"
+                  className="btn-link matrix-inline-link"
+                  onClick={() => onJumpToScholarships(col.option.id)}
+                >
+                  {t("scenario.scholarships")} →
+                </button>
+              </div>
+            ),
+        },
+        {
+          id: "bestEligible",
+          labelKey: "matrix.rowBestEligible",
+          renderCell: (col) => {
+            if (!col.bestEligible) {
+              return (
+                <div className="matrix-text-cell">
+                  <span className="matrix-muted-sub">{t("matrix.noneEligible")}</span>
+                  {col.closestStretch && (
+                    <span className="matrix-stretch-hint">
+                      {col.closestStretch.scholarship.name}
+                    </span>
+                  )}
+                </div>
+              );
+            }
+            const s = col.bestEligible.scholarship;
+            const alreadyApplied = col.result.activeScholarshipId === s.id;
+            const waiverText =
+              s.tuitionPercentWaiver > 0
+                ? `${s.tuitionPercentWaiver}%`
+                : s.annualFixedUsd > 0
+                  ? `${money(s.annualFixedUsd)}/yr`
+                  : money(s.oneTimeUsd);
+
+            return (
+              <div className="matrix-schol-cell">
+                <div className="matrix-schol-head">
+                  <strong className="matrix-schol-name">{s.name}</strong>
+                  <span className="matrix-waiver-badge mono">{waiverText}</span>
+                </div>
+                <div className="matrix-schol-actions">
+                  {alreadyApplied ? (
+                    <span className="matrix-applied-pill">✓ {t("matrix.appliedBadge")}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-apply-schol matrix-apply-btn"
+                      onClick={() => onApplyScholarship(col.option.id, s)}
+                    >
+                      {t("matrix.applyBest")}
+                    </button>
+                  )}
+                  <a
+                    href={s.officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="citation-link"
+                  >
+                    {t("hub.official")}
+                  </a>
+                </div>
+              </div>
+            );
+          },
+        },
+        {
+          id: "potentialNet",
+          labelKey: "matrix.rowPotentialNet",
+          renderCell: (col) => (
+            <div className="matrix-net-cell">
+              <div className="matrix-val-inline">
+                <span className="mono matrix-strong-num text-emerald">
+                  {money(col.potentialNetTuitionUsd)}
+                </span>
+                {isBest("potentialNet", col.option.id) && (
+                  <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                )}
+              </div>
+              {col.potentialSavingsUsd > 0 && (
+                <span className="matrix-savings-sub mono">
+                  {t("matrix.saveBadge", { v: money(col.potentialSavingsUsd) })}
+                </span>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: "scholCount",
+          labelKey: "matrix.rowScholCount",
+          renderCell: (col) => {
+            const waiverRange =
+              col.maxWaiverPct > 0
+                ? col.minWaiverPct === col.maxWaiverPct
+                  ? `${col.maxWaiverPct}%`
+                  : `${col.minWaiverPct}%–${col.maxWaiverPct}%`
+                : "—";
+            return (
+              <div className="matrix-text-cell">
+                <span className="mono">
+                  {t("upgrade.eligibleNow", {
+                    eligible: col.eligibleCount,
+                    total: col.schoolScholarships.length,
+                  })}
+                </span>
+                <span className="matrix-muted-sub mono">{waiverRange}</span>
+              </div>
+            );
+          },
+        },
+        {
+          id: "requirements",
+          labelKey: "matrix.rowRequirements",
+          renderCell: (col) => (
+            <div className="matrix-text-cell">
+              <span className="mono">
+                {col.lowestMinGpa4 !== null ? `GPA ≥ ${col.lowestMinGpa4.toFixed(2)}` : "—"}
+                {col.lowestMinIelts !== null ? ` · IELTS ≥ ${col.lowestMinIelts.toFixed(1)}` : ""}
+              </span>
+              {col.deadlineWindows.length > 0 && (
+                <span className="matrix-muted-sub">{col.deadlineWindows.join(" · ")}</span>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: "bond",
+          labelKey: "matrix.rowBond",
+          renderCell: (col) => (
+            <div className="matrix-text-cell">
+              {col.bondNotes.length > 0 ? (
+                <span className="schol-bond matrix-bond-tag">⚠ {col.bondNotes[0]}</span>
+              ) : (
+                <span className="matrix-muted-sub">{t("matrix.noBond")}</span>
+              )}
+              {(col.option.scholarshipRenewalGpa ?? col.institution?.scholarshipRenewalGpa) && (
+                <span className="matrix-muted-sub mono">
+                  {t("matrix.renewalGpa", {
+                    gpa: (
+                      col.option.scholarshipRenewalGpa ??
+                      col.institution?.scholarshipRenewalGpa ??
+                      0
+                    ).toFixed(2),
+                  })}
+                </span>
+              )}
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      key: "program",
+      titleKey: "matrix.groupProgram",
+      rows: [
+        {
+          id: "majors",
+          labelKey: "matrix.rowMajors",
+          renderCell: (col) =>
+            col.majors.length > 0 ? (
+              <div className="catalog-majors-row">
+                {col.majors.map((m) => (
+                  <span
+                    key={m}
+                    className={`major-pill ${highlightedMajor === m ? "is-highlighted" : ""}`}
+                  >
+                    {t(`major.${m}` as TKey)}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span className="matrix-muted-sub">—</span>
+            ),
+        },
+        {
+          id: "type",
+          labelKey: "matrix.rowType",
+          renderCell: (col) => <span>{t(institutionTypeKey(col.option.type))}</span>,
+        },
+        {
+          id: "duration",
+          labelKey: "matrix.rowDuration",
+          renderCell: (col) => (
+            <div className="matrix-val-inline">
+              <span className="mono">
+                {t("unit.yrs", { n: col.result.calendarYearsToGraduate.toFixed(1) })} ·{" "}
+                {t("kpi.studyTerms", { n: col.result.studySemestersCount })}
+              </span>
+              {isBest("duration", col.option.id) && (
+                <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: "coop",
+          labelKey: "matrix.rowCoop",
+          renderCell: (col) => {
+            const terms = col.result.coopSemestersCount;
+            const earn = col.option.coopNetEarningsPerTermUsd ?? 0;
+            if (terms <= 0) {
+              return <span className="matrix-muted-sub">{t("matrix.noCoop")}</span>;
+            }
+            return (
+              <div className="matrix-text-cell">
+                <span className="matrix-coop-pill mono">{t("matrix.coopTerms", { n: terms })}</span>
+                {earn > 0 && (
+                  <span className="matrix-muted-sub mono">
+                    {t("matrix.coopEarn", { v: money(earn) })}
+                  </span>
+                )}
+              </div>
+            );
+          },
+        },
+      ],
+    },
+    {
+      key: "policies",
+      titleKey: "matrix.groupPolicies",
+      rows: [
+        {
+          id: "workCap",
+          labelKey: "matrix.rowWorkCap",
+          renderCell: (col) => {
+            const law = col.policy.studentWorkLaw;
+            const isProhibited = law.termMaxHoursPerWeek === 0;
+            const isUnlimited = law.termMaxHoursPerWeek === null;
+            return (
+              <div className="matrix-policy-cell">
+                <div className="matrix-val-inline">
+                  <span className={`mono matrix-strong-num ${isProhibited ? "text-danger" : ""}`}>
+                    {isProhibited
+                      ? t("worklaw.zeroHrs")
+                      : isUnlimited
+                        ? t("worklaw.unlimitedHrs")
+                        : t("unit.hrsWk", { n: col.effectiveWorkCapHrs })}
+                  </span>
+                  {isBest("workCap", col.option.id) && (
+                    <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                  )}
+                </div>
+                <div className="matrix-policy-badges">
+                  {law.waitingPeriodMonths > 0 && (
+                    <span className="wl-pill wl-pill-warn">
+                      {t("worklaw.waitMonths", { n: law.waitingPeriodMonths })}
+                    </span>
+                  )}
+                  {law.firstYearOnCampusOnly && (
+                    <span className="wl-pill wl-pill-warn">{t("worklaw.yr1OnCampus")}</span>
+                  )}
+                  {law.requiresPriorPermit && !isProhibited && (
+                    <span className="wl-pill wl-pill-neutral">{t("worklaw.priorPermit")}</span>
+                  )}
+                </div>
+                <span className="matrix-muted-sub">{law.termCapDetail}</span>
+                <a
+                  href={law.immigrationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="citation-link"
+                >
+                  {t("worklaw.immigrationLink")} ↗
+                </a>
+              </div>
+            );
+          },
+        },
+        {
+          id: "minWage",
+          labelKey: "matrix.rowMinWage",
+          renderCell: (col) => {
+            const w = col.resolvedMinWage;
+            return (
+              <div className="matrix-policy-cell">
+                {w.hasStatutoryMinWage && w.hourlyLocal !== null && w.hourlyUsd !== null ? (
+                  <>
+                    <span className="mono matrix-strong-num">
+                      {w.currency} {w.hourlyLocal.toLocaleString("en-US")}/hr
+                    </span>
+                    <span className="matrix-muted-sub mono">
+                      ≈ {money(w.hourlyUsd)}/hr
+                      {w.effectiveDate ? ` · ${w.effectiveDate}` : ""}
+                    </span>
+                  </>
+                ) : (
+                  <span className="matrix-muted-sub">{t("worklaw.noStatutoryWage")}</span>
+                )}
+                <a
+                  href={w.wageLawUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="citation-link"
+                >
+                  {t("worklaw.wageLawLink")} ↗
+                </a>
+              </div>
+            );
+          },
+        },
+        {
+          id: "visaPof",
+          labelKey: "matrix.rowVisaPof",
+          renderCell: (col) => {
+            const pof = col.policy.proofOfFunds;
+            return (
+              <div className="matrix-policy-cell">
+                {pof.isDomesticNoVisaPof ? (
+                  <span className="wl-pill wl-pill-ok">{t("matrix.pofDomestic")}</span>
+                ) : pof.livingAmountLocal !== null && pof.livingAmountUsdApprox !== null ? (
+                  <>
+                    <span className="mono matrix-strong-num">
+                      {pof.localCurrency} {pof.livingAmountLocal.toLocaleString("en-US")}
+                    </span>
+                    <span className="matrix-muted-sub mono">
+                      ≈ {money(pof.livingAmountUsdApprox)}
+                      {pof.addYear1Tuition ? ` ${t("matrix.pofPlusTuition")}` : ""}
+                    </span>
+                  </>
+                ) : (
+                  <span className="matrix-muted-sub">{t("matrix.pofCaseByCase")}</span>
+                )}
+                <span className="matrix-muted-sub">{pof.holdingRule}</span>
+                <a
+                  href={pof.pofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="citation-link"
+                >
+                  {pof.pofSourceLabel} ↗
+                </a>
+              </div>
+            );
+          },
+        },
+        {
+          id: "postStudy",
+          labelKey: "matrix.rowPostStudy",
+          renderCell: (col) => {
+            const psw = col.policy.postStudyWork;
+            return (
+              <div className="matrix-policy-cell">
+                <div className="matrix-val-inline">
+                  <span className="mono matrix-strong-num">{psw.postStudyDuration}</span>
+                  {isBest("postStudy", col.option.id) && (
+                    <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                  )}
+                </div>
+                <span className="matrix-muted-sub">{psw.postStudyVisaName}</span>
+                <a
+                  href={psw.postStudyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="citation-link"
+                >
+                  {t("scenario.officialSource")} (.gov) ↗
+                </a>
+              </div>
+            );
+          },
+        },
+      ],
+    },
+  ];
+
+  return (
+    <div className="matrix-shell">
+      {/* Quick Trade-Off Verdict Strip */}
+      <div className="matrix-verdict-strip" aria-label={t("scenarios.heading")}>
+        {verdict.lowestTuition && (
+          <div className="matrix-verdict-card">
+            <span className="matrix-verdict-label">{t("matrix.verdictLowestTuition")}</span>
+            <strong className="matrix-verdict-school">{verdict.lowestTuition.option.name}</strong>
+            <span className="matrix-verdict-val mono">
+              {money(verdict.lowestTuition.totalPublishedTuitionUsd)}
+            </span>
+          </div>
+        )}
+        {verdict.lowestNetTuition && (
+          <div className="matrix-verdict-card is-highlight">
+            <span className="matrix-verdict-label">{t("matrix.verdictLowestNet")}</span>
+            <strong className="matrix-verdict-school">{verdict.lowestNetTuition.option.name}</strong>
+            <span className="matrix-verdict-val mono text-emerald">
+              {money(verdict.lowestNetTuition.potentialNetTuitionUsd)}
+            </span>
+            <span className="matrix-verdict-sub">
+              {verdict.lowestNetTuition.bestEligible
+                ? t("matrix.verdictAfterSchol", {
+                    schol: verdict.lowestNetTuition.bestEligible.scholarship.name,
+                  })
+                : t("matrix.verdictStickerOnly")}
+            </span>
+          </div>
+        )}
+        {verdict.longestPostStudy && (
+          <div className="matrix-verdict-card">
+            <span className="matrix-verdict-label">{t("matrix.verdictLongestStay")}</span>
+            <strong className="matrix-verdict-school">{verdict.longestPostStudy.option.name}</strong>
+            <span className="matrix-verdict-val mono">
+              {verdict.longestPostStudy.policy.postStudyWork.postStudyDuration}
+            </span>
+            <a
+              href={verdict.longestPostStudy.policy.postStudyWork.postStudyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="citation-link"
+            >
+              {t(`region.${verdict.longestPostStudy.region}` as TKey)} (.gov) ↗
+            </a>
+          </div>
+        )}
+      </div>
+
+      {/* Matrix Toolbar */}
+      <div className="matrix-toolbar">
+        <label className="matrix-diff-toggle">
+          <input
+            type="checkbox"
+            checked={differencesOnly}
+            onChange={(e) => setDifferencesOnly(e.target.checked)}
+            disabled={columns.length < 2}
+          />
+          <span>{t("matrix.diffOnly")}</span>
+        </label>
+
+        {columns.length >= 2 && baselineCol && (
+          <div className="matrix-baseline-indicator">
+            <span>{t("matrix.baselineLabel")}</span>
+            <strong>
+              {isBaselinePinned
+                ? baselineCol.option.name
+                : t("matrix.baselineAuto", { school: baselineCol.option.name })}
+            </strong>
+          </div>
+        )}
+      </div>
+
+      {/* Sticky Multi-Dimension Comparison Table */}
+      <div className="matrix-scroll-wrap">
+        <table className={`matrix-table cols-${columns.length}`}>
+          <thead>
+            <tr>
+              <th scope="col" className="matrix-sticky-col matrix-corner-th">
+                {t("matrix.metricCol")}
+              </th>
+              {columns.map((col) => {
+                const isPinned = isBaselinePinned && col.option.id === baselineOptionId;
+                const isCurrentBaseline = col.option.id === baselineOptionId;
+                return (
+                  <th
+                    key={col.option.id}
+                    scope="col"
+                    className={`matrix-school-th ${isCurrentBaseline ? "is-baseline-col" : ""}`}
+                  >
+                    <div className="matrix-school-head">
+                      <div className="matrix-school-title-row">
+                        <span
+                          className="series-dot"
+                          style={{ backgroundColor: colorByOptionId[col.option.id] }}
+                        />
+                        <span className="matrix-school-name">{col.option.name}</span>
+                      </div>
+                      <div className="matrix-school-meta">
+                        <span className="citation-chip">
+                          {t(`region.${col.region}` as TKey)}
+                          {col.result.cityOrProvince ? ` · ${col.result.cityOrProvince}` : ""}
+                        </span>
+                      </div>
+                      <div className="matrix-school-actions">
+                        {columns.length >= 2 && (
+                          <button
+                            type="button"
+                            className={`matrix-pin-btn ${isPinned ? "is-pinned" : ""}`}
+                            aria-pressed={isPinned}
+                            onClick={() => handleTogglePin(col.option.id)}
+                          >
+                            {isPinned ? `★ ${t("matrix.pinnedBaseline")}` : t("matrix.pinBaseline")}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn-swap matrix-remove-btn"
+                          onClick={() => onRemoveOption(col.option.id, col.option.name)}
+                        >
+                          × {t("picker.remove")}
+                        </button>
+                      </div>
+                    </div>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+
+          <tbody>
+            {groups.map((group) => {
+              const isCollapsed = collapsed[group.key];
+              const visibleRows = differencesOnly
+                ? group.rows.filter((r) => rowHasDifference[r.id])
+                : group.rows;
+
+              return (
+                <FragmentGroup
+                  key={group.key}
+                  colSpan={columns.length + 1}
+                  title={t(group.titleKey)}
+                  collapsed={isCollapsed}
+                  onToggle={() => toggleGroup(group.key)}
+                  emptyNote={
+                    !isCollapsed && visibleRows.length === 0 ? t("matrix.allIdentical") : undefined
+                  }
+                >
+                  {!isCollapsed &&
+                    visibleRows.map((row) => (
+                      <tr key={row.id} className="matrix-data-row">
+                        <th scope="row" className="matrix-sticky-col matrix-metric-th">
+                          {t(row.labelKey)}
+                        </th>
+                        {columns.map((col) => (
+                          <td
+                            key={`${row.id}-${col.option.id}`}
+                            className={`matrix-data-td ${
+                              isBest(row.id, col.option.id) ? "matrix-cell-best" : ""
+                            }`}
+                          >
+                            {row.renderCell(col)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                </FragmentGroup>
+              );
+            })}
+
+            {/* Compact tuition-only alerts & scholarship hub jump footer row */}
+            <tr className="matrix-footer-row">
+              <th scope="row" className="matrix-sticky-col matrix-metric-th">
+                {t("scenario.scholarships")}
+              </th>
+              {columns.map((col) => {
+                const tuitionAlerts = col.result.alerts.filter(
+                  (a) =>
+                    a.code !== "FUNDING_GAP_UNCOVERED" &&
+                    a.code !== "VISA_POF_SHORTFALL" &&
+                    a.code !== "WORK_HOURS_CLAMPED_TO_LEGAL_CAP" &&
+                    a.code !== "WORK_WAITING_PERIOD_ZERO_INCOME" &&
+                    a.code !== "WORK_PERMIT_PREREQUISITE",
+                );
+                return (
+                  <td key={`foot-${col.option.id}`} className="matrix-data-td">
+                    {tuitionAlerts.length > 0 && (
+                      <div className="alert-stack matrix-alert-stack">
+                        {tuitionAlerts.map((alert, aIdx) => (
+                          <div
+                            key={`${alert.code}-${alert.year ?? aIdx}`}
+                            className={`alert-item alert-${alert.severity}`}
+                          >
+                            <span className="alert-title">
+                              {t(`alert.${alert.code}` as TKey)}
+                              {alert.year ? t("alert.yearSuffix", { n: alert.year }) : ""}
+                            </span>
+                            <span className="alert-text">
+                              {formatLocalizedAlert(alert, currency, language, t)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-link"
+                      onClick={() => onJumpToScholarships(col.option.id)}
+                    >
+                      {t("scenario.scholarships")} →
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+interface FragmentGroupProps {
+  colSpan: number;
+  title: string;
+  collapsed: boolean;
+  onToggle: () => void;
+  emptyNote?: string;
+  children: ReactNode;
+}
+
+function FragmentGroup({
+  colSpan,
+  title,
+  collapsed,
+  onToggle,
+  emptyNote,
+  children,
+}: FragmentGroupProps) {
+  return (
+    <>
+      <tr className="matrix-group-row">
+        <td colSpan={colSpan} className="matrix-group-cell">
+          <button
+            type="button"
+            className="matrix-group-btn"
+            aria-expanded={!collapsed}
+            onClick={onToggle}
+          >
+            <span className={`matrix-chevron ${collapsed ? "is-collapsed" : ""}`} aria-hidden="true">
+              ▾
+            </span>
+            <span>{title}</span>
+          </button>
+        </td>
+      </tr>
+      {emptyNote && (
+        <tr className="matrix-empty-group-row">
+          <td colSpan={colSpan} className="matrix-empty-group-cell">
+            {emptyNote}
+          </td>
+        </tr>
+      )}
+      {children}
+    </>
+  );
+}
