@@ -9,8 +9,20 @@ import { compareOptions, optimizeAidKnapsack } from "../core/finance";
 import { STUDENT_PRESETS } from "../core/presets";
 import { VERIFIED_INSTITUTIONS } from "../core/institutions";
 import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/scholarships";
-import type { SavedPlan } from "../core/types";
-import { answerStudyAbroadQuestion, type ChatQuickIntent, type ChatRequestPayload } from "./chat";
+import type {
+  ChatHistoryTurn,
+  CollegeOption,
+  CopilotWorkflowState,
+  SavedPlan,
+  WhatIfParams,
+} from "../core/types";
+import {
+  answerStudyAbroadQuestionAsync,
+  type ChatQuickIntent,
+  type ChatRequestPayload,
+} from "./chat";
+import { getCopilotCapabilities } from "./copilot-llm";
+import { isValidWorkflowId } from "./copilot-workflows";
 import {
   benchmarkWithGradBuddy,
   getGradBuddyStatus,
@@ -38,6 +50,8 @@ export interface AppOptions {
   gradBuddy?: GradBuddyConfig;
   /** Optional fetch implementation override for testing the GradBuddy adapter. */
   gradBuddyFetch?: typeof fetch;
+  /** Optional environment override for Copilot LLM provider detection (defaults to process.env). */
+  copilotEnv?: NodeJS.ProcessEnv;
 }
 
 const VALID_CHAT_INTENTS: ReadonlySet<ChatQuickIntent> = new Set([
@@ -200,7 +214,11 @@ export function createApp(options: AppOptions = {}): express.Express {
     }
   });
 
-  app.post("/api/chat", chatRateLimiter, (req: Request, res: Response) => {
+  app.get("/api/chat/capabilities", (_req: Request, res: Response) => {
+    res.status(200).json(getCopilotCapabilities(options.copilotEnv));
+  });
+
+  app.post("/api/chat", chatRateLimiter, async (req: Request, res: Response) => {
     const body = req.body as Record<string, unknown> | null | undefined;
     if (!body || typeof body !== "object" || typeof body.message !== "string") {
       res.status(400).json({ error: "Field 'message' must be a non-empty string." });
@@ -218,9 +236,69 @@ export function createApp(options: AppOptions = {}): express.Express {
         ? (rawIntent as ChatQuickIntent)
         : undefined;
 
+    const workflowId = isValidWorkflowId(body.workflowId) ? body.workflowId : undefined;
+
+    const rawHistory = Array.isArray(body.history) ? body.history : [];
+    const history: ChatHistoryTurn[] = rawHistory
+      .filter(
+        (h): h is ChatHistoryTurn =>
+          Boolean(h) &&
+          typeof h === "object" &&
+          ((h as ChatHistoryTurn).role === "user" || (h as ChatHistoryTurn).role === "assistant") &&
+          typeof (h as ChatHistoryTurn).text === "string",
+      )
+      .slice(-8)
+      .map((h) => ({ role: h.role, text: h.text.slice(0, 600) }));
+
+    let workflowState: CopilotWorkflowState | null = null;
+    if (body.workflowState && typeof body.workflowState === "object") {
+      const ws = body.workflowState as Record<string, unknown>;
+      if (isValidWorkflowId(ws.workflowId) && typeof ws.step === "number") {
+        workflowState = {
+          workflowId: ws.workflowId,
+          step: Math.max(0, Math.min(5, Math.round(ws.step))),
+          slots:
+            ws.slots && typeof ws.slots === "object"
+              ? (ws.slots as CopilotWorkflowState["slots"])
+              : {},
+        };
+      }
+    }
+
+    const activePage =
+      body.activePage === "tuition" ||
+      body.activePage === "scholarships" ||
+      body.activePage === "simulator"
+        ? body.activePage
+        : undefined;
+
+    const optionsList = Array.isArray(body.options)
+      ? (body.options as CollegeOption[])
+          .filter(
+            (o) =>
+              Boolean(o) &&
+              typeof o === "object" &&
+              typeof o.id === "string" &&
+              typeof o.name === "string" &&
+              typeof o.annualTuitionYears1To2 === "number",
+          )
+          .slice(0, 5)
+      : undefined;
+
+    const whatIf =
+      body.whatIf && typeof body.whatIf === "object"
+        ? (body.whatIf as WhatIfParams)
+        : undefined;
+
     const payload: ChatRequestPayload = {
       message: trimmed,
       intent,
+      workflowId,
+      workflowState,
+      history,
+      activePage,
+      options: optionsList,
+      whatIf,
       language: typeof body.language === "string" ? body.language : "en",
       currency: body.currency === "USD" ? "USD" : "VND",
       profile:
@@ -236,7 +314,7 @@ export function createApp(options: AppOptions = {}): express.Express {
         : undefined,
     };
 
-    const result = answerStudyAbroadQuestion(payload);
+    const result = await answerStudyAbroadQuestionAsync(payload, { env: options.copilotEnv });
     res.status(200).json(result);
   });
 

@@ -5494,3 +5494,518 @@ a:focus-visible {
     min-width: 180px;
   }
 }
+
+
+/* ==================== WAVE 3: UNIATLAS DECISION COPILOT V2 DRAWER & CARDS ==================== */
+.chat-widget-root.is-drawer-open {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: auto;
+  z-index: 60;
+}
+
+[dir="rtl"] .chat-widget-root.is-drawer-open {
+  right: auto;
+  left: 0;
+}
+
+.chat-panel {
+  width: 400px;
+}
+
+.chat-panel.is-expanded {
+  width: 560px;
+  max-width: 100vw;
+  height: 100vh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border-top: none;
+  border-bottom: none;
+  border-right: none;
+  box-shadow: -12px 0 38px rgba(7, 17, 32, 0.28);
+}
+
+[dir="rtl"] .chat-panel.is-expanded {
+  border-right: 1px solid var(--border-strong);
+  border-left: none;
+  box-shadow: 12px 0 38px rgba(7, 17, 32, 0.28);
+}
+
+.chat-header-meta {
+  min-width: 0;
+}
+
+.chat-title-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.copilot-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  white-space: nowrap;
+}
+
+.copilot-mode-pill.is-hybrid {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.chat-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.chat-ctrl-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.chat-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Always-accessible 5-workflow bar */
+.copilot-workflow-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.copilot-wf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.copilot-wf-chip:hover:not(:disabled) {
+  border-color: var(--gold-bright);
+  background: var(--gold-soft);
+}
+
+.copilot-wf-chip.is-active {
+  background: #0b1f3a;
+  border-color: #0b1f3a;
+  color: #fbbf24;
+}
+
+.chat-quick-chip.is-proactive {
+  border-color: rgba(245, 158, 11, 0.65);
+  background: var(--gold-soft);
+  font-weight: 700;
+}
+
+/* Controlled Generative UI Cards */
+.copilot-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.copilot-card {
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.copilot-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.copilot-card-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.copilot-card-sub,
+.copilot-card-desc {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.copilot-step-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
+}
+
+.copilot-slot-captured,
+.copilot-slot-options,
+.copilot-followup-row,
+.copilot-brief-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.copilot-slot-chip,
+.copilot-followup-chip {
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copilot-slot-chip:hover,
+.copilot-followup-chip:hover:not(:disabled) {
+  border-color: var(--cobalt);
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
+}
+
+.copilot-followup-row {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+}
+
+/* Portfolio Card */
+.copilot-portfolio-list,
+.copilot-delta-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.copilot-portfolio-row,
+.copilot-upgrade-row,
+.copilot-delta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.copilot-portfolio-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.copilot-tier-pill {
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.copilot-tier-pill.tier-dream {
+  background: rgba(124, 58, 237, 0.14);
+  color: #6d28d9;
+}
+
+.copilot-tier-pill.tier-target {
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
+}
+
+.copilot-tier-pill.tier-safety {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.copilot-portfolio-info,
+.copilot-upgrade-info,
+.copilot-delta-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.copilot-school-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.copilot-school-link:hover {
+  color: var(--cobalt);
+  text-decoration: underline;
+}
+
+.copilot-portfolio-meta,
+.copilot-upgrade-meta,
+.copilot-delta-meta {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.copilot-portfolio-nums {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.copilot-strike {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+/* Gap Coach Card */
+.copilot-upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.copilot-upgrade-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.copilot-mini-btn {
+  padding: 3px 9px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.copilot-roadmap-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[dir="rtl"] .copilot-roadmap-list {
+  padding-left: 0;
+  padding-right: 18px;
+}
+
+/* Deep Compare Table Card */
+.copilot-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.copilot-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  min-width: 440px;
+}
+
+.copilot-mini-table th,
+.copilot-mini-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+[dir="rtl"] .copilot-mini-table th,
+[dir="rtl"] .copilot-mini-table td {
+  text-align: right;
+}
+
+.copilot-mini-table th {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: var(--surface-subtle);
+}
+
+.copilot-bond-note {
+  display: block;
+  font-size: 10.5px;
+  color: #b45309;
+  margin-top: 2px;
+}
+
+.copilot-pof-pill {
+  display: inline-flex;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.copilot-pof-pill.pof-domestic_no_visa,
+.copilot-pof-pill.pof-meets_requirement {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.copilot-pof-pill.pof-shortfall {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.copilot-proscons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+}
+
+.copilot-con-text {
+  color: #b91c1c;
+}
+
+/* What-If Delta Card */
+.copilot-delta-badge {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.copilot-delta-badge.is-worse {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.copilot-delta-badge.is-better {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.copilot-delta-badge.is-neutral {
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+}
+
+.copilot-alert-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+/* Checklist Brief Card */
+.copilot-brief-sec h4 {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.copilot-brief-sec ul {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+[dir="rtl"] .copilot-brief-sec ul {
+  padding-left: 0;
+  padding-right: 16px;
+}
+
+[data-theme="dark"] .copilot-wf-chip.is-active {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0b1f3a;
+}
+
+[data-theme="dark"] .copilot-tier-pill.tier-dream {
+  background: rgba(167, 139, 250, 0.2);
+  color: #c4b5fd;
+}
+
+[data-theme="dark"] .copilot-tier-pill.tier-safety,
+[data-theme="dark"] .copilot-pof-pill.pof-domestic_no_visa,
+[data-theme="dark"] .copilot-pof-pill.pof-meets_requirement,
+[data-theme="dark"] .copilot-delta-badge.is-better {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .copilot-pof-pill.pof-shortfall,
+[data-theme="dark"] .copilot-delta-badge.is-worse,
+[data-theme="dark"] .copilot-con-text {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+}
+
+@media (max-width: 720px) {
+  .chat-widget-root.is-drawer-open {
+    left: 0;
+    right: 0;
+  }
+  .chat-panel.is-expanded {
+    width: 100vw;
+    max-width: 100vw;
+  }
+}

@@ -531,12 +531,145 @@ export interface PlaybookAction {
   params?: Record<string, string | number>;
 }
 
+export type CopilotWorkflowId =
+  | "portfolio_builder"
+  | "gap_coach"
+  | "deep_compare"
+  | "what_if_runner"
+  | "checklist_brief";
+
+export type CopilotMode = "verified_offline" | "hybrid_llm";
+
+export interface ChatHistoryTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface CopilotWorkflowSlots {
+  major?: MajorField;
+  regions?: RegionCode[];
+  continents?: ContinentCode[];
+  annualBudgetUsd?: number;
+  riskPreference?: "balanced" | "scholarship_max" | "low_cost";
+  targetSchoolIds?: string[];
+}
+
+export interface CopilotWorkflowState {
+  workflowId: CopilotWorkflowId;
+  step: number;
+  slots: CopilotWorkflowSlots;
+}
+
+export interface CopilotFollowUpChip {
+  label: string;
+  message: string;
+  workflowId?: CopilotWorkflowId;
+}
+
+export type CopilotCard =
+  | {
+      type: "portfolio_card";
+      title: string;
+      budgetNote: string;
+      tiers: Array<{
+        tier: "dream" | "target" | "safety";
+        institutionId: string;
+        name: string;
+        region: RegionCode;
+        totalPublishedTuitionUsd: number;
+        potentialNetTuitionUsd: number;
+        bestScholarshipName?: string;
+        bestWaiverPercent?: number;
+        officialUrl: string;
+      }>;
+    }
+  | {
+      type: "gap_coach_card";
+      title: string;
+      currentEligible: number;
+      totalEvaluated: number;
+      upgrades: Array<{
+        id: ProfileUpgradeId;
+        label: string;
+        targetValue?: string;
+        unlockedCount: number;
+        nextEligibleCount: number;
+        maxWaiverUnlockedPct: number;
+        patch: Partial<StudentHunterProfile>;
+      }>;
+      roadmapSteps: Array<{
+        phase: string;
+        timeframe: string;
+        action: string;
+      }>;
+    }
+  | {
+      type: "comparison_table_card";
+      title: string;
+      rows: Array<{
+        institutionId: string;
+        name: string;
+        region: RegionCode;
+        netTuitionUsd: number;
+        fundingGapUsd: number;
+        visaPofStatus: VisaPofStatus;
+        visaPofLabel: string;
+        legalWorkCapLabel: string;
+        postStudyLabel: string;
+        bondWarning?: string;
+        officialUrl: string;
+        policyUrl: string;
+      }>;
+      prosCons: Array<{
+        school: string;
+        pro: string;
+        con: string;
+      }>;
+    }
+  | {
+      type: "what_if_delta_card";
+      title: string;
+      scenarioSummary: string;
+      items: Array<{
+        optionId: string;
+        name: string;
+        baselineGapUsd: number;
+        proposedGapUsd: number;
+        gapDeltaUsd: number;
+        baselineYears: number;
+        proposedYears: number;
+        newAlerts: string[];
+      }>;
+      appliedPatch?: Partial<WhatIfParams>;
+      hunterPatch?: Partial<StudentHunterProfile>;
+    }
+  | {
+      type: "checklist_export_card";
+      title: string;
+      filename: string;
+      markdownContent: string;
+      sections: Array<{
+        heading: string;
+        items: string[];
+      }>;
+    }
+  | {
+      type: "slot_picker_card";
+      title: string;
+      step: number;
+      totalSteps: number;
+      prompt: string;
+      capturedSlots: Array<{ label: string; value: string }>;
+      options: Array<{ label: string; message: string }>;
+    };
+
 export type ChatAction =
   | {
       type: "compare_schools";
       label: string;
       schoolIds: string[];
       targetPage?: "tuition" | "simulator";
+      mode?: "merge" | "replace";
     }
   | {
       type: "apply_filter";
@@ -549,6 +682,38 @@ export type ChatAction =
       type: "navigate";
       label: string;
       page: "tuition" | "scholarships" | "simulator";
+    }
+  | {
+      type: "apply_scholarship";
+      label: string;
+      institutionId: string;
+      scholarshipId: string;
+    }
+  | {
+      type: "apply_what_if";
+      label: string;
+      patch: Partial<WhatIfParams>;
+    }
+  | {
+      type: "update_hunter";
+      label: string;
+      patch: Partial<StudentHunterProfile>;
+    }
+  | {
+      type: "update_profile";
+      label: string;
+      patch: Partial<StudentProfile>;
+    }
+  | {
+      type: "export_markdown";
+      label: string;
+      filename: string;
+      content: string;
+    }
+  | {
+      type: "start_workflow";
+      label: string;
+      workflowId: CopilotWorkflowId;
     };
 
 export interface ComparisonSummary {

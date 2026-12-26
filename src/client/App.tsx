@@ -1127,15 +1127,31 @@ export function App() {
             const inst = instById.get(id);
             return inst ? institutionToOption(inst) : null;
           })
-          .filter((opt): opt is CollegeOption => Boolean(opt))
-          .slice(0, MAX_COMPARE_SCHOOLS);
+          .filter((opt): opt is CollegeOption => Boolean(opt));
         if (resolved.length === 0) return;
+
+        let finalOptions: CollegeOption[];
+        if (action.mode === "merge") {
+          const merged = [...optionsRef.current];
+          const present = new Set(merged.map((o) => o.institutionId ?? o.id));
+          for (const opt of resolved) {
+            const key = opt.institutionId ?? opt.id;
+            if (!present.has(key) && merged.length < MAX_COMPARE_SCHOOLS) {
+              merged.push(opt);
+              present.add(key);
+            }
+          }
+          finalOptions = merged.slice(0, MAX_COMPARE_SCHOOLS);
+        } else {
+          finalOptions = resolved.slice(0, MAX_COMPARE_SCHOOLS);
+        }
+
         const nextPage = action.targetPage ?? "tuition";
-        setOptions(resolved);
+        setOptions(finalOptions);
         setActivePresetId(null);
         exitSharedMode(nextPage);
         navigateTo(nextPage, false);
-        showNotice(t("notice.chatCompared", { n: resolved.length }));
+        showNotice(t("notice.chatCompared", { n: finalOptions.length }));
         return;
       }
       if (action.type === "apply_filter") {
@@ -1148,9 +1164,66 @@ export function App() {
         showNotice(t("notice.chatFiltered"));
         return;
       }
-      navigateTo(action.page);
+      if (action.type === "apply_scholarship") {
+        const schol = scholarships.find((s) => s.id === action.scholarshipId);
+        const inst = institutions.find((i) => i.id === action.institutionId);
+        if (!schol || !inst) return;
+        const existing = optionsRef.current.find(
+          (o) => (o.institutionId ?? o.id) === inst.id,
+        );
+        if (existing) {
+          setOptions((prev) =>
+            prev.map((opt) =>
+              opt.id === existing.id
+                ? applyScholarshipToOptionWithBase(opt, schol, inst)
+                : opt,
+            ),
+          );
+        } else {
+          const nextOpt = applyScholarshipToOptionWithBase(
+            institutionToOption(inst),
+            schol,
+            inst,
+          );
+          setOptions((prev) =>
+            prev.length < MAX_COMPARE_SCHOOLS
+              ? [...prev, nextOpt]
+              : [...prev.slice(0, MAX_COMPARE_SCHOOLS - 1), nextOpt],
+          );
+        }
+        exitSharedMode();
+        showNotice(t("notice.applied", { name: schol.name }));
+        return;
+      }
+      if (action.type === "apply_what_if") {
+        setWhatIf((prev) => ({ ...prev, ...action.patch }));
+        exitSharedMode("simulator");
+        navigateTo("simulator", false);
+        showNotice(t("notice.chatWhatIf"));
+        return;
+      }
+      if (action.type === "update_hunter") {
+        setHunter((prev) => ({ ...prev, ...action.patch }));
+        exitSharedMode();
+        showNotice(t("notice.chatHunter"));
+        return;
+      }
+      if (action.type === "update_profile") {
+        setProfile((prev) => ({ ...prev, ...action.patch }));
+        exitSharedMode();
+        showNotice(t("notice.chatProfile"));
+        return;
+      }
+      if (action.type === "export_markdown") {
+        triggerDownload(action.filename, action.content, "text/markdown;charset=utf-8");
+        showNotice(t("notice.downloaded", { file: action.filename }));
+        return;
+      }
+      if (action.type === "navigate") {
+        navigateTo(action.page);
+      }
     },
-    [institutions, exitSharedMode, navigateTo, showNotice, t],
+    [institutions, scholarships, exitSharedMode, navigateTo, showNotice, t],
   );
 
   const handleDismissGuide = useCallback(() => {
@@ -2172,6 +2245,9 @@ export function App() {
             profile={profile}
             hunter={hunter}
             selectedInstitutionIds={Array.from(selectedInstitutionIds)}
+            activePage={page}
+            options={options}
+            whatIf={whatIf}
             onExecuteAction={handleChatAction}
           />
         </Suspense>

@@ -10,7 +10,14 @@ import {
   REGION_TO_CONTINENT,
   USD_TO_VND_RATE,
   type ChatAction,
+  type ChatHistoryTurn,
+  type CollegeOption,
   type ContinentCode,
+  type CopilotCard,
+  type CopilotFollowUpChip,
+  type CopilotMode,
+  type CopilotWorkflowId,
+  type CopilotWorkflowState,
   type DisplayCurrency,
   type InstitutionBenchmark,
   type InstitutionScholarship,
@@ -19,6 +26,7 @@ import {
   type ScholarshipMatchResult,
   type StudentHunterProfile,
   type StudentProfile,
+  type WhatIfParams,
 } from "../core/types";
 import {
   CHAT_PHRASES,
@@ -27,10 +35,25 @@ import {
   resolveReplyLang,
   type ReplyLang,
 } from "./chat-i18n";
+import {
+  synthesizeGroundedReply,
+  type CopilotLlmProvider,
+} from "./copilot-llm";
+import {
+  normalizeHunter as normalizeCopilotHunter,
+  normalizeProfile,
+  runGapCoachTool,
+} from "./copilot-tools";
+import {
+  isValidWorkflowId,
+  runCopilotWorkflowTurn,
+} from "./copilot-workflows";
 
 export type { ChatAction };
 
 const VERIFIED_INSTITUTION_ID_SET = new Set(VERIFIED_INSTITUTIONS.map((i) => i.id));
+const VERIFIED_SCHOLARSHIP_ID_SET = new Set(INSTITUTION_SCHOLARSHIPS.map((s) => s.id));
+const VERIFIED_INSTITUTION_BY_ID = new Map(VERIFIED_INSTITUTIONS.map((i) => [i.id, i]));
 
 export type ChatQuickIntent =
   | "europe_cs_budget"
@@ -46,6 +69,12 @@ export interface ChatRequestPayload {
   profile?: Partial<StudentProfile>;
   hunter?: Partial<StudentHunterProfile>;
   selectedInstitutionIds?: string[];
+  history?: ChatHistoryTurn[];
+  workflowState?: CopilotWorkflowState | null;
+  workflowId?: CopilotWorkflowId;
+  activePage?: "tuition" | "scholarships" | "simulator";
+  options?: CollegeOption[];
+  whatIf?: WhatIfParams;
 }
 
 export interface ChatCitation {
@@ -54,21 +83,149 @@ export interface ChatCitation {
 }
 
 export interface ChatResponsePayload {
+  mode: CopilotMode;
   reply: string;
   citations: ChatCitation[];
   actions: ChatAction[];
+  cards: CopilotCard[];
+  followUpChips: CopilotFollowUpChip[];
+  workflowState: CopilotWorkflowState | null;
+  factsJson?: Record<string, unknown>;
 }
 
-function sanitizeActions(actions: ChatAction[]): ChatAction[] {
+export function sanitizeActions(actions: ChatAction[], maxCount = 5): ChatAction[] {
   const out: ChatAction[] = [];
   for (const a of actions) {
-    if (out.length >= 3) break;
+    if (out.length >= maxCount) break;
+    if (!a || typeof a.label !== "string" || a.label.trim().length === 0) continue;
     if (a.type === "compare_schools") {
       const validIds = Array.from(
         new Set(a.schoolIds.filter((id) => VERIFIED_INSTITUTION_ID_SET.has(id))),
       ).slice(0, 5);
       if (validIds.length === 0) continue;
-      out.push({ ...a, schoolIds: validIds });
+      out.push({
+        ...a,
+        schoolIds: validIds,
+        ...(a.mode === "merge" || a.mode === "replace" ? { mode: a.mode } : {}),
+      });
+    } else if (a.type === "apply_scholarship") {
+      if (
+        !VERIFIED_INSTITUTION_ID_SET.has(a.institutionId) ||
+        !VERIFIED_SCHOLARSHIP_ID_SET.has(a.scholarshipId)
+      ) {
+        continue;
+      }
+      out.push(a);
+    } else if (a.type === "apply_what_if") {
+      if (!a.patch || typeof a.patch !== "object") continue;
+      const safePatch: Partial<WhatIfParams> = {};
+      if (typeof a.patch.loseMeritAfterYear1 === "boolean") {
+        safePatch.loseMeritAfterYear1 = a.patch.loseMeritAfterYear1;
+      }
+      if (typeof a.patch.includeLivingCosts === "boolean") {
+        safePatch.includeLivingCosts = a.patch.includeLivingCosts;
+      }
+      if (
+        typeof a.patch.workHoursPerWeekOverride === "number" &&
+        Number.isFinite(a.patch.workHoursPerWeekOverride)
+      ) {
+        safePatch.workHoursPerWeekOverride = Math.max(
+          0,
+          Math.min(40, Math.round(a.patch.workHoursPerWeekOverride)),
+        );
+      }
+      if (
+        typeof a.patch.failedOrRetakenCreditsOverride === "number" &&
+        Number.isFinite(a.patch.failedOrRetakenCreditsOverride)
+      ) {
+        safePatch.failedOrRetakenCreditsOverride = Math.max(
+          0,
+          Math.min(36, Math.round(a.patch.failedOrRetakenCreditsOverride)),
+        );
+      }
+      if (
+        typeof a.patch.apOrTransferCreditsOverride === "number" &&
+        Number.isFinite(a.patch.apOrTransferCreditsOverride)
+      ) {
+        safePatch.apOrTransferCreditsOverride = Math.max(
+          0,
+          Math.min(60, Math.round(a.patch.apOrTransferCreditsOverride)),
+        );
+      }
+      if (
+        typeof a.patch.creditsPerSemesterOverride === "number" &&
+        Number.isFinite(a.patch.creditsPerSemesterOverride)
+      ) {
+        safePatch.creditsPerSemesterOverride = Math.max(
+          6,
+          Math.min(24, Math.round(a.patch.creditsPerSemesterOverride)),
+        );
+      }
+      if (Object.keys(safePatch).length === 0) continue;
+      out.push({ type: "apply_what_if", label: a.label, patch: safePatch });
+    } else if (a.type === "update_hunter") {
+      if (!a.patch || typeof a.patch !== "object") continue;
+      const safePatch: Partial<StudentHunterProfile> = {};
+      if (typeof a.patch.gpaScale4 === "number" && Number.isFinite(a.patch.gpaScale4)) {
+        safePatch.gpaScale4 = Math.max(0, Math.min(4, Math.round(a.patch.gpaScale4 * 100) / 100));
+      }
+      if (typeof a.patch.ieltsScore === "number" && Number.isFinite(a.patch.ieltsScore)) {
+        safePatch.ieltsScore = Math.max(0, Math.min(9, Math.round(a.patch.ieltsScore * 10) / 10));
+      }
+      if (typeof a.patch.hasResearchOrOlympiad === "boolean") {
+        safePatch.hasResearchOrOlympiad = a.patch.hasResearchOrOlympiad;
+      }
+      if (typeof a.patch.hasCommunityLeadership === "boolean") {
+        safePatch.hasCommunityLeadership = a.patch.hasCommunityLeadership;
+      }
+      if (typeof a.patch.needsFinancialAid === "boolean") {
+        safePatch.needsFinancialAid = a.patch.needsFinancialAid;
+      }
+      if (a.patch.studentStage === "incoming" || a.patch.studentStage === "current") {
+        safePatch.studentStage = a.patch.studentStage;
+      }
+      if (Object.keys(safePatch).length === 0) continue;
+      out.push({ type: "update_hunter", label: a.label, patch: safePatch });
+    } else if (a.type === "update_profile") {
+      if (!a.patch || typeof a.patch !== "object") continue;
+      const safePatch: Partial<StudentProfile> = {};
+      if (
+        typeof a.patch.annualFamilyContribution === "number" &&
+        Number.isFinite(a.patch.annualFamilyContribution) &&
+        a.patch.annualFamilyContribution >= 0
+      ) {
+        safePatch.annualFamilyContribution = Math.min(250_000, Math.round(a.patch.annualFamilyContribution));
+      }
+      if (
+        typeof a.patch.expectedStartingSalary === "number" &&
+        Number.isFinite(a.patch.expectedStartingSalary) &&
+        a.patch.expectedStartingSalary >= 1_000
+      ) {
+        safePatch.expectedStartingSalary = Math.min(500_000, Math.round(a.patch.expectedStartingSalary));
+      }
+      if (
+        typeof a.patch.workHoursPerWeek === "number" &&
+        Number.isFinite(a.patch.workHoursPerWeek)
+      ) {
+        safePatch.workHoursPerWeek = Math.max(0, Math.min(40, Math.round(a.patch.workHoursPerWeek)));
+      }
+      if (typeof a.patch.major === "string" && a.patch.major.trim().length > 0) {
+        safePatch.major = a.patch.major.trim().slice(0, 80);
+      }
+      if (Object.keys(safePatch).length === 0) continue;
+      out.push({ type: "update_profile", label: a.label, patch: safePatch });
+    } else if (a.type === "export_markdown") {
+      const cleanName = a.filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
+      if (!cleanName || !a.content || a.content.length > 40_000) continue;
+      out.push({
+        type: "export_markdown",
+        label: a.label,
+        filename: cleanName.endsWith(".md") ? cleanName : `${cleanName}.md`,
+        content: a.content,
+      });
+    } else if (a.type === "start_workflow") {
+      if (!isValidWorkflowId(a.workflowId)) continue;
+      out.push(a);
     } else {
       out.push(a);
     }
@@ -539,17 +696,6 @@ function addCitation(citations: ChatCitation[], seen: Set<string>, label: string
   citations.push({ label, url });
 }
 
-function normalizeHunter(raw?: Partial<StudentHunterProfile>): StudentHunterProfile {
-  return {
-    gpaScale4: typeof raw?.gpaScale4 === "number" && Number.isFinite(raw.gpaScale4) ? raw.gpaScale4 : 3.5,
-    ieltsScore: typeof raw?.ieltsScore === "number" && Number.isFinite(raw.ieltsScore) ? raw.ieltsScore : 6.5,
-    studentStage: raw?.studentStage === "current" ? "current" : "incoming",
-    hasResearchOrOlympiad: Boolean(raw?.hasResearchOrOlympiad),
-    hasCommunityLeadership: Boolean(raw?.hasCommunityLeadership),
-    needsFinancialAid: Boolean(raw?.needsFinancialAid),
-  };
-}
-
 function getCriteriaSummary(match: ScholarshipMatchResult): string {
   const miss = match.blockingReasons.length;
   const total =
@@ -565,7 +711,9 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
   const lang = resolveLang(payload.language);
   const p = CHAT_PHRASES[lang];
   const currency: DisplayCurrency = payload.currency === "USD" ? "USD" : "VND";
-  const hunter = normalizeHunter(payload.hunter);
+  const profile = normalizeProfile(payload.profile);
+  const hunter = normalizeCopilotHunter(payload.hunter);
+  const whatIf: WhatIfParams = payload.whatIf ?? { loseMeritAfterYear1: false };
   const selectedIds = Array.isArray(payload.selectedInstitutionIds)
     ? payload.selectedInstitutionIds.filter(
         (id): id is string => typeof id === "string" && VERIFIED_INSTITUTION_ID_SET.has(id),
@@ -581,6 +729,39 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
   let major = detectMajor(message);
   let maxBudgetUsd = parseMaxAnnualBudgetUsd(message);
   const mentionedInsts = detectInstitutions(message);
+
+  // 0. MULTI-TURN COPILOT WORKFLOWS (when explicit workflowId, active workflowState, or natural workflow query — never hijacking legacy explicit intents)
+  if (payload.intent === undefined) {
+    const wfResult = runCopilotWorkflowTurn({
+      message,
+      workflowId: payload.workflowId,
+      workflowState: payload.workflowState ?? undefined,
+      detectedCountries: countries,
+      detectedContinents: continents,
+      detectedMajor: major,
+      detectedBudgetUsd: maxBudgetUsd,
+      mentionedInstitutions: mentionedInsts,
+      selectedInstitutionIds: selectedIds,
+      clientOptions: payload.options,
+      profile,
+      hunter,
+      whatIf,
+      currency,
+      lang,
+    });
+    if (wfResult.handled) {
+      return {
+        mode: "verified_offline",
+        reply: wfResult.reply,
+        citations: wfResult.citations.slice(0, 8),
+        actions: sanitizeActions(wfResult.actions, 5),
+        cards: wfResult.cards,
+        followUpChips: wfResult.followUpChips,
+        workflowState: wfResult.workflowState,
+        factsJson: wfResult.factsJson,
+      };
+    }
+  }
 
   const hasWhyCue =
     /(?:tại sao|vì sao|why|pourquoi|لماذا|mengapa|kenapa|理由|なぜ|이유|왜|为什么|為什麼|warum|por qué|por que|perché|почему|waarom|ทำไม)/i.test(
@@ -722,7 +903,23 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       });
     }
 
-    return { reply: lines.join("\n"), citations, actions: sanitizeActions(actions) };
+    const gapTool = runGapCoachTool({
+      selectedInstitutionIds: selectedIds,
+      hunter,
+      currency,
+      lang,
+    });
+
+    return {
+      mode: "verified_offline",
+      reply: lines.join("\n"),
+      citations,
+      actions: sanitizeActions(actions, 3),
+      cards: gapTool.cards,
+      followUpChips: gapTool.followUpChips,
+      workflowState: null,
+      factsJson: gapTool.factsJson,
+    };
   }
 
   // 2. COMPARE SELECTED SCHOOLS (or 2+ explicitly mentioned schools)
@@ -736,11 +933,22 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
 
     if (targetInsts.length === 0) {
       return {
+        mode: "verified_offline",
         reply: fmtTemplate(p.cmpEmpty, { total: VERIFIED_INSTITUTIONS.length }),
         citations,
-        actions: sanitizeActions([
-          { type: "navigate", label: p.actOpenTuition, page: "tuition" },
-        ]),
+        actions: sanitizeActions(
+          [{ type: "navigate", label: p.actOpenTuition, page: "tuition" }],
+          3,
+        ),
+        cards: [],
+        followUpChips: [
+          {
+            label: lang === "vi" ? "Xây danh mục 5 trường" : "Build 5-school portfolio",
+            message: "Build a balanced 5-school portfolio",
+            workflowId: "portfolio_builder",
+          },
+        ],
+        workflowState: null,
       };
     }
 
@@ -790,17 +998,35 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
     }
 
     return {
+      mode: "verified_offline",
       reply: lines.join("\n"),
       citations,
-      actions: sanitizeActions([
+      actions: sanitizeActions(
+        [
+          {
+            type: "compare_schools",
+            label: p.actCompareInSim,
+            schoolIds: sorted.slice(0, 5).map((i) => i.id),
+            targetPage: "simulator",
+          },
+          { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
+        ],
+        3,
+      ),
+      cards: [],
+      followUpChips: [
         {
-          type: "compare_schools",
-          label: p.actCompareInSim,
-          schoolIds: sorted.slice(0, 5).map((i) => i.id),
-          targetPage: "simulator",
+          label: lang === "vi" ? "So sánh sâu Visa & Luật làm thêm" : "Deep Compare Visa & Work Laws",
+          message: "Deep compare my selected schools",
+          workflowId: "deep_compare",
         },
-        { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
-      ]),
+        {
+          label: lang === "vi" ? "Kiểm thử What-If rớt 2 môn" : "What if I fail 2 courses?",
+          message: "What if I fail 2 courses?",
+          workflowId: "what_if_runner",
+        },
+      ],
+      workflowState: null,
     };
   }
 
@@ -833,22 +1059,36 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       }
     }
     return {
+      mode: "verified_offline",
       reply: lines.join("\n"),
       citations,
-      actions: sanitizeActions([
+      actions: sanitizeActions(
+        [
+          {
+            type: "compare_schools",
+            label: fmtTemplate(p.actCompareTop, { n: mentionedInsts.length }),
+            schoolIds: mentionedInsts.map((i) => i.id),
+            targetPage: "tuition",
+            mode: "merge",
+          },
+          { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
+        ],
+        3,
+      ),
+      cards: [],
+      followUpChips: [
         {
-          type: "compare_schools",
-          label: fmtTemplate(p.actCompareTop, { n: mentionedInsts.length }),
-          schoolIds: mentionedInsts.map((i) => i.id),
-          targetPage: "tuition",
+          label: lang === "vi" ? "So sánh sâu Visa & Luật .gov" : "Deep compare with Visa PoF & Work Cap",
+          message: `Deep compare ${mentionedInsts.map((i) => i.shortName).join(" vs ")}`,
+          workflowId: "deep_compare",
         },
-        { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
-      ]),
+      ],
+      workflowState: null,
     };
   }
 
-  // 4. SCHOLARSHIP SEARCH (when user asks specifically about scholarships / full-ride)
-  if (isScholarshipQuery && maxBudgetUsd === null) {
+  // 4. SCHOLARSHIP SEARCH (FIXED: handles BOTH scholarship-only AND scholarship + budget queries!)
+  if (isScholarshipQuery) {
     const fullRide =
       payload.intent === "full_ride_profile" ||
       /(?:100\s*%|full[- ]?ride|toàn phần|intégrale|complète|التغطية الكاملة|كاملة|penuh|全額|全额|vollstipendi|integrai|integral|полн|volledige|เต็มจำนวน)/i.test(
@@ -861,6 +1101,25 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
         return false;
       }
       if (fullRide && s.tuitionPercentWaiver < 100) return false;
+      if (maxBudgetUsd !== null) {
+        const linkedInsts = s.institutionIds
+          .map((id) => VERIFIED_INSTITUTION_BY_ID.get(id))
+          .filter((x): x is InstitutionBenchmark => Boolean(x));
+        const pool =
+          linkedInsts.length > 0
+            ? linkedInsts
+            : VERIFIED_INSTITUTIONS.filter((i) => s.regions.includes(i.region));
+        if (pool.length > 0) {
+          const fitsBudget = pool.some((inst) => {
+            const netAnnual = Math.max(
+              0,
+              inst.annualTuitionYears1To2 * (1 - s.tuitionPercentWaiver / 100) - s.annualFixedUsd,
+            );
+            return inst.annualTuitionYears1To2 <= maxBudgetUsd || netAnnual <= maxBudgetUsd;
+          });
+          if (!fitsBudget) return false;
+        }
+      }
       return true;
     })
       .map((s) => evaluateScholarshipReadiness(s, hunter))
@@ -916,7 +1175,26 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       });
     }
 
-    return { reply: lines.join("\n"), citations, actions: sanitizeActions(actions) };
+    return {
+      mode: "verified_offline",
+      reply: lines.join("\n"),
+      citations,
+      actions: sanitizeActions(actions, 3),
+      cards: [],
+      followUpChips: [
+        {
+          label: lang === "vi" ? "Tối ưu hồ sơ mở khóa thêm học bổng" : "Coach my scholarship gaps",
+          message: "Run scholarship gap coach",
+          workflowId: "gap_coach",
+        },
+        {
+          label: lang === "vi" ? "Xây danh mục 5 trường" : "Build 5-school portfolio",
+          message: "Build a balanced 5-school portfolio",
+          workflowId: "portfolio_builder",
+        },
+      ],
+      workflowState: null,
+    };
   }
 
   // 5. UNIVERSITY / BUDGET / COUNTRY / CONTINENT / MAJOR RECOMMENDATION
@@ -972,7 +1250,21 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       }
       actions.push({ type: "navigate", label: p.actOpenScholarships, page: "scholarships" });
 
-      return { reply: lines.join("\n"), citations, actions: sanitizeActions(actions) };
+      return {
+        mode: "verified_offline",
+        reply: lines.join("\n"),
+        citations,
+        actions: sanitizeActions(actions, 3),
+        cards: [],
+        followUpChips: [
+          {
+            label: lang === "vi" ? "Xây danh mục 5 trường theo ngân sách" : "Build 5-school portfolio",
+            message: "Build a balanced 5-school portfolio",
+            workflowId: "portfolio_builder",
+          },
+        ],
+        workflowState: null,
+      };
     }
 
     const top = filtered.slice(0, 5);
@@ -1026,7 +1318,26 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
     }
     actions.push({ type: "navigate", label: p.actOpenScholarships, page: "scholarships" });
 
-    return { reply: lines.join("\n"), citations, actions: sanitizeActions(actions) };
+    return {
+      mode: "verified_offline",
+      reply: lines.join("\n"),
+      citations,
+      actions: sanitizeActions(actions, 3),
+      cards: [],
+      followUpChips: [
+        {
+          label: lang === "vi" ? "Lập danh mục 5 trường cân bằng" : "Build 5-school portfolio",
+          message: "Build a balanced 5-school portfolio",
+          workflowId: "portfolio_builder",
+        },
+        {
+          label: lang === "vi" ? "So sánh sâu Visa & Luật .gov" : "Deep Compare Visa & Work Laws",
+          message: "Deep compare my selected schools",
+          workflowId: "deep_compare",
+        },
+      ],
+      workflowState: null,
+    };
   }
 
   // 6. GENERAL OVERVIEW & HELPFUL EXAMPLES
@@ -1044,6 +1355,7 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
   }
 
   return {
+    mode: "verified_offline",
     reply: [
       fmtTemplate(p.overviewHead, {
         schools: VERIFIED_INSTITUTIONS.length,
@@ -1058,9 +1370,63 @@ export function answerStudyAbroadQuestion(payload: ChatRequestPayload): ChatResp
       p.overviewHint,
     ].join("\n"),
     citations,
-    actions: sanitizeActions([
-      { type: "navigate", label: p.actOpenTuition, page: "tuition" },
-      { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
-    ]),
+    actions: sanitizeActions(
+      [
+        { type: "navigate", label: p.actOpenTuition, page: "tuition" },
+        { type: "navigate", label: p.actOpenScholarships, page: "scholarships" },
+      ],
+      3,
+    ),
+    cards: [],
+    followUpChips: [
+      {
+        label: lang === "vi" ? "Xây danh mục 5 trường" : "Build 5-school portfolio",
+        message: "Build a balanced 5-school portfolio",
+        workflowId: "portfolio_builder",
+      },
+      {
+        label: lang === "vi" ? "Lộ trình nâng cấp học bổng" : "Coach my scholarship gaps",
+        message: "Run scholarship gap coach",
+        workflowId: "gap_coach",
+      },
+      {
+        label: lang === "vi" ? "Xuất báo cáo hành động (.md)" : "Export Action Brief (.md)",
+        message: "Generate checklist and export brief",
+        workflowId: "checklist_brief",
+      },
+    ],
+    workflowState: null,
+  };
+}
+
+export async function answerStudyAbroadQuestionAsync(
+  payload: ChatRequestPayload,
+  llmOptions?: {
+    env?: NodeJS.ProcessEnv;
+    fetchImpl?: typeof fetch;
+    timeoutMs?: number;
+  },
+): Promise<ChatResponsePayload & { provider: CopilotLlmProvider }> {
+  const deterministic = answerStudyAbroadQuestion(payload);
+  const synthesized = await synthesizeGroundedReply({
+    deterministicReply: deterministic.reply,
+    factsJson: deterministic.factsJson ?? {
+      reply: deterministic.reply,
+      cards: deterministic.cards,
+    },
+    citations: deterministic.citations,
+    userMessage: payload.message,
+    language: payload.language ?? "en",
+    env: llmOptions?.env,
+    fetchImpl: llmOptions?.fetchImpl,
+    timeoutMs: llmOptions?.timeoutMs,
+  });
+
+  const { factsJson: _internalFacts, ...publicRes } = deterministic;
+  return {
+    ...publicRes,
+    mode: synthesized.mode,
+    provider: synthesized.provider,
+    reply: synthesized.reply,
   };
 }
