@@ -1,71 +1,86 @@
-# UniAtlas — Global University Tuition, Scholarship Intelligence & Degree Simulator
+# UniAtlas — Global University Tuition, Scholarship Intelligence & `.gov` Study-Abroad Planner
 
-[![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-0B1F3A)](https://cosmohacks.devpost.com/)
-[![Zero API Keys](https://img.shields.io/badge/Runtime%20Cost-%240%20%7C%20100%25%20Offline%20Ready-F59E0B)](#quickstart)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-uniatlas--eight.vercel.app-0B1F3A?logo=vercel)](https://uniatlas-eight.vercel.app)
+[![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-F59E0B)](https://cosmohacks.devpost.com/)
 [![Languages](https://img.shields.io/badge/Languages-16%20Verified%20Offline-047857)](#16-verified-offline-languages)
-[![Tests](https://img.shields.io/badge/Tests-105%20passing-059669)](#verification--security)
+[![Tests](https://img.shields.io/badge/Tests-122%20passing%20(22%20suites)-059669)](#verification--security)
+[![Database](https://img.shields.io/badge/Supabase-PostgreSQL%20RLS-3ECF8E?logo=supabase)](#cloud-architecture-vercel--supabase)
 
-> **Cosmo Hacks 2026 Submission · Division: `College/University`**
-> Helping students worldwide compare verified university tuition, check real scholarship eligibility criteria, and stress-test graduation timelines before committing to student debt.
+> **Cosmo Hacks 2026 Submission · Division: `College/University`**  
+> **Live Production App:** https://uniatlas-eight.vercel.app  
+> **Target Tracks:** College/University Main Division + **GradBuddy Best Overall Project** (Helping students make informed decisions about paying for education)
 
-**UniAtlas** is a full-stack TypeScript global higher-education planner covering **111 verified universities across 35 countries and all 6 inhabited continents**, mapped to **8 major fields** and **116 verified HTTPS scholarships** — with **16 code-split 100%-offline languages (including RTL Arabic)**, live **`USD $` ⇄ `VND ₫`** switching, Light/Dark themes, and a **citation-grounded AI Study-Abroad Assistant**.
+**UniAtlas** is a 100%-independent, citation-first full-stack TypeScript platform that helps students worldwide compare **111 verified universities across 35 countries and all 6 inhabited continents**, verify eligibility across **116 official HTTPS scholarships**, check **35 countries' `.gov` legal student-work & Visa Proof-of-Funds laws (140 verified `.gov` URLs)**, and run multi-step planning workflows with a **hallucination-guarded Decision Copilot** — live on **Vercel (`sin1`) + Supabase PostgreSQL RLS (`ap-southeast-1`)** with **$0 offline fallback** for local development.
 
 ---
 
 ## Core Capabilities
 
-1. **111 Verified Universities Across 6 Continents & 35 Countries (`src/core/institutions.ts`)**
-   - **Citation-First Tuition Policy:** Every tuition figure links directly to an official university or admissions page (published 2025–2026 / 2026–2027 schedules), with unverified living-cost guesses stripped from the comparison cards.
-   - **Multi-Region Coverage:** 14 Vietnamese universities across 5 cities (`Hà Nội`, `TP.HCM`, `Đà Nẵng`, `Huế`, `Cần Thơ`), 48 European universities (Western, Northern incl. `Finland`, `Sweden`, `Denmark`, `Norway`, `Estonia`, Southern & Central Europe), 18 North America, 32 Asia, 8 Oceania, 4 Middle East & Africa, and 1 South America.
-   - **8 Major Fields Filter & Free 0-to-5 Side-by-Side Comparison:** Filter by continent, country, major (`CS & AI`, `Engineering`, `Business & Finance`, `Medicine & Health`, `Natural Sciences`, `Design & Architecture`, `Law & Policy`, `Humanities & Media`), and compare up to 5 universities with real billing models (per-credit, per-course, per-semester block, and multi-year tuition step schedules).
+### 1. Side-by-Side Comparison Matrix & Visual Tuition Diff (`src/core/comparison-matrix.ts` + `ComparisonMatrix.tsx`)
+- **Free 1-to-5 University Comparison:** Filter **111 verified universities** across **6 continents, 35 countries** (including 14 Vietnamese universities across 5 cities and 48 European universities across Western, Northern, Southern & Central Europe), and **8 major fields** (`CS & AI`, `Engineering`, `Business & Finance`, `Medicine & Health`, `Natural Sciences`, `Design & Architecture`, `Law & Policy`, `Humanities & Media`).
+- **Real Decision Matrix (not just cards):** Sticky metric column comparing **Published Sticker Price**, **Best Eligible Scholarship** (with 1-click Apply), **Potential Net Tuition**, **Billing Structure** (per-credit, per-course, per-semester block, and multi-year tuition step schedules), **3-year vs. 4-year Duration**, **Co-op/OJT**, **Year-1 Visa Proof-of-Funds (`.gov`)**, **Legal Work Caps & Waiting Periods (`.gov`)**, and **Post-Study Work Visas (`.gov`)**.
+- **Interactive Analytical Controls:** *"Differences only"* toggle, *"Pin baseline"* (`+$X` / `-$X` deltas), Best-in-Row highlights, Quick Verdict Strip, and an interactive **Tuition Visual Diff Chart** (`TuitionVisualDiffChart.tsx`).
 
-2. **Global Scholarship Hub & Strict Eligibility Gating (`src/core/scholarships.ts` + `ScholarshipHubPanel.tsx`)**
-   - **116 Verified HTTPS Scholarships** (university, government, corporate, need-based, and tuition waivers) mapped directly to institutions and majors.
-   - **Transparent Criteria-Count Badges:** Evaluates GPA (4.0 & VN 10-point converter), IELTS, incoming vs. current student stage, research/Olympiad portfolio, leadership/essays, and financial need — showing exact met/total counts (e.g., `Eligible · 3/3`, `1 gap · 2/3`, `Missing 2 · 2/4`), exact blocking reasons, and bond warnings (e.g., NUS 3-year work obligation).
-   - **3 Dedicated Views:** *Global Finder (116)*, *Your Compared Schools*, and *5-Stage Hunting Guide*.
+### 2. Global Scholarship Hub & Counterfactual Upgrade Coach (`src/core/scholarships.ts` + `ScholarshipHubPanel.tsx`)
+- **116 Verified HTTPS Scholarships** (university, government, corporate, need-based, and tuition waivers) strictly audited for zero broken links.
+- **Honest Eligibility Gating:** Evaluates GPA (4.0 & VN 10-point converter), IELTS, incoming vs. current student stage, research/Olympiad portfolio, leadership/essays, and financial need — displaying exact criteria met counts, blocking reasons, renewal GPA rules, and bond warnings (e.g., NUS 3-year MOE service obligation).
+- **Counterfactual Scholarship Unlock Bar (`computeProfileUpgradeImpacts`):** Shows students the exact dollar value unlocked by improving GPA (+0.2 / +0.5), IELTS (+0.5 / +1.0), or building a leadership/research portfolio.
 
-3. **Semester-by-Semester Degree Stress-Test, Post-Grad DTI Gauge, Knapsack Apply & Print/PDF Brief (`src/core/finance.ts`)**
-   - Models accelerated graduation (AP/transfer credits & flat-rate overloads), 3-year vs. 4-year degrees side by side, failed/retaken credits spilling past Semester 8 where scholarships expire, inflation-scaled tuition waivers, paid Co-op/OJT `$0`-tuition semesters, and **Post-Grad Monthly DTI Affordability** (`Debt-Free` / `Safe <=8%` / `Manageable 8–15%` / `High Burden >15%`) with all localized cashflow alerts.
-   - Runs an exact **0/1 Knapsack DP optimizer** (`POST /api/optimize`) with **1-Click Apply to Simulator + Persistent Undo** and exports **Markdown, CSV, GradBuddy-ready JSON, shareable links, and ink-friendly Print / PDF Executive Briefs** (`@media print`).
+### 3. `.gov` Legal Student-Work Laws, Visa Proof-of-Funds & Honest Funding Gap (`src/core/country-policies.ts` + `finance.ts`)
+- **35/35 Countries Verified with 140 Official `.gov` Links:** Statutory minimum wages, legal term/holiday work-hour caps (`SG`/`NL` 16h, `CH` 15h, `SA`/`IN` 0h), mandatory waiting periods (`KR`/`CH` 6-month Sem 1 `$0`, `TR` 12-month Year 1 `$0`, `US` F-1 Year-1 on-campus restriction), prohibited jobs, Year-1 Visa Proof-of-Funds, and Post-Study Work Visas.
+- **Zero Assumed Bank Loans or Fabricated DTI:** UniAtlas does **not** partner with banks or assume student loans/APR. Instead, `FundingGapReadinessPanel.tsx` reports honest **Net Funding Gap** + **Year-1 `.gov` Visa Proof-of-Funds readiness** + an explicit independence disclosure.
+- **Semester-by-Semester Degree Stress-Test & 0/1 Knapsack Optimizer:** Models accelerated graduation (AP/transfer credits & flat-rate overloads), failed/retaken credits spilling past Semester 8 where scholarships expire, paid Co-op/OJT `$0`-tuition semesters, and an exact **0/1 Knapsack DP optimizer** (`POST /api/optimize`) with **1-Click Apply + Undo**.
 
-4. **16 Verified Offline Languages with Dynamic Code-Splitting (`src/client/i18n.tsx`)**
-   - `vi` (Tiếng Việt), `en` (English), `fr` (Français), `de` (Deutsch), `es` (Español), `ja` (日本語), `ko` (한국어), `zh-CN` (中文 简体), `zh-TW` (中文 繁體), `pt` (Português), `it` (Italiano), `ru` (Русский), `ar` (العربية · full `dir="rtl"`), `th` (ไทย), `id` (Bahasa Indonesia), `nl` (Nederlands).
-   - Every language covers 100% of all **523 UI keys** and the **5-stage hunting roadmap** with lazy-loaded Vite chunks — zero runtime translation API calls, zero HTTP 429 rate-limit failures, and fast initial page loads.
+### 4. UniAtlas Decision Copilot v2 (`src/server/copilot-workflows.ts` + `copilot-llm.ts` + `AssistantChatbox.tsx`)
+- **5 Guided Multi-Turn Workflows (100% Free Offline Default):**
+  1. `portfolio_builder` — 3-step balanced 5-school portfolio (1 Dream · 2 Target · 2 Safety)
+  2. `gap_coach` — Ranked GPA / IELTS / portfolio upgrades by exact scholarship dollars unlocked
+  3. `deep_compare` — Side-by-side matrix with `.gov` Visa PoF, legal work caps & post-study visas
+  4. `what_if_runner` — Live semester-by-semester stress-test (`compareOptions()` math parity) + 1-click Apply
+  5. `checklist_brief` — Personalized admission/visa checklist + Markdown/Print PDF export
+- **Expandable Drawer (`Ctrl/Cmd+K`)** with rich interactive cards (`CopilotCardRenderer.tsx`), `localStorage` 30-turn persistence, and an optional LLM synthesis layer gated by **`verifyGroundedReply()`** (rejects any unverified URL, invented tuition/salary figure, or unprompted bank-loan claim and falls back cleanly to deterministic verified output).
 
-5. **16-Language Agentic Study-Abroad Copilot (`src/server/chat.ts` + `AssistantChatbox.tsx`)**
-   - Answers budget, country, major, scholarship-eligibility, and side-by-side comparison questions natively across all 16 languages strictly from verified catalog records — returning clickable official source URLs AND **agentic 1-click UI actions** (load recommended schools while preserving applied scholarships, apply catalog filters, or jump to Scholarships/Simulator).
-
----
-
-## Screenshots
-
-### Page 1 — Global Tuition Explorer & 3-Step Onboarding (Desktop `1440×900`)
-![UniAtlas Global Tuition Explorer](docs/screenshots/dashboard-overview.png)
-
-### Multilingual Deep Navy + Gold UI (`Deutsch` — 1 of 16 Verified Offline Languages)
-![UniAtlas Multilingual View](docs/screenshots/multilingual-de.png)
+### 5. 16 Verified Offline Languages & Exports (`src/client/i18n.tsx`)
+- `vi`, `en`, `fr`, `de`, `es`, `ja`, `ko`, `zh-CN`, `zh-TW`, `pt`, `it`, `ru`, `ar` (full RTL `dir="rtl"`), `th`, `id`, `nl`.
+- **100% key parity across all 665 UI keys × 16 languages** and the 5-stage hunting roadmap via lazy-loaded Vite chunks (zero runtime translation API calls, zero HTTP 429 failures, main JS bundle `436 kB` / `138 kB` gzip).
+- Live **`USD $` ⇄ `VND ₫`** toggle, Light/Dark themes, **Shareable URL links**, **Saved Plans persisted to Supabase PostgreSQL**, formula-proof **CSV**, **Markdown**, **GradBuddy JSON**, and ink-friendly **1-Click Print / PDF Executive Brief**.
 
 ---
 
-## Architecture & API
+## Cloud Architecture (Vercel + Supabase)
+
+```text
+Browser (Vite React 19 SPA · 16 lazy i18n packs · Be Vietnam Pro)
+  ├── Static Assets & SPA ──▶ Vercel Global Edge CDN (dist/)
+  └── /api/* Requests ──────▶ Vercel Serverless Function (api/index.ts · Node 26 · Fluid Compute · sin1 Singapore)
+                                ├── Core Engines: 111 Schools · 116 Scholarships · 35 .gov Policies · Finance/Knapsack · Copilot v2
+                                ├── Saved Plans ─▶ Supabase PostgreSQL (ap-southeast-1 Singapore)
+                                │                    ├── public.saved_plans (Header-scoped RLS via X-UniAtlas-Session + 20-plan trigger cap)
+                                │                    └── public.partner_referrals (Future opt-in agency handoff · RLS locked 401 public)
+                                └── Optional Bridges: GradBuddy API (SSRF-hardened FQDN gate) · LLM Synthesis (verifyGroundedReply gate)
+```
+
+### API Endpoints
 
 | Method | Route | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Service health & `College/University` division metadata |
 | `GET` | `/api/institutions` | 111 verified universities across 35 countries & 6 continents |
 | `GET` | `/api/scholarships` | 116 verified HTTPS scholarships + 5-stage hunting playbook |
-| `GET` | `/api/presets` | Curated baseline profile & aid catalog templates |
+| `GET` | `/api/country-policies` | All 35 countries' verified 2025–2026 `.gov` work, wage & Visa PoF policies |
+| `GET` | `/api/presets` | Baseline profile & configuration templates |
 | `GET` | `/api/i18n/:lang` | Serves any of the 16 verified offline language bundles |
-| `POST` | `/api/chat` | Citation-grounded study-abroad assistant (rate-limited) |
+| `GET` | `/api/chat/capabilities` | Reports Copilot v2 mode (`verified_offline` or `grounded_llm`) & 5 workflows |
+| `POST` | `/api/chat` | Multi-turn Decision Copilot v2 with structured cards & 1-click UI actions (rate-limited) |
 | `POST` | `/api/simulate` | Semester-by-semester simulation, Playbook, Markdown & CSV exports |
-| `POST` | `/api/optimize` | Exact 0/1 knapsack DP aid & work-hour optimizer |
-| `GET` | `/api/gradbuddy/status` | Reports GradBuddy adapter mode (`offline_verified` by default or `live` when env-configured; never exposes secrets) |
-| `POST` | `/api/gradbuddy/benchmark` | Cross-checks verified pathways with optional HTTPS GradBuddy API (5s timeout + $0 offline fallback) and returns clean `uniatlas-gradbuddy-v1` JSON |
-| `GET` / `POST` / `DELETE` | `/api/plans` | Per-session isolated atomic JSON snapshots (`X-UniAtlas-Session`) |
+| `POST` | `/api/optimize` | Exact 0/1 Knapsack DP aid & legal work-hour optimizer |
+| `GET` | `/api/gradbuddy/status` | Reports GradBuddy adapter mode (`offline_verified` or `live`; never exposes secrets) |
+| `POST` | `/api/gradbuddy/benchmark` | Cross-checks pathways with optional HTTPS GradBuddy API (5s timeout + $0 offline fallback) |
+| `GET` / `POST` / `DELETE` | `/api/plans` | Per-session isolated saved plans (Supabase PostgreSQL RLS in cloud; atomic local disk fallback offline) |
 
 ---
 
-## Quickstart ($0 Local Setup · Zero API Keys)
+## Quickstart ($0 Local Setup · Zero API Keys Required)
 
 ```bash
 npm install
@@ -73,35 +88,36 @@ npm run dev
 ```
 
 - **Frontend (Vite):** `http://127.0.0.1:5173` (proxies `/api` to `http://127.0.0.1:4177`)
-- **Single-port production serve:** `npm run build` then `npx tsx src/server/index.ts` → `http://127.0.0.1:4177`
+- **Single-port local production build:** `npm run build` then `npx tsx src/server/index.ts` → `http://127.0.0.1:4177`
 - **Catalog URL audit:** `npm run verify-links`
-- **Optional GradBuddy API Bridge ($0 Offline Default):** UniAtlas runs 100% offline with zero API keys by default (`mode: "offline_verified"`). To enable live cross-checking against a GradBuddy-compatible HTTPS endpoint, optionally set `GRADBUDDY_API_URL` (strict SSRF-validated HTTPS host) and `GRADBUDDY_API_KEY` before starting the server; any timeout or upstream error falls back gracefully to UniAtlas's verified local engine.
+- **Optional Cloud Environment Variables (see `.env.example`):**
+  - `SUPABASE_URL` & `SUPABASE_PUBLISHABLE_KEY` — enables Supabase PostgreSQL persistence with session-scoped RLS (automatically falls back to local disk when unset).
+  - `GRADBUDDY_API_URL` & `GRADBUDDY_API_KEY` — enables live cross-checking against a GradBuddy HTTPS endpoint (strict `net.isIP` SSRF FQDN lockdown; falls back cleanly to verified offline mode).
+  - `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` — optional LLM phrasing layer strictly audited by `verifyGroundedReply()`.
 
 ---
 
 ## Verification & Security
 
 ```bash
-npm run typecheck    # tsc --noEmit (strict mode) -> exit 0
-npm test             # 105/105 pass (20 suites: finance & DTI/knapsack apply, SSRF-hardened GradBuddy bridge, v2 trajectory, v3 catalog, workspace-state, 16-lang agentic chat, i18n 16-lang parity, export, API & session isolation)
-npm run build        # Vite production bundle with lazy-loaded language chunks -> exit 0
+npm run typecheck    # tsc --noEmit (strict mode incl. api/index.ts) -> exit 0
+npm test             # 122/122 pass across 22 suites -> exit 0
+npm run build        # Vite production bundle (436 kB main chunk, 0 warnings) -> exit 0
 ```
 
-- Zero hardcoded secrets; `x-powered-by` disabled; security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`).
-- `64kb` JSON payload cap; allowlist validation incl. `https:`/`http:` URL checks; `PLAN_ID_REGEX` & `SESSION_ID_REGEX` path-traversal blocking.
-- Per-browser `X-UniAtlas-Session` saved-plan isolation, sliding-window IP rate limiting (`429 Retry-After`) on chat and plan writes, atomic file writes with corrupt-file quarantine, and formula-proof CSV / escaped Markdown exports.
+- **Supabase Security Advisor:** **0 warnings, 0 errors** — `saved_plans` protected by `SECURITY INVOKER` header-scoped RLS (`X-UniAtlas-Session`) + atomic `pg_advisory_xact_lock` 20-plan trigger cap; `partner_referrals` locked down (`401` for public/anon).
+- **Hardened Express 5 Backend:** Zero hardcoded secrets; `x-powered-by` disabled; security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`); `64kb` JSON payload cap; `PLAN_ID_REGEX` & `SESSION_ID_REGEX` validation; sliding-window IP rate limiting (`429 Retry-After`); `net.isIP` SSRF lockdown on optional GradBuddy URLs; formula-proof CSV & escaped Markdown exports.
 
 ---
 
 ## Near-Future Roadmap
 
-- **Study-Abroad Partner Counselor Handoff:** Optional 1-click export of a student's GPA/IELTS readiness snapshot and shortlisted universities/scholarships to partner education advisors for 1-on-1 essay, visa, and admissions support.
-- **Live Multi-Currency FX & Major-Specific Tuition Tiers:** Store native school currencies (`EUR`, `GBP`, `JPY`, `KRW`, `AUD`, `VND`, `USD`) with cached daily FX rates and per-major tuition schedules (Medicine vs. Engineering vs. Business).
-- **Optional LLM-Backed Multilingual RAG:** Layer an optional LLM provider on top of the existing citation-grounded retriever for open-ended advising across all 16 languages.
-- **Full Scholarship Content Localization:** Pre-compile verified Vietnamese (and priority market) translations for all 116 international scholarship descriptions and tips at build time.
+- **Opt-In Study-Abroad Partner Handoff (`partner_referrals` schema ready):** Allow students who explicitly opt in (`consent_given = true`) to send their verified 5-school comparison, GPA/IELTS snapshot, and target scholarships directly to a partner education agency via Supabase Database Webhooks — while keeping UniAtlas's core data 100% independent.
+- **Live Daily FX Feed & Major-Specific Tuition Tiers:** Complement published base schedules with cached daily exchange rates across native school currencies (`EUR`, `GBP`, `JPY`, `KRW`, `AUD`, `CAD`, `VND`, `USD`) and granular per-major pricing.
+- **Scholarship Description Full Localization:** Pre-compile verified native translations for all 116 international scholarship descriptions across priority languages at build time.
 
 ---
 
 ## AI Usage Disclosure
 
-Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, multilingual dictionary authoring, automated test suites, UI/UX design refinement, and security auditing. Every tuition figure and scholarship entry links to its official university or government source, and all financial calculations, 16-language parity checks, security guards, and responsive user flows are verified by 105 automated tests and live browser QA.
+Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, research verification workflows, 16-language localization packs, automated test suites, UI/UX polish, and security auditing. Every university tuition figure, scholarship eligibility rule, and 35-country student-work / Visa Proof-of-Funds law links directly to its official `.edu` or `.gov` source, and all financial calculations, 16-language parity (`665 × 16`), Supabase RLS isolation, and live user flows are verified by **122 automated tests** and live production browser QA.
