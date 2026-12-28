@@ -40,43 +40,47 @@ export function UniAtlasLogo({ size = 44, className }: UniAtlasLogoProps) {
       />
 
       {/* Globe meridian & latitude lines */}
-      <circle cx="22" cy="22" r="13.5" stroke="url(#uniatlas-gold)" strokeWidth="1.6" />
-      <ellipse
-        cx="22"
-        cy="22"
-        rx="6.6"
-        ry="13.5"
-        stroke="#FBBF24"
-        strokeOpacity="0.48"
-        strokeWidth="1.25"
-      />
-      <path
-        d="M9.6 17.2C13.3 18.7 17.5 19.4 22 19.4C26.5 19.4 30.7 18.7 34.4 17.2"
-        stroke="#FBBF24"
-        strokeOpacity="0.45"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M9.6 26.8C13.3 25.3 17.5 24.6 22 24.6C26.5 24.6 30.7 25.3 34.4 26.8"
-        stroke="#FBBF24"
-        strokeOpacity="0.45"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
+      <g className="logo-meridian-ring">
+        <circle cx="22" cy="22" r="13.5" stroke="url(#uniatlas-gold)" strokeWidth="1.6" />
+        <ellipse
+          cx="22"
+          cy="22"
+          rx="6.6"
+          ry="13.5"
+          stroke="#FBBF24"
+          strokeOpacity="0.48"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M9.6 17.2C13.3 18.7 17.5 19.4 22 19.4C26.5 19.4 30.7 18.7 34.4 17.2"
+          stroke="#FBBF24"
+          strokeOpacity="0.45"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M9.6 26.8C13.3 25.3 17.5 24.6 22 24.6C26.5 24.6 30.7 25.3 34.4 26.8"
+          stroke="#FBBF24"
+          strokeOpacity="0.45"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+      </g>
 
       {/* 4-point compass star + directional needle */}
-      <path
-        d="M22 9.5L24.7 19.3L34.5 22L24.7 24.7L22 34.5L19.3 24.7L9.5 22L19.3 19.3L22 9.5Z"
-        fill="url(#uniatlas-gold)"
-      />
-      <path
-        d="M22 9.5L24.7 19.3L22 22V9.5Z"
-        fill="#FEF3C7"
-        fillOpacity="0.72"
-      />
-      <circle cx="22" cy="22" r="2.2" fill="#FFFFFF" />
-      <circle cx="22" cy="22" r="0.9" fill="#0B1F3A" />
+      <g className="logo-compass-star">
+        <path
+          d="M22 9.5L24.7 19.3L34.5 22L24.7 24.7L22 34.5L19.3 24.7L9.5 22L19.3 19.3L22 9.5Z"
+          fill="url(#uniatlas-gold)"
+        />
+        <path
+          d="M22 9.5L24.7 19.3L22 22V9.5Z"
+          fill="#FEF3C7"
+          fillOpacity="0.72"
+        />
+        <circle cx="22" cy="22" r="2.2" fill="#FFFFFF" />
+        <circle cx="22" cy="22" r="0.9" fill="#0B1F3A" />
+      </g>
     </svg>
   );
 }

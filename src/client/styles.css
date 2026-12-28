@@ -3095,7 +3095,11 @@ a:focus-visible {
   color: #0b1f3a;
 }
 
-[data-theme="dark"] .page-nav-btn {
+[data-theme="dark"] .page-nav-indicator.is-instant {
+  transition: none !important;
+}
+
+.page-nav-btn {
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -4469,7 +4473,7 @@ a:focus-visible {
   }
 
   .hero-header,
-  .main-container,
+  .app-shell.has-print-brief .main-container,
   .app-footer,
   .chat-widget-root,
   .banner {
@@ -6007,5 +6011,815 @@ a:focus-visible {
   .chat-panel.is-expanded {
     width: 100vw;
     max-width: 100vw;
+  }
+}
+
+/* ============================================================================
+   ATELIER CARTOGRAPHIC VISUAL SYSTEM & MOTION ARCHITECTURE
+   Precision surfaces, spring-physics navigation, live SVG choreography,
+   tactile micro-interactions, full Dark Mode, RTL & reduced-motion support.
+   ============================================================================ */
+
+:root {
+  --bg-canvas: #f4f7fb;
+  --surface: #ffffff;
+  --surface-subtle: #eff4fa;
+  --surface-tinted: #e2eaf4;
+  --border: #dde6f1;
+  --border-strong: #c4d2e4;
+  --shadow-card: 0 1px 2px rgba(7, 20, 40, 0.04), 0 8px 24px -12px rgba(7, 20, 40, 0.09);
+  --shadow-card-hover: 0 4px 10px rgba(7, 20, 40, 0.06), 0 16px 34px -14px rgba(7, 20, 40, 0.16);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #060e1b;
+  --surface: #0d1b30;
+  --surface-subtle: #132542;
+  --surface-tinted: #1a3154;
+  --border: #1e3558;
+  --border-strong: #2d4b78;
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.24), 0 12px 30px -12px rgba(0, 0, 0, 0.42);
+  --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.32), 0 20px 42px -12px rgba(0, 0, 0, 0.56);
+}
+
+/* ==================== KEYFRAMES ==================== */
+@keyframes meridianOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes meridianOrbitReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes heroReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pageStageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kpiEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes badgePop {
+  0% { transform: scale(0.65); }
+  65% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes barGrowY {
+  from {
+    transform: scaleY(0);
+    opacity: 0.25;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes lineDraw {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0.4;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes pointPop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ribbonSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes modalBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalCardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes drawerSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes drawerSlideInRight {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes drawerSlideInLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes msgPopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fabBeacon {
+  0% {
+    transform: scale(1);
+    opacity: 0.52;
+  }
+  70% {
+    transform: scale(1.16, 1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.16, 1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes typingWave {
+  0%, 80%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translate3d(0, -4px, 0) scale(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes shimmerSweep {
+  from { background-position: -220% 0; }
+  to { background-position: 220% 0; }
+}
+
+/* ==================== HERO CELESTIAL STAGE ==================== */
+.hero-header {
+  position: relative;
+  overflow: visible;
+  z-index: 20;
+  background:
+    radial-gradient(ellipse 70% 120% at 88% 18%, rgba(245, 158, 11, 0.16) 0%, transparent 56%),
+    radial-gradient(ellipse 62% 105% at 10% 0%, rgba(59, 130, 246, 0.2) 0%, transparent 58%),
+    linear-gradient(135deg, #071428 0%, #0e2445 52%, #132f58 100%);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.34);
+  box-shadow: 0 12px 36px -18px rgba(7, 20, 40, 0.55);
+}
+
+[data-theme="dark"] .hero-header {
+  background:
+    radial-gradient(ellipse 68% 115% at 88% 18%, rgba(245, 158, 11, 0.14) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 100% at 10% 0%, rgba(37, 99, 235, 0.2) 0%, transparent 56%),
+    linear-gradient(135deg, #050d1c 0%, #0a1b36 55%, #11294f 100%);
+}
+
+.hero-celestial-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hero-meridian-svg {
+  position: absolute;
+  top: -14%;
+  right: -2%;
+  width: 680px;
+  height: 130%;
+  opacity: 0.9;
+}
+
+[dir="rtl"] .hero-meridian-svg {
+  right: auto;
+  left: -2%;
+}
+
+.meridian-orbit-slow {
+  transform-origin: 490px 170px;
+  animation: meridianOrbit 90s linear infinite;
+}
+
+.meridian-orbit-reverse {
+  transform-origin: 490px 170px;
+  animation: meridianOrbitReverse 120s linear infinite;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-top-row {
+  position: relative;
+  z-index: 40;
+  animation: heroReveal 380ms var(--ease-spring);
+}
+
+/* Animated Compass Emblem */
+.brand-lockup {
+  cursor: default;
+}
+
+.brand-mark {
+  transition: transform 280ms var(--ease-spring), filter 280ms ease;
+}
+
+.brand-lockup:hover .brand-mark {
+  transform: translate3d(0, -1px, 0) scale(1.04);
+  filter: drop-shadow(0 6px 16px rgba(245, 158, 11, 0.34));
+}
+
+.logo-compass-star {
+  transform-origin: 22px 22px;
+  transition: transform 520ms var(--ease-spring);
+}
+
+.brand-lockup:hover .logo-compass-star {
+  transform: rotate(36deg) scale(1.05);
+}
+
+.logo-meridian-ring {
+  transform-origin: 22px 22px;
+  transition: transform 640ms var(--ease-spring);
+}
+
+.brand-lockup:hover .logo-meridian-ring {
+  transform: rotate(-12deg);
+}
+
+/* Frosted Glass Hero Controls & Specular Sheen CTA */
+.btn-hero-ghost,
+.theme-toggle-btn,
+.hero-guide-btn,
+.currency-toggle,
+.lang-picker-trigger {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.btn {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 150ms var(--ease-spring),
+    box-shadow 180ms ease,
+    opacity 140ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+}
+
+.btn:active:not(:disabled) {
+  transform: translate3d(0, 0, 0) scale(0.975);
+}
+
+.btn-hero-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #071428;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.btn-hero-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 75%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 100%
+  );
+  transition: transform 520ms var(--ease-spring);
+  pointer-events: none;
+}
+
+.btn-hero-primary:hover:not(:disabled)::after {
+  transform: translate3d(320%, 0, 0);
+}
+
+.btn-hero-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fcd34d 0%, #fbbf24 100%);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* ==================== SLIDING SPRING TAB RAIL ==================== */
+.page-nav-bar {
+  position: relative;
+  z-index: 2;
+  padding: 12px 0 4px;
+}
+
+.page-nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  box-shadow:
+    0 6px 20px rgba(245, 158, 11, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+  transition:
+    transform 360ms var(--ease-spring),
+    width 360ms var(--ease-spring),
+    height 360ms var(--ease-spring);
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+.page-nav-indicator.is-instant {
+  transition: none !important;
+}
+
+.page-nav-btn {
+  position: relative;
+  z-index: 1;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition:
+    background-color 180ms ease,
+    color 200ms ease,
+    border-color 180ms ease,
+    transform 160ms var(--ease-spring),
+    box-shadow 180ms ease;
+}
+
+.page-nav-btn:active {
+  transform: scale(0.98);
+}
+
+.page-nav-bar.has-sliding-pill .page-nav-btn.active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #071428;
+}
+
+.page-nav-btn svg {
+  transition: transform 240ms var(--ease-spring);
+}
+
+.page-nav-btn:hover svg,
+.page-nav-btn.active svg {
+  transform: scale(1.08);
+}
+
+.nav-count-badge {
+  animation: badgePop 300ms var(--ease-bounce);
+}
+
+/* ==================== FROSTED HERO KPI STRIP ==================== */
+.hero-kpi-strip {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-kpi {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px -14px rgba(0, 0, 0, 0.45);
+  animation: kpiEnter 360ms var(--ease-spring) both;
+  transition: transform 200ms var(--ease-spring), border-color 180ms ease, background-color 180ms ease;
+}
+
+.hero-kpi:nth-child(2) { animation-delay: 45ms; }
+.hero-kpi:nth-child(3) { animation-delay: 90ms; }
+.hero-kpi:nth-child(4) { animation-delay: 135ms; }
+
+.hero-kpi:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(251, 191, 36, 0.42);
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.hero-kpi-value {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/* ==================== WORKSPACE STAGE & ELEVATED SURFACES ==================== */
+.page-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: pageStageEnter 300ms var(--ease-spring) both;
+}
+
+.panel,
+.blueprint-panel,
+.directory-inline-panel,
+.profile-bar-card,
+.matrix-scroll-wrap {
+  box-shadow: var(--shadow-card);
+  transition: border-color 180ms ease, box-shadow 220ms ease;
+}
+
+[data-theme="dark"] .panel,
+[data-theme="dark"] .blueprint-panel,
+[data-theme="dark"] .directory-inline-panel,
+[data-theme="dark"] .profile-bar-card,
+[data-theme="dark"] .matrix-scroll-wrap {
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Tactile Filter Pills */
+[dir="ltr"] {
+  direction: ltr;
+}
+
+[dir="rtl"] {
+  direction: rtl;
+}
+
+.region-pill {
+  unicode-bidi: plaintext;
+}
+
+.copilot-workflow-bar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.copilot-workflow-bar::-webkit-scrollbar {
+  height: 4px;
+}
+
+.copilot-workflow-bar::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.copilot-workflow-bar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.region-pill,
+.major-pill,
+.hub-tab-btn,
+.copilot-wf-chip,
+.copilot-slot-chip,
+.copilot-followup-chip,
+.chat-action-chip {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 150ms var(--ease-spring),
+    box-shadow 160ms ease;
+}
+
+.region-pill:active,
+.major-pill:active,
+.hub-tab-btn:active,
+.copilot-wf-chip:active,
+.copilot-slot-chip:active,
+.copilot-followup-chip:active,
+.chat-action-chip:active {
+  transform: scale(0.96);
+}
+
+.region-pill.active,
+.major-pill.active {
+  box-shadow: 0 4px 12px rgba(11, 31, 58, 0.18);
+}
+
+/* School Picker & Scholarship Cards */
+.catalog-item,
+.schol-card,
+.matrix-verdict-card,
+.aid-item-card,
+.saved-row {
+  transition:
+    transform 200ms var(--ease-spring),
+    border-color 180ms ease,
+    box-shadow 220ms var(--ease-spring),
+    background-color 180ms ease;
+}
+
+.catalog-item:hover,
+.schol-card:not(.is-ineligible):hover,
+.matrix-verdict-card:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--border-strong);
+}
+
+.catalog-item.is-selected {
+  border-color: var(--emerald-bright);
+  box-shadow:
+    0 0 0 2px rgba(16, 185, 129, 0.18),
+    0 10px 24px -12px rgba(4, 120, 87, 0.25);
+}
+
+.catalog-item.is-selected:hover {
+  border-color: var(--emerald);
+}
+
+/* Comparison Matrix Polish */
+.matrix-table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.matrix-table tbody tr:hover td:not(.matrix-group-cell):not(.matrix-cell-best),
+.matrix-table tbody tr:hover th.matrix-metric-th {
+  background-color: var(--surface-subtle);
+}
+
+.matrix-school-th.is-baseline-col {
+  box-shadow: inset 0 3px 0 #f59e0b;
+}
+
+.matrix-chevron {
+  transition: transform 220ms var(--ease-spring);
+}
+
+.matrix-pin-btn {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 150ms var(--ease-spring);
+}
+
+.matrix-pin-btn:active {
+  transform: scale(0.95);
+}
+
+/* ==================== SVG CHART & TIMELINE CHOREOGRAPHY ==================== */
+.vdiff-bar {
+  animation: barGrowY 540ms var(--ease-spring) both;
+  transition: filter 160ms ease, opacity 160ms ease;
+}
+
+.vdiff-col-group:hover .vdiff-bar {
+  filter: brightness(1.08);
+}
+
+.vdiff-line-path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: lineDraw 760ms var(--ease-spring) both;
+}
+
+.vdiff-point {
+  animation: pointPop 340ms var(--ease-bounce) both;
+  transition: transform 180ms var(--ease-spring), filter 160ms ease;
+  cursor: pointer;
+}
+
+.vdiff-point:hover {
+  transform: scale(1.45);
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.ribbon-block {
+  animation: ribbonSlideIn 320ms var(--ease-spring) both;
+  transition: transform 170ms var(--ease-spring), box-shadow 170ms ease;
+}
+
+.ribbon-block:not(.block-empty):hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 6px 14px -6px rgba(7, 20, 40, 0.28);
+  z-index: 2;
+}
+
+/* ==================== BANNERS, LOADING SHIMMER & MODALS ==================== */
+.banner,
+.save-inline-bar {
+  animation: toastSlideIn 260ms var(--ease-spring) both;
+}
+
+.loading-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface) 25%,
+    var(--surface-subtle) 50%,
+    var(--surface) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.6s ease-in-out infinite;
+}
+
+.modal-backdrop {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: modalBackdropIn 180ms ease both;
+}
+
+.modal-card {
+  animation: modalCardIn 260ms var(--ease-spring) both;
+}
+
+/* ==================== COPILOT BEACON, DRAWER & TYPING WAVE ==================== */
+.chat-fab {
+  position: relative;
+  background: linear-gradient(135deg, #0b1f3a 0%, #163561 100%);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  box-shadow: 0 10px 28px -8px rgba(7, 20, 40, 0.55), 0 0 0 1px rgba(245, 158, 11, 0.14);
+  transition: transform 200ms var(--ease-spring), box-shadow 200ms ease, border-color 180ms ease;
+}
+
+.chat-fab:not(.is-open)::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid rgba(245, 158, 11, 0.58);
+  animation: fabBeacon 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.chat-fab:hover {
+  transform: translate3d(0, -2px, 0) scale(1.02);
+  border-color: #fbbf24;
+  box-shadow: 0 14px 32px -8px rgba(7, 20, 40, 0.65), 0 0 0 3px rgba(245, 158, 11, 0.22);
+}
+
+.chat-fab:active {
+  transform: translate3d(0, 0, 0) scale(0.97);
+}
+
+.chat-panel {
+  animation: drawerSlideUp 260ms var(--ease-spring) both;
+  box-shadow: 0 22px 60px -14px rgba(7, 20, 40, 0.36), 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+.chat-panel.is-expanded {
+  animation: drawerSlideInRight 280ms var(--ease-spring) both;
+}
+
+[dir="rtl"] .chat-panel.is-expanded {
+  animation: drawerSlideInLeft 280ms var(--ease-spring) both;
+}
+
+.chat-bubble {
+  animation: msgPopIn 220ms var(--ease-spring) both;
+}
+
+.chat-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.chat-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chat-typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--gold-bright);
+  animation: typingWave 1.15s ease-in-out infinite;
+}
+
+.chat-typing-dots span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.chat-typing-dots span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+/* ==================== ACCESSIBILITY: REDUCED MOTION ==================== */
+@media (prefers-reduced-motion: reduce) {
+  .meridian-orbit-slow,
+  .meridian-orbit-reverse,
+  .hero-top-row,
+  .hero-kpi,
+  .page-stage,
+  .nav-count-badge,
+  .vdiff-bar,
+  .vdiff-line-path,
+  .vdiff-point,
+  .ribbon-block,
+  .banner,
+  .save-inline-bar,
+  .loading-shimmer,
+  .modal-backdrop,
+  .modal-card,
+  .chat-fab::before,
+  .chat-panel,
+  .chat-panel.is-expanded,
+  .chat-bubble,
+  .chat-typing-dots span {
+    animation: none !important;
+  }
+
+  .page-nav-indicator,
+  .btn,
+  .btn-hero-primary::after,
+  .page-nav-btn,
+  .catalog-item,
+  .schol-card,
+  .matrix-verdict-card,
+  .ribbon-block,
+  .vdiff-point,
+  .logo-compass-star,
+  .logo-meridian-ring,
+  .chat-fab {
+    transition: none !important;
   }
 }

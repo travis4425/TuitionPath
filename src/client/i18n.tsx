@@ -322,8 +322,12 @@ export function I18nThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof document === "undefined") return;
     const meta = getWorldLanguage(language);
+    const dir = meta.rtl ? "rtl" : "ltr";
     document.documentElement.lang = language;
-    document.documentElement.dir = meta.rtl ? "rtl" : "ltr";
+    document.documentElement.dir = dir;
+    if (document.body) {
+      document.body.dir = dir;
+    }
     writeStored(LOCALE_STORAGE_KEY, language);
   }, [language]);
 

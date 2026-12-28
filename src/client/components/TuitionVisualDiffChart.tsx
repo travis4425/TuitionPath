@@ -85,7 +85,7 @@ export function TuitionVisualDiffChart({
 
   const svgW = 540;
   const svgH = 240;
-  const margin = { top: 24, right: 18, bottom: 44, left: 64 };
+  const margin = { top: 28, right: 34, bottom: 44, left: 64 };
   const plotW = svgW - margin.left - margin.right;
   const plotH = svgH - margin.top - margin.bottom;
 
@@ -174,16 +174,27 @@ export function TuitionVisualDiffChart({
                   colorByOptionId[col.option.id] ?? FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
                 const label = (col.institution?.shortName ?? col.option.name).slice(0, 14);
 
+                const sameValue =
+                  Math.abs(col.totalPublishedTuitionUsd - col.potentialNetTuitionUsd) < 1;
+                const yPubLabel = Math.max(13, margin.top + plotH - hPub - 6);
+                const yNetLabel = Math.max(13, margin.top + plotH - hNet - 6);
+                const staggerPub = !sameValue && Math.abs(yPubLabel - yNetLabel) < 14;
+
                 return (
-                  <g key={col.option.id}>
+                  <g key={col.option.id} className="vdiff-col-group">
                     <rect
                       x={x1}
                       y={margin.top + plotH - Math.max(hPub, 2)}
                       width={pairBarW}
                       height={Math.max(hPub, 2)}
-                      rx={4}
+                      rx={5}
                       fill={color}
                       opacity={0.32}
+                      className="vdiff-bar"
+                      style={{
+                        transformOrigin: `${x1 + pairBarW / 2}px ${margin.top + plotH}px`,
+                        animationDelay: `${idx * 65}ms`,
+                      }}
                     >
                       <title>
                         {col.option.name} — {t("vdiff.publishedLegend")}:{" "}
@@ -195,31 +206,49 @@ export function TuitionVisualDiffChart({
                       y={margin.top + plotH - Math.max(hNet, 2)}
                       width={pairBarW}
                       height={Math.max(hNet, 2)}
-                      rx={4}
+                      rx={5}
                       fill={color}
                       opacity={0.95}
+                      className="vdiff-bar"
+                      style={{
+                        transformOrigin: `${x2 + pairBarW / 2}px ${margin.top + plotH}px`,
+                        animationDelay: `${idx * 65 + 90}ms`,
+                      }}
                     >
                       <title>
                         {col.option.name} — {t("vdiff.netLegend")}:{" "}
                         {money(col.potentialNetTuitionUsd)}
                       </title>
                     </rect>
-                    <text
-                      x={x1 + pairBarW / 2}
-                      y={Math.max(13, margin.top + plotH - hPub - 5)}
-                      textAnchor="middle"
-                      className="chart-bar-value"
-                    >
-                      {compact(col.totalPublishedTuitionUsd)}
-                    </text>
-                    <text
-                      x={x2 + pairBarW / 2}
-                      y={Math.max(13, margin.top + plotH - hNet - 5)}
-                      textAnchor="middle"
-                      className="chart-bar-value"
-                    >
-                      {compact(col.potentialNetTuitionUsd)}
-                    </text>
+                    {sameValue ? (
+                      <text
+                        x={centerX}
+                        y={yPubLabel}
+                        textAnchor="middle"
+                        className="chart-bar-value"
+                      >
+                        {compact(col.totalPublishedTuitionUsd)}
+                      </text>
+                    ) : (
+                      <>
+                        <text
+                          x={x1 + pairBarW / 2 - 2}
+                          y={staggerPub ? Math.max(11, yPubLabel - 12) : yPubLabel}
+                          textAnchor="middle"
+                          className="chart-bar-value"
+                        >
+                          {compact(col.totalPublishedTuitionUsd)}
+                        </text>
+                        <text
+                          x={x2 + pairBarW / 2 + 2}
+                          y={yNetLabel}
+                          textAnchor="middle"
+                          className="chart-bar-value"
+                        >
+                          {compact(col.potentialNetTuitionUsd)}
+                        </text>
+                      </>
+                    )}
                     <text
                       x={centerX}
                       y={svgH - 14}
@@ -315,15 +344,29 @@ export function TuitionVisualDiffChart({
                     {pts.length > 1 && (
                       <path
                         d={d}
+                        pathLength={100}
                         fill="none"
                         stroke={color}
-                        strokeWidth={2.6}
+                        strokeWidth={2.75}
                         strokeLinecap="round"
                         strokeLinejoin="round"
+                        className="vdiff-line-path"
+                        style={{ animationDelay: `${idx * 90}ms` }}
                       />
                     )}
-                    {pts.map((p) => (
-                      <circle key={p.year} cx={p.x} cy={p.y} r={4.5} fill={color}>
+                    {pts.map((p, pIdx) => (
+                      <circle
+                        key={p.year}
+                        cx={p.x}
+                        cy={p.y}
+                        r={4.75}
+                        fill={color}
+                        className="vdiff-point"
+                        style={{
+                          transformOrigin: `${p.x}px ${p.y}px`,
+                          animationDelay: `${idx * 90 + pIdx * 55 + 160}ms`,
+                        }}
+                      >
                         <title>
                           {col.option.name} — {t("scenario.yearShort", { n: p.year })}:{" "}
                           {money(p.tuition)}

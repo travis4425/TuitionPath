@@ -72,7 +72,7 @@ export function DegreeTimelineRibbon({
               </div>
 
               <div className="ribbon-track" role="list" aria-label={t("timeline.semAria", { name: res.optionName })}>
-                {regularBlocks.map((sem) => {
+                {regularBlocks.map((sem, blockIdx) => {
                   const isCliff = sem.scholarshipExpiredCliff;
                   const isCoop = sem.kind === "coop";
                   const cls = isCliff
@@ -99,6 +99,7 @@ export function DegreeTimelineRibbon({
                       key={sem.index}
                       role="listitem"
                       className={cls}
+                      style={{ animationDelay: `${blockIdx * 36}ms` }}
                       title={title}
                     >
                       <span className="block-term mono">
@@ -116,6 +117,7 @@ export function DegreeTimelineRibbon({
                     key={`early-${idx}`}
                     role="listitem"
                     className="ribbon-block block-salary"
+                    style={{ animationDelay: `${(regularBlocks.length + idx) * 36}ms` }}
                     title={t("timeline.earlyTitle", { amount: formatShortUsd(salaryHalfYear) })}
                   >
                     <span className="block-term mono">{t("timeline.earn")}</span>

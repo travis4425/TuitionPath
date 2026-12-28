@@ -38,6 +38,7 @@ import {
   type StudentProfile,
   type WhatIfParams,
 } from "../core/types";
+import { AnimatedNumber } from "./components/AnimatedNumber";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LanguagePicker } from "./components/LanguagePicker";
 import { GUIDE_DISMISSED_STORAGE_KEY, OnboardingBanner } from "./components/OnboardingBanner";
@@ -45,6 +46,7 @@ import { PrintExecutiveBrief } from "./components/PrintExecutiveBrief";
 import { UniAtlasLogo } from "./components/UniAtlasLogo";
 import { formatMoney } from "./format";
 import { useI18nTheme, type TKey } from "./i18n";
+import { getWorldLanguage } from "./world-languages";
 import {
   buildShareUrl,
   loadWorkspaceFromStorage,
@@ -1211,9 +1213,88 @@ export function App() {
     }
   }, []);
 
+  const navBarRef = useRef<HTMLElement | null>(null);
+  const navBtnRefs = useRef<Record<AppPage, HTMLButtonElement | null>>({
+    tuition: null,
+    scholarships: null,
+    simulator: null,
+  });
+  const [navPill, setNavPill] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    ready: boolean;
+    instant: boolean;
+  }>({ left: 0, top: 0, width: 0, height: 0, ready: false, instant: true });
+  const prevDirRef = useRef<"ltr" | "rtl">(getWorldLanguage(language).rtl ? "rtl" : "ltr");
+
+  useEffect(() => {
+    const currentDir: "ltr" | "rtl" = getWorldLanguage(language).rtl ? "rtl" : "ltr";
+    const dirChanged = prevDirRef.current !== currentDir;
+    prevDirRef.current = currentDir;
+
+    const updateIndicator = (instant = false) => {
+      const btn = navBtnRefs.current[page];
+      if (!btn) return;
+      setNavPill({
+        left: btn.offsetLeft,
+        top: btn.offsetTop,
+        width: btn.offsetWidth,
+        height: btn.offsetHeight,
+        ready: true,
+        instant,
+      });
+    };
+    const raf = window.requestAnimationFrame(() => updateIndicator(dirChanged));
+    const bar = navBarRef.current;
+    const ro =
+      typeof ResizeObserver !== "undefined" && bar
+        ? new ResizeObserver(() => updateIndicator(false))
+        : null;
+    if (ro && bar) {
+      ro.observe(bar);
+      (Object.values(navBtnRefs.current) as Array<HTMLButtonElement | null>).forEach((el) => {
+        if (el) ro.observe(el);
+      });
+    }
+    const onResize = () => updateIndicator(true);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [page, language, options.length, hasActiveOverrides]);
+
+  const hasPrintBrief = Boolean(summary && options.length > 0);
+  const textDir = getWorldLanguage(language).rtl ? "rtl" : "ltr";
+
   return (
-    <div className="app-shell">
+    <div dir={textDir} className={`app-shell ${hasPrintBrief ? "has-print-brief" : ""}`}>
       <header className="hero-header">
+        <div className="hero-celestial-bg" aria-hidden="true">
+          <svg
+            className="hero-meridian-svg"
+            viewBox="0 0 640 340"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            preserveAspectRatio="xMaxYMid slice"
+          >
+            <g className="meridian-orbit-slow">
+              <circle cx="490" cy="170" r="195" stroke="#F59E0B" strokeOpacity="0.16" strokeWidth="1" strokeDasharray="4 8" />
+              <circle cx="490" cy="170" r="138" stroke="#60A5FA" strokeOpacity="0.14" strokeWidth="1" />
+              <ellipse cx="490" cy="170" rx="68" ry="138" stroke="#FBBF24" strokeOpacity="0.13" strokeWidth="1" />
+              <ellipse cx="490" cy="170" rx="138" ry="52" stroke="#93C5FD" strokeOpacity="0.11" strokeWidth="1" />
+            </g>
+            <g className="meridian-orbit-reverse">
+              <circle cx="490" cy="170" r="248" stroke="#F8FAFC" strokeOpacity="0.06" strokeWidth="1" />
+              <circle cx="352" cy="170" r="3" fill="#FBBF24" fillOpacity="0.65" />
+              <circle cx="490" cy="32" r="2.5" fill="#34D399" fillOpacity="0.6" />
+              <circle cx="595" cy="95" r="2.5" fill="#60A5FA" fillOpacity="0.6" />
+            </g>
+          </svg>
+        </div>
         <div className="hero-inner">
           <div className="hero-top-row">
             <div className="brand-lockup">
@@ -1349,8 +1430,26 @@ export function App() {
             </div>
           </div>
 
-          <nav className="page-nav-bar" aria-label={t("nav.aria")}>
+          <nav
+            ref={navBarRef}
+            className={`page-nav-bar ${navPill.ready ? "has-sliding-pill" : ""}`}
+            aria-label={t("nav.aria")}
+          >
+            {navPill.ready && (
+              <span
+                className={`page-nav-indicator ${navPill.instant ? "is-instant" : ""}`}
+                aria-hidden="true"
+                style={{
+                  transform: `translate3d(${navPill.left}px, ${navPill.top}px, 0)`,
+                  width: `${navPill.width}px`,
+                  height: `${navPill.height}px`,
+                }}
+              />
+            )}
             <button
+              ref={(el) => {
+                navBtnRefs.current.tuition = el;
+              }}
               type="button"
               className={`page-nav-btn ${page === "tuition" ? "active" : ""}`}
               aria-current={page === "tuition" ? "page" : undefined}
@@ -1362,10 +1461,13 @@ export function App() {
               </svg>
               <span>{t("nav.tuition")}</span>
               {options.length > 0 && (
-                <span className="nav-count-badge">{options.length}</span>
+                <span key={options.length} className="nav-count-badge">{options.length}</span>
               )}
             </button>
             <button
+              ref={(el) => {
+                navBtnRefs.current.scholarships = el;
+              }}
               type="button"
               className={`page-nav-btn ${page === "scholarships" ? "active" : ""}`}
               aria-current={page === "scholarships" ? "page" : undefined}
@@ -1377,12 +1479,18 @@ export function App() {
               </svg>
               <span>{t("nav.scholarships")}</span>
               {options.filter((o) => Boolean(o.activeScholarshipId)).length > 0 && (
-                <span className="nav-count-badge">
+                <span
+                  key={options.filter((o) => Boolean(o.activeScholarshipId)).length}
+                  className="nav-count-badge"
+                >
                   {options.filter((o) => Boolean(o.activeScholarshipId)).length}
                 </span>
               )}
             </button>
             <button
+              ref={(el) => {
+                navBtnRefs.current.simulator = el;
+              }}
               type="button"
               className={`page-nav-btn ${page === "simulator" ? "active" : ""}`}
               aria-current={page === "simulator" ? "page" : undefined}
@@ -1433,7 +1541,7 @@ export function App() {
               <div className="hero-kpi">
                 <div className="hero-kpi-label">{t("kpi.lowestTuition")}</div>
                 <div className="hero-kpi-value mono kpi-emerald">
-                  {money(tuitionStats.lowest.totalTuition)}
+                  <AnimatedNumber value={tuitionStats.lowest.totalTuition} format={money} />
                 </div>
                 <div className="hero-kpi-sub">{tuitionStats.lowest.res.optionName}</div>
               </div>
@@ -1441,7 +1549,7 @@ export function App() {
               <div className="hero-kpi">
                 <div className="hero-kpi-label">{t("kpi.highestTuition")}</div>
                 <div className="hero-kpi-value mono">
-                  {money(tuitionStats.highest.totalTuition)}
+                  <AnimatedNumber value={tuitionStats.highest.totalTuition} format={money} />
                 </div>
                 <div className="hero-kpi-sub">{tuitionStats.highest.res.optionName}</div>
               </div>
@@ -1449,7 +1557,10 @@ export function App() {
               <div className="hero-kpi">
                 <div className="hero-kpi-label">{t("kpi.fastest")}</div>
                 <div className="hero-kpi-value mono kpi-gold">
-                  {t("unit.yrs", { n: (fastestGradResult?.calendarYearsToGraduate ?? 4).toFixed(1) })}
+                  <AnimatedNumber
+                    value={fastestGradResult?.calendarYearsToGraduate ?? 4}
+                    format={(v) => t("unit.yrs", { n: v.toFixed(1) })}
+                  />
                 </div>
                 <div className="hero-kpi-sub">
                   {fastestGradResult?.optionName} ·{" "}
@@ -1474,7 +1585,7 @@ export function App() {
               <div className="hero-kpi">
                 <div className="hero-kpi-label">{t("kpi.lowestDebt")}</div>
                 <div className="hero-kpi-value mono kpi-emerald">
-                  {money(lowestDebtResult?.totalFundingGapUsd ?? 0)}
+                  <AnimatedNumber value={lowestDebtResult?.totalFundingGapUsd ?? 0} format={money} />
                 </div>
                 <div className="hero-kpi-sub">
                   {lowestDebtResult?.optionName} ·{" "}
@@ -1485,7 +1596,7 @@ export function App() {
               <div className="hero-kpi">
                 <div className="hero-kpi-label">{t("kpi.bestEcon")}</div>
                 <div className="hero-kpi-value mono">
-                  {money(bestEconomicResult?.trueNetEconomicCostUsd ?? 0)}
+                  <AnimatedNumber value={bestEconomicResult?.trueNetEconomicCostUsd ?? 0} format={money} />
                 </div>
                 <div className="hero-kpi-sub">{bestEconomicResult?.optionName}</div>
               </div>
@@ -1493,7 +1604,10 @@ export function App() {
               <div className="hero-kpi">
                 <div className="hero-kpi-label">{t("kpi.fastest")}</div>
                 <div className="hero-kpi-value mono kpi-gold">
-                  {t("unit.yrs", { n: (fastestGradResult?.calendarYearsToGraduate ?? 4).toFixed(1) })}
+                  <AnimatedNumber
+                    value={fastestGradResult?.calendarYearsToGraduate ?? 4}
+                    format={(v) => t("unit.yrs", { n: v.toFixed(1) })}
+                  />
                 </div>
                 <div className="hero-kpi-sub">
                   {t("kpi.studyTerms", { n: fastestGradResult?.studySemestersCount ?? 8 })}
@@ -1503,7 +1617,7 @@ export function App() {
               <div className="hero-kpi">
                 <div className="hero-kpi-label">{t("kpi.maxSavings")}</div>
                 <div className="hero-kpi-value mono">
-                  {money(summary.maxDebtSavingsUsd)}
+                  <AnimatedNumber value={summary.maxDebtSavingsUsd} format={money} />
                 </div>
                 <div className="hero-kpi-sub">{t("kpi.maxSavingsSub")}</div>
               </div>
@@ -1559,9 +1673,9 @@ export function App() {
         )}
 
         {loadingInit ? (
-          <div className="panel loading-panel">{t("loading.init")}</div>
+          <div className="panel loading-panel loading-shimmer">{t("loading.init")}</div>
         ) : (
-          <>
+          <div key={`${page}-${textDir}`} className="page-stage">
             {page === "tuition" && (
               <>
                 <OnboardingBanner
@@ -1607,7 +1721,7 @@ export function App() {
                           setInlineVnCity("ALL");
                         }}
                       >
-                        {t("continent.ALL")} ({institutions.length})
+                        {`${t("continent.ALL")} (${institutions.length})`}
                       </button>
                       {CONTINENT_CODES.map((c) => (
                         <button
@@ -1621,7 +1735,7 @@ export function App() {
                             setInlineVnCity("ALL");
                           }}
                         >
-                          {t(`continent.${c}` as TKey)} ({instContinentCounts[c]})
+                          {`${t(`continent.${c}` as TKey)} (${instContinentCounts[c]})`}
                         </button>
                       ))}
                     </div>
@@ -1815,8 +1929,7 @@ export function App() {
                             {scholTypes.length > 0 && (
                               <div className="picker-schol-types">
                                 <span>
-                                  {t("picker.scholTypes")} {scholTypes.join(" · ")}
-                                  {waiverRange ? ` (${waiverRange})` : ""}
+                                  {`${t("picker.scholTypes")} ${scholTypes.join(" · ")}${waiverRange ? ` (${waiverRange})` : ""}`}
                                 </span>
                               </div>
                             )}
@@ -2147,7 +2260,7 @@ export function App() {
                 </Suspense>
               </ErrorBoundary>
             )}
-          </>
+          </div>
         )}
       </main>
 

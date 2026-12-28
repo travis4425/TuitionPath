@@ -176,7 +176,11 @@ export function AssistantChatbox({
 
   useEffect(() => {
     if (open && scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      if (messages.length === 0 && !sending) {
+        scrollRef.current.scrollTop = 0;
+      } else {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
     }
   }, [open, expanded, messages, sending]);
 
@@ -520,8 +524,13 @@ export function AssistantChatbox({
             })}
 
             {sending && (
-              <div className="chat-bubble chat-bubble-assistant chat-thinking">
-                {t("chat.thinking")}
+              <div className="chat-bubble chat-bubble-assistant chat-thinking" role="status">
+                <span className="chat-typing-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span>{t("chat.thinking")}</span>
               </div>
             )}
           </div>
