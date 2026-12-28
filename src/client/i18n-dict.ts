@@ -13,6 +13,14 @@ export const LOCALE_LABELS: Record<Locale, { short: string; name: string }> = {
 
 const en = {
   "brand.subtitle": "UniAtlas · {schools} verified universities across 6 continents & 35 countries — official tuition & scholarships",
+  "hero.badge": "100% Independent · Official .edu & .gov Sources · Zero Fake Loans",
+  "hero.headline": "Map real tuition, unlock verified scholarships & check 35 countries' .gov laws",
+  "hero.subhead": "Compare up to 5 universities side by side with real billing rules, GPA/IELTS scholarship eligibility gating, legal student-work caps, and Year-1 Visa Proof-of-Funds before you commit a dollar.",
+  "hero.ctaExplore": "Compare universities now",
+  "hero.ctaScholarships": "Explore {count} scholarships",
+  "hero.statSchools": "Verified universities",
+  "hero.statScholarships": "Official scholarships",
+  "hero.statGovLinks": "Verified .gov laws",
   "header.currencyAria": "Display currency",
   "header.languageAria": "Interface language",
   "lang.searchPlaceholder": "Search {n} world languages...",
@@ -684,6 +692,14 @@ export type Dictionary = Record<TKey, string>;
 
 const fr: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} universités vérifiées sur 6 continents et 35 pays — frais officiels et bourses",
+  "hero.badge": "100 % indépendant · Sources officielles .edu & .gov · Aucun prêt inventé",
+  "hero.headline": "Comparez les vrais frais, débloquez les bourses et vérifiez les lois .gov de 35 pays",
+  "hero.subhead": "Comparez jusqu'à 5 universités côte à côte avec les grilles officielles, l'éligibilité GPA/IELTS, les plafonds légaux de travail étudiant et la preuve financière de visa avant de vous engager.",
+  "hero.ctaExplore": "Comparer les universités",
+  "hero.ctaScholarships": "Explorer {count} bourses",
+  "hero.statSchools": "Universités vérifiées",
+  "hero.statScholarships": "Bourses officielles",
+  "hero.statGovLinks": "Lois .gov vérifiées",
   "header.currencyAria": "Devise d’affichage",
   "header.languageAria": "Langue de l’interface",
   "lang.searchPlaceholder": "Rechercher parmi {n} langues...",
@@ -1352,6 +1368,14 @@ const fr: Dictionary = {
 
 const vi: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} trường đại học trên 6 châu lục & 35 quốc gia — học phí công bố và học bổng xác minh",
+  "hero.badge": "100% Độc lập · Dẫn chứng nguồn .edu & .gov chính thức · Không giả định vay nợ",
+  "hero.headline": "Lập bản đồ học phí thật, săn học bổng chuẩn & đối chiếu luật du học 35 quốc gia",
+  "hero.subhead": "So sánh trực tiếp đến 5 trường theo biểu phí công bố, kiểm duyệt điều kiện GPA/IELTS của 116 học bổng và tra cứu giờ làm thêm cùng chứng minh tài chính Visa (.gov) trước khi ra quyết định.",
+  "hero.ctaExplore": "Chọn trường so sánh ngay",
+  "hero.ctaScholarships": "Khám phá {count} học bổng",
+  "hero.statSchools": "Trường đã xác minh",
+  "hero.statScholarships": "Học bổng chính thức",
+  "hero.statGovLinks": "Link luật .gov",
   "header.currencyAria": "Đơn vị tiền tệ hiển thị",
   "header.languageAria": "Ngôn ngữ giao diện",
   "lang.searchPlaceholder": "Tìm trong {n} ngôn ngữ thế giới...",

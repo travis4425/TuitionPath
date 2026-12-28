@@ -3,6 +3,14 @@ import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const zhTW: Dictionary = {
   "brand.subtitle": "UniAtlas · 涵蓋 6 大洲、35 國 {schools} 所經驗證大學 — 官方學費與獎學金資料",
+  "hero.badge": "100% 獨立客觀 · 官方 .edu/.gov 來源 · 絕無虛構貸款假設",
+  "hero.headline": "對比真實學費、解鎖官方獎學金，一次掌握 35 國 .gov 留學法規",
+  "hero.subhead": "並排比較最多 5 所大學的官方收費規則、GPA/雅思獎學金資格、合法打工上限與首年簽證財力證明，決策前先看清完整數據。",
+  "hero.ctaExplore": "立即選擇比較大學",
+  "hero.ctaScholarships": "探索 {count} 項獎學金",
+  "hero.statSchools": "驗證大學",
+  "hero.statScholarships": "官方獎學金",
+  "hero.statGovLinks": "官方 .gov 法規",
   "header.currencyAria": "顯示幣別",
   "header.languageAria": "介面語言",
   "lang.searchPlaceholder": "搜尋 {n} 種全球語言...",
@@ -671,6 +679,14 @@ export const zhTW: Dictionary = {
 
 export const th: Dictionary = {
   "brand.subtitle": "UniAtlas · มหาวิทยาลัยที่ตรวจสอบแล้ว {schools} แห่งใน 6 ทวีป 35 ประเทศ — ค่าเล่าเรียนและทุนการศึกษาอย่างเป็นทางการ",
+  "hero.badge": "เป็นอิสระ 100% · แหล่งข้อมูล .edu และ .gov ทางการ · ไม่สมมติเงินกู้",
+  "hero.headline": "เปรียบเทียบค่าเล่าเรียนจริง ค้นหาทุนที่ผ่านเกณฑ์ และตรวจกฎหมาย .gov 35 ประเทศ",
+  "hero.subhead": "เทียบได้สูงสุด 5 มหาวิทยาลัยพร้อมเกณฑ์ GPA/IELTS สำหรับทุนการศึกษา ชั่วโมงทำงานที่ถูกกฎหมาย และหลักฐานการเงินวีซ่าปีแรกก่อนตัดสินใจ",
+  "hero.ctaExplore": "เลือกมหาวิทยาลัยเพื่อเทียบ",
+  "hero.ctaScholarships": "สำรวจทุน {count} รายการ",
+  "hero.statSchools": "มหาวิทยาลัยที่ตรวจสอบแล้ว",
+  "hero.statScholarships": "ทุนการศึกษาทางการ",
+  "hero.statGovLinks": "ลิงก์กฎหมาย .gov",
   "header.currencyAria": "สกุลเงินที่แสดงผล",
   "header.languageAria": "ภาษาของอินเทอร์เฟซ",
   "lang.searchPlaceholder": "ค้นหาจาก {n} ภาษาทั่วโลก...",

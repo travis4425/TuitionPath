@@ -3,6 +3,14 @@ import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const de: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} verifizierte Universitäten auf 6 Kontinenten & 35 Ländern — offizielle Gebühren & Stipendien",
+  "hero.badge": "100 % unabhängig · Offizielle .edu- & .gov-Quellen · Keine fiktiven Kredite",
+  "hero.headline": "Echte Studiengebühren vergleichen, Stipendien prüfen & .gov-Gesetze aus 35 Ländern kennen",
+  "hero.subhead": "Vergleiche bis zu 5 Universitäten direkt mit offiziellen Gebührenmodellen, GPA/IELTS-Stipendienprüfung, legalen Arbeitsgrenzen und Visum-Finanzierungsnachweisen vor jeder Zusage.",
+  "hero.ctaExplore": "Universitäten vergleichen",
+  "hero.ctaScholarships": "{count} Stipendien entdecken",
+  "hero.statSchools": "Verifizierte Hochschulen",
+  "hero.statScholarships": "Offizielle Stipendien",
+  "hero.statGovLinks": "Geprüfte .gov-Quellen",
   "header.currencyAria": "Anzeigewährung",
   "header.languageAria": "Sprache der Oberfläche",
   "lang.searchPlaceholder": "In {n} Weltsprachen suchen...",
@@ -671,6 +679,14 @@ export const de: Dictionary = {
 
 export const es: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} universidades verificadas en 6 continentes y 35 países — matrículas oficiales y becas",
+  "hero.badge": "100 % independiente · Fuentes oficiales .edu y .gov · Sin préstamos inventados",
+  "hero.headline": "Compara matrículas reales, desbloquea becas verificadas y revisa leyes .gov de 35 países",
+  "hero.subhead": "Compara hasta 5 universidades en paralelo con tarifas reales, elegibilidad por GPA/IELTS, límites legales de trabajo estudiantil y fondos de visa del año 1 antes de comprometer tu presupuesto.",
+  "hero.ctaExplore": "Comparar universidades",
+  "hero.ctaScholarships": "Explorar {count} becas",
+  "hero.statSchools": "Universidades verificadas",
+  "hero.statScholarships": "Becas oficiales",
+  "hero.statGovLinks": "Enlaces .gov verificados",
   "header.currencyAria": "Moneda de visualización",
   "header.languageAria": "Idioma de la interfaz",
   "lang.searchPlaceholder": "Buscar en {n} idiomas del mundo...",

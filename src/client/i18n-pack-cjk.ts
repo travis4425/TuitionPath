@@ -3,6 +3,14 @@ import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const ja: Dictionary = {
   "brand.subtitle": "UniAtlas · 6大陸35か国・{schools}校の認証済み大学 — 公式学費と奨学金アトラス",
+  "hero.badge": "100%独立 · 公式.edu/.gov出典 · 架空のローン前提なし",
+  "hero.headline": "公式学費を比較し、認証済み奨学金と35か国の.gov留学規定を一目で把握",
+  "hero.subhead": "最大5校の公開学費・GPA/IELTS奨学金要件・法定アルバイト上限・初年度ビザ資金証明を出典付きで横断比較できます。",
+  "hero.ctaExplore": "大学を比較する",
+  "hero.ctaScholarships": "{count}件の奨学金を見る",
+  "hero.statSchools": "認証済み大学",
+  "hero.statScholarships": "公式奨学金",
+  "hero.statGovLinks": "公式.gov規定リンク",
   "header.currencyAria": "表示通貨",
   "header.languageAria": "表示言語",
   "lang.searchPlaceholder": "世界の{n}言語から検索...",
@@ -671,6 +679,14 @@ export const ja: Dictionary = {
 
 export const ko: Dictionary = {
   "brand.subtitle": "UniAtlas · 6대륙 35개국 {schools}개 검증 대학 — 공식 등록금 및 장학금 아틀라스",
+  "hero.badge": "100% 독립 · 공식 .edu/.gov 출처 · 가상 대출 가정 없음",
+  "hero.headline": "실제 등록금 비교, 검증된 장학금 탐색 및 35개국 .gov 유학 규정 확인",
+  "hero.subhead": "최대 5개 대학의 공식 등록금, GPA/IELTS 장학금 자격, 법정 근로시간 상한 및 1년 차 비자 재정증명을 한눈에 비교하세요.",
+  "hero.ctaExplore": "대학 비교 시작하기",
+  "hero.ctaScholarships": "{count}개 장학금 탐색",
+  "hero.statSchools": "검증된 대학",
+  "hero.statScholarships": "공식 장학금",
+  "hero.statGovLinks": "공식 .gov 규정",
   "header.currencyAria": "표시 통화",
   "header.languageAria": "인터페이스 언어",
   "lang.searchPlaceholder": "전 세계 {n}개 언어 검색...",
@@ -1339,6 +1355,14 @@ export const ko: Dictionary = {
 
 export const zhCN: Dictionary = {
   "brand.subtitle": "UniAtlas · 覆盖6大洲35国 {schools} 所认证大学 — 官方学费与奖学金图谱",
+  "hero.badge": "100% 独立中立 · 官方 .edu/.gov 数据源 · 零虚构贷款假设",
+  "hero.headline": "核对真实学费、解锁官方奖学金，一站掌握 35 国 .gov 留学法规",
+  "hero.subhead": "并排对比最多 5 所大学的官方收费模式、GPA/雅思奖学金门槛、合法打工时限与首年签证资金证明，让每一步决策都有据可查。",
+  "hero.ctaExplore": "立即选择对比院校",
+  "hero.ctaScholarships": "探索 {count} 项奖学金",
+  "hero.statSchools": "认证高校",
+  "hero.statScholarships": "官方奖学金",
+  "hero.statGovLinks": "官方 .gov 法规",
   "header.currencyAria": "显示货币",
   "header.languageAria": "界面语言",
   "lang.searchPlaceholder": "搜索全球 {n} 种语言...",

@@ -3,6 +3,14 @@ import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const ar: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} جامعة موثّقة عبر 6 قارات و35 دولة — الرسوم الدراسية الرسمية والمنح",
+  "hero.badge": "مستقل 100% · مصادر رسمية .edu و.gov · دون افتراض قروض وهمية",
+  "hero.headline": "قارن الرسوم الحقيقية، اكتشف المنح الموثّقة وتحقق من قوانين 35 دولة عبر .gov",
+  "hero.subhead": "قارن حتى 5 جامعات جنبًا إلى جنب وفق الرسوم الرسمية، شروط المعدل وIELTS للمنح، حدود العمل القانوني للطلاب وإثبات القدرة المالية للتأشيرة.",
+  "hero.ctaExplore": "ابدأ مقارنة الجامعات",
+  "hero.ctaScholarships": "استكشف {count} منحة",
+  "hero.statSchools": "جامعة موثّقة",
+  "hero.statScholarships": "منحة رسمية",
+  "hero.statGovLinks": "مصدر .gov رسمي",
   "header.currencyAria": "عملة العرض",
   "header.languageAria": "لغة الواجهة",
   "lang.searchPlaceholder": "ابحث بين {n} لغة عالمية...",
@@ -671,6 +679,14 @@ export const ar: Dictionary = {
 
 export const id: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} universitas terverifikasi di 6 benua & 35 negara — biaya kuliah resmi & beasiswa",
+  "hero.badge": "100% Independen · Sumber Resmi .edu & .gov · Tanpa Asumsi Pinjaman Palsu",
+  "hero.headline": "Bandingkan biaya kuliah asli, buka beasiswa resmi & cek aturan .gov 35 negara",
+  "hero.subhead": "Bandingkan hingga 5 universitas berdampingan dengan tarif resmi, syarat GPA/IELTS beasiswa, batas jam kerja legal mahasiswa, dan bukti dana visa tahun pertama.",
+  "hero.ctaExplore": "Bandingkan universitas",
+  "hero.ctaScholarships": "Jelajahi {count} beasiswa",
+  "hero.statSchools": "Universitas terverifikasi",
+  "hero.statScholarships": "Beasiswa resmi",
+  "hero.statGovLinks": "Tautan hukum .gov",
   "header.currencyAria": "Mata uang tampilan",
   "header.languageAria": "Bahasa antarmuka",
   "lang.searchPlaceholder": "Cari dari {n} bahasa dunia...",

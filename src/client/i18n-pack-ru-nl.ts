@@ -3,6 +3,14 @@ import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const ru: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} проверенных вузов на 6 континентах и в 35 странах — официальная стоимость обучения и стипендии",
+  "hero.badge": "100% независимо · Официальные источники .edu и .gov · Без выдуманных кредитов",
+  "hero.headline": "Сравнивайте реальную стоимость обучения, стипендии и законы .gov 35 стран",
+  "hero.subhead": "Сопоставляйте до 5 вузов по официальным тарифам, требованиям GPA/IELTS к стипендиям, лимитам студенческой подработки и финансовым гарантиям для визы.",
+  "hero.ctaExplore": "Выбрать вузы для сравнения",
+  "hero.ctaScholarships": "Изучить {count} стипендий",
+  "hero.statSchools": "Проверенных вузов",
+  "hero.statScholarships": "Официальных стипендий",
+  "hero.statGovLinks": "Официальных ссылок .gov",
   "header.currencyAria": "Валюта отображения",
   "header.languageAria": "Язык интерфейса",
   "lang.searchPlaceholder": "Поиск среди {n} языков мира...",
@@ -671,6 +679,14 @@ export const ru: Dictionary = {
 
 export const nl: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} geverifieerde universiteiten op 6 continenten & 35 landen — officieel collegegeld & beurzen",
+  "hero.badge": "100% onafhankelijk · Officiële .edu- & .gov-bronnen · Geen verzonnen leningen",
+  "hero.headline": "Vergelijk echt collegegeld, ontgrendel beurzen en check .gov-regels van 35 landen",
+  "hero.subhead": "Vergelijk tot 5 universiteiten naast elkaar op officiële tarieven, GPA/IELTS-beursvereisten, wettelijke werkuren en visum-financiën voordat je kiest.",
+  "hero.ctaExplore": "Universiteiten vergelijken",
+  "hero.ctaScholarships": "Ontdek {count} beurzen",
+  "hero.statSchools": "Geverifieerde universiteiten",
+  "hero.statScholarships": "Officiële beurzen",
+  "hero.statGovLinks": "Geverifieerde .gov-links",
   "header.currencyAria": "Weergavevaluta",
   "header.languageAria": "Interfacetaal",
   "lang.searchPlaceholder": "Zoek in {n} wereldtalen...",

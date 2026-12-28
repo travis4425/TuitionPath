@@ -41,6 +41,7 @@ import {
 import { AnimatedNumber } from "./components/AnimatedNumber";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LanguagePicker } from "./components/LanguagePicker";
+import { MissionHero } from "./components/MissionHero";
 import { GUIDE_DISMISSED_STORAGE_KEY, OnboardingBanner } from "./components/OnboardingBanner";
 import { PrintExecutiveBrief } from "./components/PrintExecutiveBrief";
 import { UniAtlasLogo } from "./components/UniAtlasLogo";
@@ -1678,6 +1679,26 @@ export function App() {
           <div key={`${page}-${textDir}`} className="page-stage">
             {page === "tuition" && (
               <>
+                <MissionHero
+                  totalSchools={institutions.length}
+                  totalScholarships={scholarships.length}
+                  selectedCount={options.length}
+                  onStartCompare={() => {
+                    document
+                      .getElementById("picker-heading")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  onOpenPage={(targetPage) => navigateTo(targetPage)}
+                  onFilterEuropeGermany={() => {
+                    setInlineContinent("EUROPE");
+                    setInlineRegion("DE");
+                    setInlineVnCity("ALL");
+                    document
+                      .getElementById("picker-heading")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                />
+
                 <OnboardingBanner
                   visible={guideOpen}
                   onDismiss={handleDismissGuide}

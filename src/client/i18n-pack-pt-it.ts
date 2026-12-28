@@ -3,6 +3,14 @@ import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const pt: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} universidades verificadas em 6 continentes e 35 países — anuidades oficiais e bolsas",
+  "hero.badge": "100% independente · Fontes oficiais .edu e .gov · Sem empréstimos fictícios",
+  "hero.headline": "Compare anuidades reais, desbloqueie bolsas verificadas e confira leis .gov de 35 países",
+  "hero.subhead": "Compare até 5 universidades lado a lado com regras reais de cobrança, elegibilidade GPA/IELTS, limites legais de trabalho estudantil e comprovação financeira de visto.",
+  "hero.ctaExplore": "Comparar universidades",
+  "hero.ctaScholarships": "Explorar {count} bolsas",
+  "hero.statSchools": "Universidades verificadas",
+  "hero.statScholarships": "Bolsas oficiais",
+  "hero.statGovLinks": "Links .gov verificados",
   "header.currencyAria": "Moeda de exibição",
   "header.languageAria": "Idioma da interface",
   "lang.searchPlaceholder": "Pesquisar entre {n} idiomas...",
@@ -671,6 +679,14 @@ export const pt: Dictionary = {
 
 export const it: Dictionary = {
   "brand.subtitle": "UniAtlas · {schools} università verificate in 6 continenti e 35 paesi — tasse ufficiali e borse di studio",
+  "hero.badge": "100% indipendente · Fonti ufficiali .edu e .gov · Nessun prestito inventato",
+  "hero.headline": "Confronta tasse reali, sblocca borse verificate e controlla le leggi .gov di 35 paesi",
+  "hero.subhead": "Confronta fino a 5 università affiancate con tariffe ufficiali, requisiti GPA/IELTS, limiti legali di lavoro studentesco e fondi per il visto prima di decidere.",
+  "hero.ctaExplore": "Confronta le università",
+  "hero.ctaScholarships": "Esplora {count} borse",
+  "hero.statSchools": "Università verificate",
+  "hero.statScholarships": "Borse ufficiali",
+  "hero.statGovLinks": "Link .gov verificati",
   "header.currencyAria": "Valuta di visualizzazione",
   "header.languageAria": "Lingua dell’interfaccia",
   "lang.searchPlaceholder": "Cerca tra {n} lingue nel mondo...",
