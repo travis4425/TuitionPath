@@ -1377,8 +1377,33 @@ export function optimizeAidKnapsack(
   let bestClosing: ZeroSolution | null = null;
   let bestUnder: ZeroSolution | null = null;
 
-  // Sort groups by highest item value descending for rapid branch-and-bound pruning
-  const sortedGroups = [...choiceGroups].sort(
+  // BUG-027 Step 1: Any single item with annualValueUsd >= safeTargetGap can ONLY serve as a 1-item closing solution
+  // (combining it with any positive-value item strictly increases overshoot). Evaluate in O(N) and prune before search!
+  const remainingGroups: AidItem[][] = [];
+  for (const group of choiceGroups) {
+    const subItems: AidItem[] = [];
+    for (const item of group) {
+      const wUnits = Math.round(Math.max(0, item.tuitionWaiverPercent ?? 0) * WAIVER_SCALE);
+      if (item.annualValueUsd >= safeTargetGap) {
+        const singleCand: ZeroSolution = {
+          value: round2(item.annualValueUsd),
+          units: wUnits,
+          items: [item],
+        };
+        if (isBetterClosing(singleCand, bestClosing)) {
+          bestClosing = singleCand;
+        }
+      } else {
+        subItems.push(item);
+      }
+    }
+    if (subItems.length > 0) {
+      remainingGroups.push(subItems);
+    }
+  }
+
+  // Sort remaining (< safeTargetGap) groups by highest item value descending for rapid branch-and-bound pruning
+  const sortedGroups = [...remainingGroups].sort(
     (ga, gb) =>
       Math.max(...gb.map((i) => i.annualValueUsd)) - Math.max(...ga.map((i) => i.annualValueUsd)),
   );
@@ -1393,6 +1418,7 @@ export function optimizeAidKnapsack(
   const MAX_BNB_NODES = 100_000;
   let visitedNodes = 0;
   let bnbExhausted = false;
+  let solverMode: OptimizationResult["solverMode"] = "exact_bnb";
 
   if (groupCount <= 22) {
     const currentItems: AidItem[] = [];
@@ -1409,7 +1435,6 @@ export function optimizeAidKnapsack(
           if (isBetterClosing(cand, bestClosing)) {
             bestClosing = cand;
           }
-          // All remaining item values are strictly positive -> adding more items only increases overshoot
           return;
         }
         const candUnder: ZeroSolution = { value: val, units, items: [...currentItems] };
@@ -1425,7 +1450,6 @@ export function optimizeAidKnapsack(
       if (bestClosing !== null && maxReachable < safeTargetGap) return;
       if (bestClosing === null && bestUnder !== null && maxReachable <= bestUnder.value) return;
 
-      // Option 1: pick 1 item from sortedGroups[idx] (ordered descending by value)
       const group = sortedGroups[idx];
       for (const item of group) {
         const wUnits = Math.round(Math.max(0, item.tuitionWaiverPercent ?? 0) * WAIVER_SCALE);
@@ -1439,7 +1463,6 @@ export function optimizeAidKnapsack(
         if (bnbExhausted) return;
       }
 
-      // Option 2: skip sortedGroups[idx]
       dfs(idx + 1, val, units);
     };
 
@@ -1448,45 +1471,67 @@ export function optimizeAidKnapsack(
     bnbExhausted = true;
   }
 
-  // Fallback for very large adversarial payloads (>22 independent groups):
-  // Dual-frontier Multiple-Choice DP tracking BOTH best under-gap AND minimum-overshoot closing states per waiver unit.
+  // BUG-027 Step 2: Exact Multi-Sum Pareto DP fallback for >22 strictly under-gap groups.
+  // Keeps ALL reachable funding sums < safeTargetGap (lowest waiver% per exact sum), so intermediate sums
+  // like $2,000 are NEVER overwritten by $3,500 when $2,000 + $3,000 = $5,000 is the exact optimum!
+  // Only downgrades to `bounded_heuristic` with explicit disclosure if distinct sums exceed MAX_FALLBACK_STATES.
   if (bnbExhausted) {
-    let dpUnder: Array<ZeroSolution | null> = new Array<ZeroSolution | null>(
-      MAX_WAIVER_UNITS + 1,
-    ).fill(null);
-    let dpClose: Array<ZeroSolution | null> = new Array<ZeroSolution | null>(
-      MAX_WAIVER_UNITS + 1,
-    ).fill(null);
-    dpUnder[0] = { value: 0, units: 0, items: [] };
+    const MAX_FALLBACK_STATES = 4_096;
+    let truncatedStates = false;
+    let underBySum = new Map<number, ZeroSolution>();
+    underBySum.set(0, { value: 0, units: 0, items: [] });
 
     for (const group of sortedGroups) {
-      const nextUnder = dpUnder.slice();
-      const nextClose = dpClose.slice();
+      const nextBySum = new Map<number, ZeroSolution>(underBySum);
       for (const item of group) {
         const wUnits = Math.round(Math.max(0, item.tuitionWaiverPercent ?? 0) * WAIVER_SCALE);
-        for (let u = 0; u <= MAX_WAIVER_UNITS - wUnits; u++) {
-          const prev = dpUnder[u];
-          if (!prev) continue;
-          const nu = u + wUnits;
+        for (const prev of underBySum.values()) {
+          const nu = prev.units + wUnits;
+          if (nu > MAX_WAIVER_UNITS) continue;
           const nv = round2(prev.value + item.annualValueUsd);
+          if (bestClosing !== null && nv > bestClosing.value) continue;
           const cand: ZeroSolution = { value: nv, units: nu, items: [...prev.items, item] };
           if (nv >= safeTargetGap) {
-            if (isBetterClosing(cand, nextClose[nu])) nextClose[nu] = cand;
-          } else if (isBetterUnder(cand, nextUnder[nu])) {
-            nextUnder[nu] = cand;
+            if (isBetterClosing(cand, bestClosing)) {
+              bestClosing = cand;
+            }
+          } else {
+            const sumKey = Math.round(nv * 100);
+            const existing = nextBySum.get(sumKey);
+            if (
+              !existing ||
+              cand.units < existing.units ||
+              (cand.units === existing.units && cand.items.length < existing.items.length)
+            ) {
+              nextBySum.set(sumKey, cand);
+            }
           }
         }
       }
-      dpUnder = nextUnder;
-      dpClose = nextClose;
+
+      if (nextBySum.size > MAX_FALLBACK_STATES) {
+        truncatedStates = true;
+        // Retain 0 + highest/closest-to-gap states to stay strictly bounded against DoS
+        const entries = Array.from(nextBySum.entries()).sort((a, b) => b[0] - a[0]);
+        const pruned = new Map<number, ZeroSolution>();
+        const zeroState = nextBySum.get(0);
+        if (zeroState) pruned.set(0, zeroState);
+        for (const [k, v] of entries) {
+          if (pruned.size >= MAX_FALLBACK_STATES) break;
+          pruned.set(k, v);
+        }
+        underBySum = pruned;
+      } else {
+        underBySum = nextBySum;
+      }
     }
 
-    for (let u = 0; u <= MAX_WAIVER_UNITS; u++) {
-      const c = dpClose[u];
-      if (c && c.items.length > 0 && isBetterClosing(c, bestClosing)) bestClosing = c;
-      const under = dpUnder[u];
-      if (under && under.items.length > 0 && isBetterUnder(under, bestUnder)) bestUnder = under;
+    for (const st of underBySum.values()) {
+      if (st.items.length > 0 && isBetterUnder(st, bestUnder)) {
+        bestUnder = st;
+      }
     }
+    solverMode = truncatedStates ? "bounded_heuristic" : "exact_dp";
   }
 
   const chosenZeroItems = bestClosing?.items ?? bestUnder?.items ?? [];
@@ -1568,12 +1613,17 @@ export function optimizeAidKnapsack(
       ? 100
       : round2(Math.min(100, (totalAnnualValueUsd / safeTargetGap) * 100));
 
-  const exclusivityNote =
+  const baseExclusivityNote =
     excludedConflictsCount > 0
       ? `Mutual exclusion enforced: excluded ${excludedConflictsCount} overlapping/redundant award(s) (max 1 primary full-tuition award, <=100% tuition coverage).`
       : stopReason === "gap_closed_min_hours"
         ? "Stopped at minimum weekly work hours needed to close the funding gap."
         : undefined;
+
+  const exclusivityNote =
+    solverMode === "bounded_heuristic"
+      ? `${baseExclusivityNote ? `${baseExclusivityNote} ` : ""}Bounded heuristic fallback used due to large item count — global optimality not guaranteed.`
+      : baseExclusivityNote;
 
   return {
     selectedItems,
@@ -1585,6 +1635,7 @@ export function optimizeAidKnapsack(
     gapCoveredPercent,
     excludedConflictsCount,
     stopReason,
+    solverMode,
     ...(exclusivityNote ? { exclusivityNote } : {}),
   };
 }

@@ -875,6 +875,8 @@ export interface OptimizationResult {
   excludedConflictsCount?: number;
   /** Stopping reason explaining optimizer goal termination (BUG-018). */
   stopReason?: "already_funded" | "gap_closed_min_hours" | "max_valid_funding";
+  /** Solver guarantee tier: exact branch-and-bound, exact multi-sum DP, or bounded heuristic (BUG-027). */
+  solverMode?: "exact_bnb" | "exact_dp" | "bounded_heuristic";
   exclusivityNote?: string;
 }
 

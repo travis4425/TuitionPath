@@ -671,6 +671,133 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     assert.equal(harder.remainingGapUsd, 0);
   });
 
+  it("BUG-027 (Pre-pruning >22 groups with $100k awards): A=$2k, B=$3.5k, C=$3k + 20 x $100k awards -> exact A+C=$5k (exact_bnb)", () => {
+    const hugeAwards = Array.from({ length: 20 }, (_, idx) => ({
+      id: `huge-${idx + 1}`,
+      name: `Huge Award #${idx + 1}`,
+      category: "grant" as const,
+      annualValueUsd: 100_000,
+      weeklyHours: 0,
+      tuitionWaiverPercent: 0,
+    }));
+    const res = optimizeAidKnapsack(
+      [
+        { id: "A", name: "Grant A", category: "grant", annualValueUsd: 2_000, weeklyHours: 0, tuitionWaiverPercent: 0 },
+        { id: "B", name: "Grant B", category: "grant", annualValueUsd: 3_500, weeklyHours: 0, tuitionWaiverPercent: 0 },
+        { id: "C", name: "Grant C", category: "grant", annualValueUsd: 3_000, weeklyHours: 0, tuitionWaiverPercent: 0 },
+        ...hugeAwards,
+      ],
+      20,
+      5_000,
+    );
+    assert.deepEqual(
+      res.selectedItems.map((i) => i.id).sort(),
+      ["A", "C"],
+    );
+    assert.equal(res.totalAnnualValueUsd, 5_000);
+    assert.equal(res.remainingGapUsd, 0);
+    assert.equal(res.solverMode, "exact_bnb");
+  });
+
+  it("BUG-027 (Multi-Sum DP fallback >22 under-gap groups): A=$2k, B=$3.5k, C=$3k + 22 small grants -> exact A+C=$5k (exact_dp)", () => {
+    const smallGrants = Array.from({ length: 22 }, (_, idx) => ({
+      id: `small-${idx + 1}`,
+      name: `Micro Grant #${idx + 1}`,
+      category: "grant" as const,
+      annualValueUsd: 11 + idx,
+      weeklyHours: 0,
+      tuitionWaiverPercent: 0,
+    }));
+    const res = optimizeAidKnapsack(
+      [
+        { id: "A", name: "Grant A", category: "grant", annualValueUsd: 2_000, weeklyHours: 0, tuitionWaiverPercent: 0 },
+        { id: "B", name: "Grant B", category: "grant", annualValueUsd: 3_500, weeklyHours: 0, tuitionWaiverPercent: 0 },
+        { id: "C", name: "Grant C", category: "grant", annualValueUsd: 3_000, weeklyHours: 0, tuitionWaiverPercent: 0 },
+        ...smallGrants,
+      ],
+      20,
+      5_000,
+    );
+    assert.deepEqual(
+      res.selectedItems.map((i) => i.id).sort(),
+      ["A", "C"],
+    );
+    assert.equal(res.totalAnnualValueUsd, 5_000);
+    assert.equal(res.remainingGapUsd, 0);
+    assert.equal(res.solverMode, "exact_dp");
+  });
+
+  it("BUG-023 (Multi-school Apply -> Switch -> Undo stress test): zero baseline drift and clean conflict restoration across UTokyo, TUM & KAIST", () => {
+    const utokyo = institutionToCollegeOption(findInstitutionById("utokyo-japan")!);
+    const tum = institutionToCollegeOption(findInstitutionById("tum-munich")!);
+    const kaist = applyScholarshipToOption(
+      institutionToCollegeOption(findInstitutionById("kaist-korea")!),
+      INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "kaist-intl-full")!,
+    );
+
+    const initSummary = compareOptions([utokyo, tum, kaist], BASE_PROFILE, {
+      includeLivingCosts: false,
+    });
+    const baseBySchool = Object.fromEntries(
+      initSummary.results.map((r) => [r.optionId, r.baselineFundingGapUsd]),
+    );
+
+    // 1) Apply GKS to KAIST (replaces KAIST Full)
+    const gksPkg = optimizeAidKnapsack(
+      [
+        {
+          id: "schol-gks",
+          name: "Global Korea Scholarship (GKS)",
+          category: "grant",
+          annualValueUsd: 13_250,
+          weeklyHours: 0,
+          exclusiveGroup: "primary_tuition_award",
+          tuitionWaiverPercent: 100,
+        },
+      ],
+      20,
+      5_000,
+    );
+    const step1 = applyKnapsackPackageToOptions([utokyo, tum, kaist], kaist.id, gksPkg, null)!;
+    const sum1 = compareOptions(step1.options, BASE_PROFILE, { includeLivingCosts: false });
+    for (const r of sum1.results) {
+      assert.equal(r.baselineFundingGapUsd, baseBySchool[r.optionId], `Baseline drifted on ${r.optionId} at step 1`);
+    }
+
+    // 2) Switch Optimizer target to TUM (must restore KAIST Full cleanly and apply DAAD to TUM without changing TUM baseline!)
+    const daadPkg = optimizeAidKnapsack(
+      [
+        {
+          id: "schol-daad",
+          name: "DAAD Scholarship",
+          category: "grant",
+          annualValueUsd: 6_000,
+          weeklyHours: 0,
+          exclusiveGroup: "primary_tuition_award",
+          tuitionWaiverPercent: 100,
+        },
+      ],
+      20,
+      5_000,
+    );
+    const step2 = applyKnapsackPackageToOptions(step1.options, tum.id, daadPkg, step1.applied)!;
+    const kaistAfterSwitch = step2.options.find((o) => o.id === kaist.id)!;
+    assert.equal(kaistAfterSwitch.tuitionPercentScholarship, 100);
+    assert.equal(kaistAfterSwitch.annualNeedGrant, 0);
+    assert.equal(kaistAfterSwitch.activeScholarshipId, "kaist-intl-full");
+
+    const sum2 = compareOptions(step2.options, BASE_PROFILE, { includeLivingCosts: false });
+    for (const r of sum2.results) {
+      assert.equal(r.baselineFundingGapUsd, baseBySchool[r.optionId], `Baseline drifted on ${r.optionId} at step 2`);
+    }
+
+    // 3) Undo final package -> TUM returns to $0 grant & guaranteed baseline
+    const undone = undoKnapsackPackageFromOptions(step2.options, step2.applied);
+    const tumFinal = undone.find((o) => o.id === tum.id)!;
+    assert.equal(tumFinal.annualNeedGrant, 0);
+    assert.equal(tumFinal.activeScholarshipId, undefined);
+  });
+
   it("BUG-018: Optimizer stops immediately with 0 items and 0 work hours when Funding Gap is already $0", () => {
     const kaistOpt = institutionToCollegeOption(findInstitutionById("kaist-korea")!);
     const catalog = buildVerifiedAidCatalog(kaistOpt, INSTITUTION_SCHOLARSHIPS, {
