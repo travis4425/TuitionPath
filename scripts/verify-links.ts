@@ -56,8 +56,11 @@ export function collectUniqueUrls(): AuditEntry[] {
 }
 
 function runProvenanceAudit() {
-  const instVerified = VERIFIED_INSTITUTIONS.filter(
+  const instVerifiedExact = VERIFIED_INSTITUTIONS.filter(
     (i) => getInstitutionVerificationStatus(i) === "verified",
+  );
+  const instVerifiedRange = VERIFIED_INSTITUTIONS.filter(
+    (i) => getInstitutionVerificationStatus(i) === "verified_range",
   );
   const instEstimated = VERIFIED_INSTITUTIONS.filter(
     (i) => getInstitutionVerificationStatus(i) === "estimated",
@@ -80,7 +83,7 @@ function runProvenanceAudit() {
 
   console.log("=== STAGE 1: CLAIM-LEVEL DATA PROVENANCE AUDIT (OFFLINE) ===");
   console.log(
-    `Institutions (${VERIFIED_INSTITUTIONS.length} total): ${instVerified.length} source-verified (with native fee + excerpt) · ${instEstimated.length} estimated benchmark · ${instMissingBilling.length} missing billingModel`,
+    `Institutions (${VERIFIED_INSTITUTIONS.length} total): ${instVerifiedExact.length} verified (exact) · ${instVerifiedRange.length} verified_range (midpoint) · ${instEstimated.length} estimated · ${instMissingBilling.length} missing billingModel`,
   );
   console.log(`Institutions with evidence excerpts: ${instWithExcerpt.length}`);
   console.log(

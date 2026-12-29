@@ -104,8 +104,8 @@ function getBadgeVisual(
       cls: "tier-stretch",
       label:
         language === "vi"
-          ? `Cần xác minh ngoài · ${met}/${total}`
-          : `Manual review · ${met}/${total}`,
+          ? `Cần kiểm tra thủ công · ${met}/${total}`
+          : `Manual Review · ${met}/${total}`,
     };
   }
   if (match.status === "INSUFFICIENT_INFORMATION") {
@@ -113,8 +113,8 @@ function getBadgeVisual(
       cls: "tier-stretch",
       label:
         language === "vi"
-          ? `Thiếu điểm thi / hồ sơ · ${met}/${total}`
-          : `Insufficient info · ${met}/${total}`,
+          ? `Có khả năng (thiếu thông tin) · ${met}/${total}`
+          : `Potentially Eligible · ${met}/${total}`,
     };
   }
   if (miss === 1) {

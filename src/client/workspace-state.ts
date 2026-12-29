@@ -1,12 +1,16 @@
 import {
+  DATASET_VERSION,
   REGION_LABELS,
   type AidItem,
   type AppliedKnapsackState,
   type CollegeOption,
+  type InstitutionBenchmark,
+  type InstitutionScholarship,
   type StudentHunterProfile,
   type StudentProfile,
   type WhatIfParams,
 } from "../core/types";
+import { applyScholarshipToOptionWithBase } from "../core/scholarship-utils";
 
 export const WORKSPACE_STORAGE_KEY = "uniatlas_workspace_v1";
 const MAX_SHARED_SCHOOLS = 5;
@@ -36,7 +40,9 @@ const VALID_BILLING_MODELS: ReadonlySet<string> = new Set([
 
 const VALID_VERIFICATION_STATUSES: ReadonlySet<string> = new Set([
   "verified",
+  "verified_range",
   "estimated",
+  "unverified",
   "needs_review",
   "outdated",
 ]);
@@ -52,6 +58,7 @@ export interface ParsedHashState {
 
 export interface WorkspaceSnapshot {
   v: 1;
+  datasetVersion?: string;
   profile: StudentProfile;
   hunter: StudentHunterProfile;
   options: CollegeOption[];
@@ -325,6 +332,10 @@ function parseCollegeOption(item: unknown): CollegeOption | null {
     if (!isFiniteInRange(item.oneTimeAdmissionFeeUsd, 0, MAX_MONEY_USD)) return null;
     out.oneTimeAdmissionFeeUsd = item.oneTimeAdmissionFeeUsd;
   }
+  if (item.mandatoryAnnualFeesUsd !== undefined) {
+    if (!isFiniteInRange(item.mandatoryAnnualFeesUsd, 0, MAX_MONEY_USD)) return null;
+    out.mandatoryAnnualFeesUsd = item.mandatoryAnnualFeesUsd;
+  }
   if (item.verificationStatus !== undefined) {
     if (typeof item.verificationStatus !== "string" || !VALID_VERIFICATION_STATUSES.has(item.verificationStatus)) {
       return null;
@@ -503,6 +514,7 @@ function parseAppliedKnapsack(
 export function serializeWorkspace(snap: Omit<WorkspaceSnapshot, "v">): string {
   const payload: WorkspaceSnapshot = {
     v: 1,
+    datasetVersion: DATASET_VERSION,
     profile: snap.profile,
     hunter: snap.hunter,
     options: snap.options.slice(0, MAX_SHARED_SCHOOLS),
@@ -512,6 +524,101 @@ export function serializeWorkspace(snap: Omit<WorkspaceSnapshot, "v">): string {
     ...(snap.appliedKnapsack !== undefined ? { appliedKnapsack: snap.appliedKnapsack } : {}),
   };
   return JSON.stringify(payload);
+}
+
+/**
+ * BUG-011 fix: automatically refreshes any cached CollegeOption (from localStorage
+ * or Supabase saved plans) against the latest authoritative catalog so users NEVER
+ * see stale tuition, old billing rules, or outdated institution names after updates.
+ */
+export function rehydrateOptionsFromCatalog(
+  savedOptions: readonly CollegeOption[],
+  institutions: readonly InstitutionBenchmark[],
+  scholarships: readonly InstitutionScholarship[],
+): { options: CollegeOption[]; refreshedCount: number } {
+  if (institutions.length === 0) {
+    return { options: [...savedOptions], refreshedCount: 0 };
+  }
+  const instById = new Map(institutions.map((i) => [i.id, i]));
+  const scholById = new Map(scholarships.map((s) => [s.id, s]));
+  let refreshedCount = 0;
+
+  const refreshed = savedOptions.map((saved) => {
+    const lookupId = saved.institutionId ?? saved.id;
+    const inst = instById.get(lookupId);
+    if (!inst) return saved;
+
+    const changed =
+      saved.name !== inst.name ||
+      saved.annualTuitionYears1To2 !== inst.annualTuitionYears1To2 ||
+      saved.annualTuitionYears3To4 !== inst.annualTuitionYears3To4 ||
+      saved.billingModel !== inst.billingModel ||
+      saved.oneTimeAdmissionFeeUsd !== inst.oneTimeAdmissionFeeUsd ||
+      saved.mandatoryAnnualFeesUsd !== inst.mandatoryAnnualFeesUsd ||
+      saved.verificationStatus !== (inst.verificationStatus ?? "estimated") ||
+      saved.officialSourceUrl !== inst.officialSourceUrl;
+
+    if (changed) refreshedCount += 1;
+
+    let base: CollegeOption = {
+      id: saved.id,
+      name: inst.name,
+      type: inst.type,
+      institutionId: inst.id,
+      region: inst.region,
+      cityOrProvince: inst.cityOrProvince,
+      officialSourceUrl: inst.officialSourceUrl,
+      sourceLabel: inst.sourceLabel,
+      academicYear: inst.academicYear,
+      localCurrencyNote: inst.localCurrencyNote,
+      billingBadge: inst.billingBadge,
+      billingModel: inst.billingModel,
+      allowUnderloadProration: inst.allowUnderloadProration,
+      oneTimeAdmissionFeeUsd: inst.oneTimeAdmissionFeeUsd,
+      mandatoryAnnualFeesUsd: inst.mandatoryAnnualFeesUsd,
+      nativeTuitionAmount: inst.nativeTuitionAmount,
+      nativeTuitionRange: inst.nativeTuitionRange ? { ...inst.nativeTuitionRange } : undefined,
+      nativeTuitionCurrency: inst.nativeTuitionCurrency,
+      nativeBillingPeriod: inst.nativeBillingPeriod,
+      entryCohort: inst.entryCohort,
+      degreeLevel: inst.degreeLevel,
+      studentCategory: inst.studentCategory,
+      verificationStatus: inst.verificationStatus ?? "estimated",
+      verifiedAt: inst.verifiedAt,
+      evidenceExcerpt: inst.evidenceExcerpt,
+      creditsPerCourse: inst.creditsPerCourse,
+      costPerCourseUsd: inst.costPerCourseUsd,
+      tuitionStepSchedule: inst.tuitionStepSchedule ? [...inst.tuitionStepSchedule] : undefined,
+      escalationNote: inst.escalationNote,
+      bondWarning: inst.bondWarning,
+      totalDegreeCredits: inst.totalDegreeCredits,
+      annualTuitionYears1To2: inst.annualTuitionYears1To2,
+      annualTuitionYears3To4: inst.annualTuitionYears3To4,
+      annualLivingCost: inst.annualLivingCost,
+      annualMeritScholarship: 0,
+      annualNeedGrant: saved.annualNeedGrant,
+      tuitionInflationPercent: inst.tuitionInflationPercent,
+      scholarshipRenewalGpa: inst.scholarshipRenewalGpa,
+      flatRateMinCredits: inst.flatRateMinCredits,
+      flatRateMaxCredits: inst.flatRateMaxCredits,
+      perCreditOverloadUsd: inst.perCreditOverloadUsd,
+      tuitionPercentScholarship: 0,
+      oneTimeEntryGrantUsd: 0,
+      maxScholarshipSemesters: inst.maxScholarshipSemesters,
+      coopSemestersCount: inst.defaultCoopSemesters,
+      coopNetEarningsPerTermUsd: inst.coopNetEarningsPerTermUsd,
+    };
+
+    if (saved.activeScholarshipId) {
+      const freshSchol = scholById.get(saved.activeScholarshipId);
+      if (freshSchol) {
+        base = applyScholarshipToOptionWithBase(base, freshSchol, inst);
+      }
+    }
+    return base;
+  });
+
+  return { options: refreshed, refreshedCount };
 }
 
 export function parseWorkspaceSnapshot(
@@ -558,7 +665,9 @@ export function parseWorkspaceSnapshot(
   const hunter: StudentHunterProfile = {
     gpaScale4: h.gpaScale4,
     ieltsScore: h.ieltsScore,
+    degreeLevel: h.degreeLevel === "master" ? "master" : "bachelor",
     studentStage: h.studentStage === "current" ? "current" : "incoming",
+    hasAdmissionOffer: typeof h.hasAdmissionOffer === "boolean" ? h.hasAdmissionOffer : false,
     hasResearchOrOlympiad: h.hasResearchOrOlympiad,
     hasCommunityLeadership: h.hasCommunityLeadership,
     needsFinancialAid: h.needsFinancialAid,
@@ -587,8 +696,12 @@ export function parseWorkspaceSnapshot(
 
   const appliedKnapsack = parseAppliedKnapsack(parsed.appliedKnapsack, seenOptionIds);
 
+  const datasetVersion =
+    typeof parsed.datasetVersion === "string" ? parsed.datasetVersion : undefined;
+
   return {
     v: 1,
+    ...(datasetVersion !== undefined ? { datasetVersion } : {}),
     profile,
     hunter,
     options: sanitizedOptions,

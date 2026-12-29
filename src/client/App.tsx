@@ -52,6 +52,7 @@ import {
   buildShareUrl,
   loadWorkspaceFromStorage,
   parseHashState,
+  rehydrateOptionsFromCatalog,
   saveWorkspaceToStorage,
   type AppPage,
 } from "./workspace-state";
@@ -190,7 +191,9 @@ function institutionToOption(inst: InstitutionBenchmark): CollegeOption {
     billingModel: inst.billingModel,
     allowUnderloadProration: inst.allowUnderloadProration,
     oneTimeAdmissionFeeUsd: inst.oneTimeAdmissionFeeUsd,
+    mandatoryAnnualFeesUsd: inst.mandatoryAnnualFeesUsd,
     nativeTuitionAmount: inst.nativeTuitionAmount,
+    nativeTuitionRange: inst.nativeTuitionRange ? { ...inst.nativeTuitionRange } : undefined,
     nativeTuitionCurrency: inst.nativeTuitionCurrency,
     nativeBillingPeriod: inst.nativeBillingPeriod,
     entryCohort: inst.entryCohort,
@@ -621,15 +624,28 @@ export function App() {
           hunter: DEFAULT_HUNTER,
         });
         if (restored) {
+          const { options: freshOptions, refreshedCount } = rehydrateOptionsFromCatalog(
+            restored.options,
+            instData.institutions,
+            scholData.scholarships,
+          );
           setProfile(restored.profile);
           setHunter(restored.hunter);
-          setOptions(restored.options);
+          setOptions(freshOptions);
           setWhatIf(restored.whatIf);
           setActivePresetId(restored.activePresetId ?? null);
           setAppliedKnapsack(restored.appliedKnapsack ?? null);
           if (restored.aidCatalog && restored.aidCatalog.length > 0) {
             setCustomAidItems(
               restored.aidCatalog.filter((item) => item.sourceKind === "user_custom"),
+            );
+          }
+          if (refreshedCount > 0) {
+            const isVi = typeof document !== "undefined" && document.documentElement.lang === "vi";
+            showNotice(
+              isVi
+                ? `Đã tự động cập nhật biểu phí mới nhất cho ${refreshedCount} trường đã lưu.`
+                : `Synced ${refreshedCount} saved school(s) with the latest verified fee catalog.`,
             );
           }
         }
@@ -1026,8 +1042,13 @@ export function App() {
   const handleLoadPlan = (plan: SavedPlan) => {
     simSeqRef.current += 1;
     optSeqRef.current += 1;
+    const { options: freshOptions } = rehydrateOptionsFromCatalog(
+      plan.options.slice(0, MAX_COMPARE_SCHOOLS),
+      institutions,
+      scholarships,
+    );
     setProfile(structuredClone(plan.profile));
-    setOptions(structuredClone(plan.options.slice(0, MAX_COMPARE_SCHOOLS)));
+    setOptions(structuredClone(freshOptions));
     setWhatIf(structuredClone(plan.whatIf ?? { loseMeritAfterYear1: false }));
     setActivePresetId(null);
     setAppliedKnapsack(null);
@@ -1937,11 +1958,23 @@ export function App() {
                                   {language === "vi" ? "phí nhập học" : "admission fee"})
                                 </span>
                               ) : null}
+                              {inst.mandatoryAnnualFeesUsd ? (
+                                <span style={{ marginLeft: 8, fontSize: "0.78em", opacity: 0.85 }}>
+                                  (+{money(inst.mandatoryAnnualFeesUsd)}/
+                                  {language === "vi" ? "năm phí bắt buộc" : "yr mandatory fees"})
+                                </span>
+                              ) : null}
                             </div>
                             <div className="catalog-meta-row">
                               <span>
                                 <span
-                                  className={`provenance-pill ${inst.verificationStatus === "verified" ? "is-verified" : "is-estimated"}`}
+                                  className={`provenance-pill ${
+                                    inst.verificationStatus === "verified"
+                                      ? "is-verified"
+                                      : inst.verificationStatus === "verified_range"
+                                        ? "is-range"
+                                        : "is-estimated"
+                                  }`}
                                   title={
                                     inst.evidenceExcerpt ??
                                     (language === "vi"
@@ -1951,14 +1984,23 @@ export function App() {
                                 >
                                   {inst.verificationStatus === "verified"
                                     ? language === "vi"
-                                      ? "✓ Đã kiểm chứng nguồn"
-                                      : "✓ Source-verified"
-                                    : language === "vi"
-                                      ? "≈ Tham khảo"
-                                      : "≈ Estimated"}
+                                      ? "✓ Xác minh chính xác"
+                                      : "✓ Verified"
+                                    : inst.verificationStatus === "verified_range"
+                                      ? language === "vi"
+                                        ? "≈ Khoảng công bố (trung vị)"
+                                        : "≈ Verified Range (Midpoint)"
+                                      : inst.verificationStatus === "unverified"
+                                        ? language === "vi"
+                                          ? "? Chưa xác minh"
+                                          : "? Unverified"
+                                        : language === "vi"
+                                          ? "~ Ước tính tham khảo"
+                                          : "~ Estimated"}
                                 </span>{" "}
                                 {inst.totalDegreeCredits <= 96 ? t("catalog.deg3") : t("catalog.deg4")}
                                 {inst.billingModel ? ` · ${t(`billing.${inst.billingModel}` as TKey)}` : ""}
+                                {inst.verifiedAt ? ` · ${inst.academicYear} (${inst.verifiedAt})` : ""}
                               </span>
                               <a
                                 href={inst.officialSourceUrl}

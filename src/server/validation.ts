@@ -37,7 +37,9 @@ const BILLING_MODELS: ReadonlySet<string> = new Set([
 
 const VERIFICATION_STATUSES: ReadonlySet<string> = new Set([
   "verified",
+  "verified_range",
   "estimated",
+  "unverified",
   "needs_review",
   "outdated",
 ]);
@@ -399,6 +401,14 @@ function validateCollegeOption(raw: unknown, index: number): ValidationResult<Co
     });
     if (!adm.ok) return adm;
     extra.oneTimeAdmissionFeeUsd = adm.value;
+  }
+  if (raw.mandatoryAnnualFeesUsd !== undefined) {
+    const mf = validateFiniteNumber(raw.mandatoryAnnualFeesUsd, `${prefix}.mandatoryAnnualFeesUsd`, {
+      min: 0,
+      max: MAX_MONEY_USD,
+    });
+    if (!mf.ok) return mf;
+    extra.mandatoryAnnualFeesUsd = mf.value;
   }
   if (raw.verificationStatus !== undefined) {
     if (typeof raw.verificationStatus !== "string" || !VERIFICATION_STATUSES.has(raw.verificationStatus)) {

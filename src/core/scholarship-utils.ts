@@ -228,11 +228,39 @@ export function evaluateScholarshipReadiness(
     }
   }
 
-  // 8. External institutional / governmental gates not measurable by GPA/IELTS alone
+  // 8. Admission-offer prerequisite (BUG-013: e.g. University of Sydney VC Intl requires unconditional offer)
+  const ruleText = `${scholarship.name} ${scholarship.deadlineWindow} ${scholarship.coverageSummary} ${scholarship.huntingTips.join(" ")}`;
+  const requiresOffer =
+    scholarship.requiresAdmissionOffer === true ||
+    /\b(unconditional offer|offer letter|offer-holder|after.*offer|admission offer|studyinfo\.fi)\b/i.test(
+      ruleText,
+    );
+  if (requiresOffer) {
+    totalCriteria += 1;
+    if (hunter.hasAdmissionOffer === true) {
+      metCount += 1;
+      strengths.push("Admission offer confirmed in profile");
+    } else {
+      const msg = "Requires an eligible/unconditional university admission offer (not confirmed in profile)";
+      missingExamReasons.push(msg);
+      unverifiedRequirements.push(msg);
+      gaps.push(msg);
+    }
+  }
+
+  // 9. External institutional / governmental gates not measurable by GPA/IELTS alone
   if (scholarship.requiredExternalChecks && scholarship.requiredExternalChecks.length > 0) {
     for (const check of scholarship.requiredExternalChecks) {
       unverifiedRequirements.push(check);
     }
+  } else if (
+    /\b(citizenship|nationality|dac-list|embassy|nomination|asean|developing countr|isee|california resident)\b/i.test(
+      ruleText,
+    )
+  ) {
+    unverifiedRequirements.push(
+      "Citizenship, residency, or nomination criteria must be verified directly with the awarding body",
+    );
   }
 
   let status: EligibilityStatus;
@@ -248,7 +276,12 @@ export function evaluateScholarshipReadiness(
   } else if (missingExamReasons.length > 0) {
     status = "INSUFFICIENT_INFORMATION";
     eligible = false;
-    canSimulateHypothetical = false;
+    // Allow hypothetical simulation ONLY if missing item is solely an admission offer (not mandatory exam scores like GRE/SAT/TOLC)
+    const missingRealExam = (scholarship.requiredExams ?? []).some((exam) => {
+      const isSat = exam.toLowerCase().includes("sat");
+      return !(isSat && hunter.satScore !== undefined && hunter.satScore >= 1200);
+    });
+    canSimulateHypothetical = !missingRealExam;
     tier = "stretch";
   } else if (unverifiedRequirements.length > 0) {
     status = "MANUAL_REVIEW_REQUIRED";

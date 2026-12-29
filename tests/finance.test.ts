@@ -57,6 +57,8 @@ describe("simulateCollegeOption (honest Funding Gap, zero bank loans)", () => {
     assert.deepEqual(result.years[0], {
       year: 1,
       tuition: 10_000,
+      admissionFeeUsd: 0,
+      mandatoryFeesUsd: 0,
       livingCost: 8_000,
       grossCost: 18_000,
       meritScholarship: 3_000,

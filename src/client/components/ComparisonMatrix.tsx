@@ -121,10 +121,40 @@ export function ComparisonMatrix({
             const isBase = col.option.id === baselineOptionId;
             const delta = col.deltaFromBaselineUsd;
             const barColor = colorByOptionId[col.option.id] ?? "#059669";
+            const vStatus =
+              col.result.verificationStatus ?? col.institution?.verificationStatus ?? "estimated";
+            const verifiedDate = col.result.verifiedAt ?? col.institution?.verifiedAt;
+            const cohort =
+              col.result.entryCohort ??
+              col.institution?.entryCohort ??
+              col.result.academicYear;
+            const provCls =
+              vStatus === "verified"
+                ? "is-verified"
+                : vStatus === "verified_range"
+                  ? "is-range"
+                  : "is-estimated";
+            const provLabel =
+              vStatus === "verified"
+                ? language === "vi"
+                  ? "✓ Xác minh chính xác"
+                  : "✓ Verified"
+                : vStatus === "verified_range"
+                  ? language === "vi"
+                    ? "≈ Khoảng công bố (trung vị)"
+                    : "≈ Verified Range (Midpoint)"
+                  : vStatus === "unverified"
+                    ? language === "vi"
+                      ? "? Chưa xác minh"
+                      : "? Unverified"
+                    : language === "vi"
+                      ? "~ Ước tính tham khảo"
+                      : "~ Estimated";
+            const r = col.result;
             return (
               <div className="matrix-tuition-cell">
                 <div className="matrix-hero-row">
-                  <span className="matrix-hero-val mono">{money(col.totalPublishedTuitionUsd)}</span>
+                  <span className="matrix-hero-val mono">{money(r.totalTuitionFeesUsd)}</span>
                   {isBest("totalTuition", col.option.id) && (
                     <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
                   )}
@@ -135,6 +165,44 @@ export function ComparisonMatrix({
                     style={{ width: `${col.publishedBarPercent}%`, backgroundColor: barColor }}
                   />
                 </div>
+                <div className="matrix-provenance-row">
+                  <span
+                    className={`provenance-pill ${provCls}`}
+                    title={col.result.evidenceExcerpt ?? col.institution?.evidenceExcerpt}
+                  >
+                    {provLabel}
+                  </span>
+                  {cohort && (
+                    <span className="matrix-muted-sub mono">
+                      {cohort}
+                      {verifiedDate ? ` · ${verifiedDate}` : ""}
+                    </span>
+                  )}
+                </div>
+                <dl className="matrix-cost-breakdown mono">
+                  {r.totalAdmissionFeesUsd > 0 && (
+                    <div>
+                      <dt>{language === "vi" ? "Phí nhập học (1 lần)" : "Admission fee"}</dt>
+                      <dd>{money(r.totalAdmissionFeesUsd)}</dd>
+                    </div>
+                  )}
+                  {r.totalMandatoryFeesUsd > 0 && (
+                    <div>
+                      <dt>{language === "vi" ? "Phí bắt buộc học kỳ" : "Mandatory fees"}</dt>
+                      <dd>{money(r.totalMandatoryFeesUsd)}</dd>
+                    </div>
+                  )}
+                  {r.totalLivingCostUsd > 0 && (
+                    <div>
+                      <dt>{language === "vi" ? "Sinh hoạt phí (ước tính)" : "Living (est.)"}</dt>
+                      <dd>{money(r.totalLivingCostUsd)}</dd>
+                    </div>
+                  )}
+                  <div className="is-coa-total">
+                    <dt>{language === "vi" ? "Tổng chi phí (COA)" : "Total COA"}</dt>
+                    <dd>{money(r.totalGrossCost)}</dd>
+                  </div>
+                </dl>
                 <div className="matrix-delta-row">
                   {columns.length >= 2 && (
                     <span

@@ -55,7 +55,11 @@ describe("v2 academic trajectories & nuanced aid", () => {
     assert.ok(vnCount >= 4);
     for (const inst of VERIFIED_INSTITUTIONS) {
       assert.match(inst.officialSourceUrl, /^https:\/\//);
-      assert.ok(inst.annualTuitionYears1To2 > 0);
+      assert.ok(
+        inst.annualTuitionYears1To2 >= 0 &&
+          inst.annualTuitionYears1To2 + (inst.mandatoryAnnualFeesUsd ?? 0) > 0,
+        `Expected non-negative tuition and positive total billed fees on ${inst.id}`,
+      );
       assert.ok(inst.flatRateMaxCredits >= inst.flatRateMinCredits);
     }
     const converted = institutionToCollegeOption(VERIFIED_INSTITUTIONS[0]);

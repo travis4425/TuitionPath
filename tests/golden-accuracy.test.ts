@@ -13,9 +13,14 @@ import {
   getScholarshipsForInstitution,
 } from "../src/core/scholarships.js";
 import { filterScholarshipsForInstitution } from "../src/core/scholarship-utils.js";
+import {
+  parseWorkspaceSnapshot,
+  rehydrateOptionsFromCatalog,
+  serializeWorkspace,
+} from "../src/client/workspace-state.js";
 import { collectUniqueUrls } from "../scripts/verify-links.js";
 import { COUNTRY_POLICIES } from "../src/core/country-policies.js";
-import type { StudentHunterProfile, StudentProfile } from "../src/core/types.js";
+import { DATASET_VERSION, type StudentHunterProfile, type StudentProfile } from "../src/core/types.js";
 
 /**
  * Independent Golden Accuracy Test Suite (Cosmo Hacks 2026 Audit Closure)
@@ -65,19 +70,25 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     const sim = simulateCollegeOption(institutionToCollegeOption(utokyo), BASE_PROFILE, {
       includeLivingCosts: false,
     });
-    // Year 1 = annual tuition + one-time admission fee; Years 2-4 = annual tuition each
-    assert.equal(sim.years[0].tuition, utokyo.annualTuitionYears1To2 + utokyo.oneTimeAdmissionFeeUsd!);
+    // BUG-014: Pure tuition MUST remain ¥642,960/yr (NEVER conflated with ¥282,000 admission fee)
+    assert.equal(sim.years[0].tuition, utokyo.annualTuitionYears1To2);
+    assert.equal(sim.years[0].admissionFeeUsd, utokyo.oneTimeAdmissionFeeUsd);
     assert.equal(sim.years[1].tuition, utokyo.annualTuitionYears1To2);
-    assert.equal(sim.years[3].tuition, utokyo.annualTuitionYears1To2);
+    assert.equal(sim.years[1].admissionFeeUsd, 0);
+    assert.equal(sim.totalTuitionFeesUsd, utokyo.annualTuitionYears1To2 * 4);
+    assert.equal(sim.totalAdmissionFeesUsd, utokyo.oneTimeAdmissionFeeUsd);
+    assert.equal(sim.totalGrossCost, sim.totalTuitionFeesUsd + sim.totalAdmissionFeesUsd);
   });
 
-  it("BUG-002: TUM Non-EU 3-Yr BSc uses €2,000–€3,000/sem Bachelor bracket (not Master's €4,000–€6,000/sem)", () => {
+  it("BUG-002 & BUG-012: TUM Non-EU 3-Yr BSc uses €2,000–€3,000/sem range labeled verified_range (not exact verified)", () => {
     const tum = findInstitutionById("tum-munich")!;
     assert.ok(tum);
-    assert.equal(tum.verificationStatus, "verified");
+    assert.equal(tum.verificationStatus, "verified_range");
+    assert.deepEqual(tum.nativeTuitionRange, { min: 2_000, max: 3_000 });
     assert.equal(tum.degreeLevel, "bachelor");
     assert.equal(tum.billingModel, "fixed_semester");
     assert.equal(tum.nativeTuitionCurrency, "EUR");
+    assert.ok((tum.mandatoryAnnualFeesUsd ?? 0) > 0, "TUM separates mandatory student union semester fees");
     assert.ok(
       tum.nativeTuitionAmount! >= 2_000 && tum.nativeTuitionAmount! <= 3_000,
       `TUM BSc semester fee must be in €2,000–€3,000 range, got €${tum.nativeTuitionAmount}`,
@@ -245,10 +256,11 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
       assert.ok(urlSet.has(policy.postStudyWork.postStudyUrl), `Missing postStudy URL for ${policy.region}`);
     }
 
-    // Every verified institution must carry full claim-level provenance
-    const verifiedInsts = VERIFIED_INSTITUTIONS.filter(
-      (i) => getInstitutionVerificationStatus(i) === "verified",
-    );
+    // Every verified / verified_range institution must carry full claim-level provenance
+    const verifiedInsts = VERIFIED_INSTITUTIONS.filter((i) => {
+      const s = getInstitutionVerificationStatus(i);
+      return s === "verified" || s === "verified_range";
+    });
     assert.ok(verifiedInsts.length >= 20, `Expected >=20 source-verified flagship institutions, got ${verifiedInsts.length}`);
     for (const inst of verifiedInsts) {
       assert.ok(inst.nativeTuitionAmount !== undefined, `Verified ${inst.id} missing nativeTuitionAmount`);
@@ -256,11 +268,110 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
       assert.ok(inst.verifiedAt, `Verified ${inst.id} missing verifiedAt`);
       assert.ok(inst.evidenceExcerpt, `Verified ${inst.id} missing evidenceExcerpt`);
       assert.ok(inst.billingModel, `Verified ${inst.id} missing billingModel`);
+      if (inst.verificationStatus === "verified_range") {
+        assert.ok(inst.nativeTuitionRange, `verified_range ${inst.id} must specify nativeTuitionRange`);
+      }
     }
 
     // Every institution across all 111 must have an explicit billingModel
     for (const inst of VERIFIED_INSTITUTIONS) {
       assert.ok(inst.billingModel, `Institution ${inst.id} missing explicit billingModel`);
     }
+  });
+
+  it("BUG-011: Stale localStorage snapshots automatically rehydrate to latest verified catalog fees & stamp datasetVersion", () => {
+    const staleUtokyo = {
+      ...institutionToCollegeOption(findInstitutionById("utokyo-japan")!),
+      name: "University of Tokyo (National Rate)",
+      annualTuitionYears1To2: 3_600,
+      annualTuitionYears3To4: 3_600,
+      oneTimeAdmissionFeeUsd: undefined,
+      billingModel: undefined,
+    };
+    const staleTum = {
+      ...institutionToCollegeOption(findInstitutionById("tum-munich")!),
+      annualTuitionYears1To2: 9_600,
+      annualTuitionYears3To4: 9_600,
+    };
+
+    const raw = serializeWorkspace({
+      profile: BASE_PROFILE,
+      hunter: STRONG_UG_HUNTER,
+      options: [staleUtokyo, staleTum],
+      whatIf: { loseMeritAfterYear1: false },
+    });
+    const parsed = parseWorkspaceSnapshot(raw, {
+      profile: BASE_PROFILE,
+      hunter: STRONG_UG_HUNTER,
+    });
+    assert.ok(parsed);
+    assert.equal(parsed.datasetVersion, DATASET_VERSION);
+
+    const { options: fresh, refreshedCount } = rehydrateOptionsFromCatalog(
+      parsed.options,
+      VERIFIED_INSTITUTIONS,
+      INSTITUTION_SCHOLARSHIPS,
+    );
+    assert.equal(refreshedCount, 2);
+    assert.equal(fresh[0].annualTuitionYears1To2, 4_286);
+    assert.equal(fresh[0].oneTimeAdmissionFeeUsd, 1_880);
+    assert.equal(fresh[0].billingModel, "fixed_annual");
+    assert.equal(fresh[1].annualTuitionYears1To2, 5_400);
+    assert.equal(fresh[1].verificationStatus, "verified_range");
+  });
+
+  it("BUG-013: University of Sydney VC International Scholarship never falsely returns ELIGIBLE without admission offer", () => {
+    const usyd = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "usyd-vc-intl-au")!;
+    assert.ok(usyd);
+
+    // Without admission offer -> MUST be INSUFFICIENT_INFORMATION (Potentially Eligible), NEVER ELIGIBLE
+    const noOffer = evaluateScholarshipReadiness(usyd, {
+      ...STRONG_UG_HUNTER,
+      hasAdmissionOffer: false,
+    });
+    assert.equal(noOffer.status, "INSUFFICIENT_INFORMATION");
+    assert.equal(noOffer.eligible, false);
+    assert.ok(noOffer.unverifiedRequirements.some((r) => /admission offer/i.test(r)));
+
+    // Even WITH admission offer -> competitive selection committee gate => MANUAL_REVIEW_REQUIRED (never guaranteed ELIGIBLE)
+    const withOffer = evaluateScholarshipReadiness(usyd, {
+      ...STRONG_UG_HUNTER,
+      hasAdmissionOffer: true,
+    });
+    assert.equal(withOffer.status, "MANUAL_REVIEW_REQUIRED");
+    assert.equal(withOffer.eligible, false);
+    assert.equal(withOffer.canSimulateHypothetical, true);
+  });
+
+  it("BUG-014: 5-part cost separation holds exact accounting identity across UTokyo, TUM, and LMU Munich", () => {
+    for (const id of ["utokyo-japan", "tum-munich", "lmu-munich-de", "nus-singapore"]) {
+      const inst = findInstitutionById(id)!;
+      const sim = simulateCollegeOption(institutionToCollegeOption(inst), BASE_PROFILE, {
+        includeLivingCosts: true,
+      });
+      const expectedCoa =
+        Math.round(
+          (sim.totalTuitionFeesUsd +
+            sim.totalAdmissionFeesUsd +
+            sim.totalMandatoryFeesUsd +
+            sim.totalLivingCostUsd) *
+            100,
+        ) / 100;
+      assert.equal(
+        sim.totalGrossCost,
+        expectedCoa,
+        `5-part COA accounting mismatch on ${id}: ${sim.totalGrossCost} !== ${expectedCoa}`,
+      );
+    }
+
+    // LMU Munich specifically has $0 tuition + separate mandatory semester fees
+    const lmuSim = simulateCollegeOption(
+      institutionToCollegeOption(findInstitutionById("lmu-munich-de")!),
+      BASE_PROFILE,
+      { includeLivingCosts: false },
+    );
+    assert.equal(lmuSim.totalTuitionFeesUsd, 0);
+    assert.ok(lmuSim.totalMandatoryFeesUsd > 0);
+    assert.equal(lmuSim.totalGrossCost, lmuSim.totalMandatoryFeesUsd);
   });
 });

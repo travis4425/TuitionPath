@@ -85,14 +85,20 @@ function resolveCoopSlotIndices(studyTarget: number, coopCount: number): Set<num
 export function evaluateVisaProofOfFunds(
   option: Pick<CollegeOption, "region" | "cityOrProvince" | "name" | "annualLivingCost">,
   profile: Pick<StudentProfile, "annualFamilyContribution" | "region">,
-  year1: Pick<YearBreakdown, "tuition" | "livingCost" | "grossCost" | "meritScholarship" | "needGrant" | "workIncome" | "familyContribution">,
+  year1: Pick<
+    YearBreakdown,
+    "tuition" | "livingCost" | "grossCost" | "meritScholarship" | "needGrant" | "workIncome" | "familyContribution"
+  > & { admissionFeeUsd?: number; mandatoryFeesUsd?: number },
 ): VisaPofEvaluation {
   const region: RegionCode = option.region ?? profile.region ?? "VN";
   const policy = getCountryPolicy(region);
   const pof = policy.proofOfFunds;
 
   const year1Aid = round2(Math.max(0, year1.meritScholarship + year1.needGrant));
-  const year1NetTuitionUsd = round2(Math.max(0, year1.tuition - year1Aid));
+  const year1AcademicBill = round2(
+    year1.tuition + (year1.admissionFeeUsd ?? 0) + (year1.mandatoryFeesUsd ?? 0),
+  );
+  const year1NetTuitionUsd = round2(Math.max(0, year1AcademicBill - year1Aid));
   const upfrontLiquidFundsUsd = round2(Math.max(0, profile.annualFamilyContribution));
   const year1TotalCovered = round2(year1Aid + upfrontLiquidFundsUsd + Math.max(0, year1.workIncome));
   const year1CoveragePercent =
@@ -239,10 +245,15 @@ export function simulateCollegeOption(
   let overloadAndRetakeExtraTuitionUsd = 0;
   let totalCoopEarningsUsd = 0;
 
+  let totalTuitionFeesUsd = 0;
+  let totalAdmissionFeesUsd = 0;
+  let totalMandatoryFeesUsd = 0;
+  let totalLivingCostUsd = 0;
   let totalGrossCost = 0;
   let totalAid = 0;
   let totalWorkIncome = 0;
   let totalFamilyPaid = 0;
+  const semesterMandatoryFees = round2(Math.max(0, option.mandatoryAnnualFeesUsd ?? 0) / 2);
 
   const semesters: SemesterBreakdown[] = [];
   const gpaRetentionLost = failedCredits >= 9;
@@ -260,6 +271,7 @@ export function simulateCollegeOption(
       const fundingGapUsd = round2(Math.max(0, grossCost - availableCash));
       cashCarryForward = round2(Math.max(0, availableCash - grossCost));
       cumulativeFundingGap = round2(cumulativeFundingGap + fundingGapUsd);
+      totalLivingCostUsd = round2(totalLivingCostUsd + semesterLivingCost);
       totalGrossCost = round2(totalGrossCost + grossCost);
       totalCoopEarningsUsd = round2(totalCoopEarningsUsd + coopNetPerTerm);
 
@@ -273,6 +285,8 @@ export function simulateCollegeOption(
         tuitionBase: 0,
         overloadTuition: 0,
         tuition: 0,
+        admissionFeeUsd: 0,
+        mandatoryFeesUsd: 0,
         livingCost: semesterLivingCost,
         grossCost,
         meritFixed: 0,
@@ -384,7 +398,8 @@ export function simulateCollegeOption(
       studySemIndex === 1 && option.oneTimeAdmissionFeeUsd && option.oneTimeAdmissionFeeUsd > 0
         ? round2(option.oneTimeAdmissionFeeUsd)
         : 0;
-    const tuition = round2(tuitionBase + overloadTuition + admissionFeeThisSem);
+    // BUG-014 fix: keep pure tuition strictly separate from admission fees & mandatory student fees
+    const tuition = round2(tuitionBase + overloadTuition);
     overloadAndRetakeExtraTuitionUsd = round2(overloadAndRetakeExtraTuitionUsd + overloadTuition);
 
     const meritLostByWhatIf = loseMeritAfterYear1 && academicYear >= 2;
@@ -410,7 +425,7 @@ export function simulateCollegeOption(
       policy.studentWorkLaw.firstYearOnCampusOnly && academicYear === 1 && semesterWorkIncome > 0,
     );
 
-    const grossCost = round2(tuition + semesterLivingCost);
+    const grossCost = round2(tuition + admissionFeeThisSem + semesterMandatoryFees + semesterLivingCost);
     const outOfPocketNet = round2(Math.max(0, grossCost - meritScholarship - needGrant - oneTimeGrant));
 
     const cashIn = round2(cashCarryForward + semesterWorkIncome + semesterFamilyContribution);
@@ -419,6 +434,10 @@ export function simulateCollegeOption(
     cashCarryForward = round2(Math.max(0, cashIn - outOfPocketNet));
     cumulativeFundingGap = round2(cumulativeFundingGap + fundingGapUsd);
 
+    totalTuitionFeesUsd = round2(totalTuitionFeesUsd + tuition);
+    totalAdmissionFeesUsd = round2(totalAdmissionFeesUsd + admissionFeeThisSem);
+    totalMandatoryFeesUsd = round2(totalMandatoryFeesUsd + semesterMandatoryFees);
+    totalLivingCostUsd = round2(totalLivingCostUsd + semesterLivingCost);
     totalGrossCost = round2(totalGrossCost + grossCost);
     totalAid = round2(totalAid + meritScholarship + needGrant + oneTimeGrant);
     totalWorkIncome = round2(totalWorkIncome + semesterWorkIncome);
@@ -434,6 +453,8 @@ export function simulateCollegeOption(
       tuitionBase,
       overloadTuition,
       tuition,
+      admissionFeeUsd: admissionFeeThisSem,
+      mandatoryFeesUsd: semesterMandatoryFees,
       livingCost: semesterLivingCost,
       grossCost,
       meritFixed,
@@ -469,6 +490,8 @@ export function simulateCollegeOption(
       const sumCarryUsed = round2(Math.min(cashCarryForward, sumGross));
       cashCarryForward = round2(Math.max(0, cashCarryForward - sumGross));
       cumulativeFundingGap = round2(cumulativeFundingGap + sumGap);
+      totalTuitionFeesUsd = round2(totalTuitionFeesUsd + sumTuition);
+      totalLivingCostUsd = round2(totalLivingCostUsd + sumLiving);
       totalGrossCost = round2(totalGrossCost + sumGross);
 
       semesters.push({
@@ -481,6 +504,8 @@ export function simulateCollegeOption(
         tuitionBase: 0,
         overloadTuition: sumTuition,
         tuition: sumTuition,
+        admissionFeeUsd: 0,
+        mandatoryFeesUsd: 0,
         livingCost: sumLiving,
         grossCost: sumGross,
         meritFixed: 0,
@@ -511,6 +536,8 @@ export function simulateCollegeOption(
       yearMap.set(sem.academicYear, {
         year: sem.academicYear,
         tuition: sem.tuition,
+        admissionFeeUsd: sem.admissionFeeUsd,
+        mandatoryFeesUsd: sem.mandatoryFeesUsd,
         livingCost: sem.livingCost,
         grossCost: sem.grossCost,
         meritScholarship: sem.meritScholarship,
@@ -526,6 +553,8 @@ export function simulateCollegeOption(
       });
     } else {
       existing.tuition = round2(existing.tuition + sem.tuition);
+      existing.admissionFeeUsd = round2(existing.admissionFeeUsd + sem.admissionFeeUsd);
+      existing.mandatoryFeesUsd = round2(existing.mandatoryFeesUsd + sem.mandatoryFeesUsd);
       existing.livingCost = round2(existing.livingCost + sem.livingCost);
       existing.grossCost = round2(existing.grossCost + sem.grossCost);
       existing.meritScholarship = round2(existing.meritScholarship + sem.meritScholarship);
@@ -570,8 +599,14 @@ export function simulateCollegeOption(
   const year1Row: YearBreakdown = years[0] ?? {
     year: 1,
     tuition: option.annualTuitionYears1To2,
+    admissionFeeUsd: option.oneTimeAdmissionFeeUsd ?? 0,
+    mandatoryFeesUsd: option.mandatoryAnnualFeesUsd ?? 0,
     livingCost: includeLivingCosts ? option.annualLivingCost : 0,
-    grossCost: option.annualTuitionYears1To2 + (includeLivingCosts ? option.annualLivingCost : 0),
+    grossCost:
+      option.annualTuitionYears1To2 +
+      (option.oneTimeAdmissionFeeUsd ?? 0) +
+      (option.mandatoryAnnualFeesUsd ?? 0) +
+      (includeLivingCosts ? option.annualLivingCost : 0),
     meritScholarship: 0,
     needGrant: 0,
     workIncome: 0,
@@ -750,7 +785,9 @@ export function simulateCollegeOption(
     billingBadge: option.billingBadge,
     billingModel: option.billingModel,
     oneTimeAdmissionFeeUsd: option.oneTimeAdmissionFeeUsd,
+    mandatoryAnnualFeesUsd: option.mandatoryAnnualFeesUsd,
     nativeTuitionAmount: option.nativeTuitionAmount,
+    nativeTuitionRange: option.nativeTuitionRange,
     nativeTuitionCurrency: option.nativeTuitionCurrency,
     nativeBillingPeriod: option.nativeBillingPeriod,
     entryCohort: option.entryCohort,
@@ -777,6 +814,10 @@ export function simulateCollegeOption(
     totalCoopEarningsUsd,
     earlyOrDelayedSalaryImpactUsd,
     trueNetEconomicCostUsd,
+    totalTuitionFeesUsd,
+    totalAdmissionFeesUsd,
+    totalMandatoryFeesUsd,
+    totalLivingCostUsd,
     totalGrossCost,
     totalAid,
     totalWorkIncome,

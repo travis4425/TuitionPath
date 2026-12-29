@@ -7867,3 +7867,54 @@ a:focus-visible {
   border-color: rgba(251, 191, 36, 0.32);
   color: #fcd34d;
 }
+
+.provenance-pill.is-range {
+  background: rgba(79, 70, 229, 0.1);
+  color: #3730a3;
+  border: 1px solid rgba(79, 70, 229, 0.28);
+}
+
+[data-theme="dark"] .provenance-pill.is-range {
+  background: rgba(129, 140, 248, 0.16);
+  color: #c7d2fe;
+  border-color: rgba(129, 140, 248, 0.34);
+}
+
+.matrix-provenance-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.matrix-cost-breakdown {
+  margin: 6px 0 4px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  display: grid;
+  gap: 2px;
+}
+
+.matrix-cost-breakdown > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink-muted);
+}
+
+.matrix-cost-breakdown dt,
+.matrix-cost-breakdown dd {
+  margin: 0;
+}
+
+.matrix-cost-breakdown > div.is-coa-total {
+  margin-top: 2px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--border);
+  color: var(--ink);
+  font-weight: 700;
+}

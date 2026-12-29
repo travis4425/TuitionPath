@@ -141,7 +141,15 @@ export type BillingModel =
   | "per_semester_block"
   | "flat_rate_band";
 
-export type VerificationStatus = "verified" | "estimated" | "needs_review" | "outdated";
+export type VerificationStatus =
+  | "verified"
+  | "verified_range"
+  | "estimated"
+  | "unverified"
+  | "needs_review"
+  | "outdated";
+
+export const DATASET_VERSION = "2026-12-29.v3";
 
 export type DegreeLevel = "bachelor" | "master" | "both";
 
@@ -233,8 +241,11 @@ export interface InstitutionBenchmark {
   allowUnderloadProration?: boolean;
   /** Mandatory one-time enrollment/admission fee billed in Semester 1 (e.g., UTokyo ¥282,000 ≈ $1,880). */
   oneTimeAdmissionFeeUsd?: number;
-  /** Claim-level provenance (BUG-010): native currency amount & billing unit from official source. */
+  /** Mandatory recurring annual student-union / semester / ancillary fees separate from tuition (e.g., TUM ~€340/yr, NUS MMF ~S$320/yr, LMU €200/yr). */
+  mandatoryAnnualFeesUsd?: number;
+  /** Claim-level provenance (BUG-010 / BUG-012): native currency amount & optional published range from official source. */
   nativeTuitionAmount?: number;
+  nativeTuitionRange?: { min: number; max: number };
   nativeTuitionCurrency?: string;
   nativeBillingPeriod?: "year" | "semester" | "credit" | "course";
   fxRateToUsd?: number;
@@ -258,6 +269,8 @@ export interface StudentHunterProfile {
   satScore?: number;
   degreeLevel?: "bachelor" | "master";
   studentStage?: StudentStage;
+  hasAdmissionOffer?: boolean;
+  nationality?: RegionCode;
   hasResearchOrOlympiad: boolean;
   hasCommunityLeadership: boolean;
   needsFinancialAid: boolean;
@@ -305,6 +318,8 @@ export interface InstitutionScholarship {
   minIelts?: number;
   /** Standardized exams required by the scholarship call (e.g. ["SAT"], ["GRE General Test"], ["TOLC"]). */
   requiredExams?: string[];
+  /** Explicit flag when scholarship requires a separate university admission offer prior to or concurrent with award consideration. */
+  requiresAdmissionOffer?: boolean;
   /** Mandatory eligibility checks not collected in the numeric profile (e.g. admission offer, nationality quota, embassy nomination, ISEE). */
   requiredExternalChecks?: string[];
   verificationStatus?: VerificationStatus;
@@ -382,7 +397,9 @@ export interface CollegeOption {
   billingModel?: BillingModel;
   allowUnderloadProration?: boolean;
   oneTimeAdmissionFeeUsd?: number;
+  mandatoryAnnualFeesUsd?: number;
   nativeTuitionAmount?: number;
+  nativeTuitionRange?: { min: number; max: number };
   nativeTuitionCurrency?: string;
   nativeBillingPeriod?: "year" | "semester" | "credit" | "course";
   entryCohort?: string;
@@ -437,8 +454,14 @@ export interface SemesterBreakdown {
   creditsRemainingAfter: number;
   tuitionBase: number;
   overloadTuition: number;
+  /** Pure tuition fees ONLY (excludes admission fee, mandatory student fees, and living costs). */
   tuition: number;
+  /** Mandatory one-time enrollment/admission fee billed in this term (e.g., UTokyo ¥282,000 in Sem 1). */
+  admissionFeeUsd: number;
+  /** Mandatory semester student-union / ancillary fees billed in this term (separate from tuition). */
+  mandatoryFeesUsd: number;
   livingCost: number;
+  /** Total Cost of Attendance for this term = tuition + admissionFeeUsd + mandatoryFeesUsd + livingCost. */
   grossCost: number;
   meritFixed: number;
   meritPercentWaiver: number;
@@ -466,7 +489,12 @@ export interface SemesterBreakdown {
 
 export interface YearBreakdown {
   year: number;
+  /** Pure tuition fees ONLY for this academic year. */
   tuition: number;
+  /** One-time admission/enrollment fee in this academic year (0 in Years 2+). */
+  admissionFeeUsd: number;
+  /** Mandatory student-union / ancillary semester fees in this academic year. */
+  mandatoryFeesUsd: number;
   livingCost: number;
   grossCost: number;
   meritScholarship: number;
@@ -537,7 +565,9 @@ export interface SimulationResult {
   billingBadge?: string;
   billingModel?: BillingModel;
   oneTimeAdmissionFeeUsd?: number;
+  mandatoryAnnualFeesUsd?: number;
   nativeTuitionAmount?: number;
+  nativeTuitionRange?: { min: number; max: number };
   nativeTuitionCurrency?: string;
   nativeBillingPeriod?: "year" | "semester" | "credit" | "course";
   entryCohort?: string;
@@ -564,6 +594,11 @@ export interface SimulationResult {
   totalCoopEarningsUsd: number;
   earlyOrDelayedSalaryImpactUsd: number;
   trueNetEconomicCostUsd: number;
+  /** 5-part transparent cost breakdown (BUG-014): totalGrossCost = tuition + admission + mandatoryFees + living. */
+  totalTuitionFeesUsd: number;
+  totalAdmissionFeesUsd: number;
+  totalMandatoryFeesUsd: number;
+  totalLivingCostUsd: number;
   totalGrossCost: number;
   totalAid: number;
   totalWorkIncome: number;

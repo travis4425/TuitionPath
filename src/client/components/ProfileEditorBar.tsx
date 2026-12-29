@@ -267,6 +267,25 @@ export function ProfileEditorBar({
                 />
               </label>
               <label>
+                <span>{language === "vi" ? "Bậc học" : "Degree level"}</span>
+                <select
+                  value={hunter.degreeLevel ?? "bachelor"}
+                  onChange={(e) =>
+                    onHunterChange({
+                      ...hunter,
+                      degreeLevel: e.target.value === "master" ? "master" : "bachelor",
+                    })
+                  }
+                >
+                  <option value="bachelor">
+                    {language === "vi" ? "Cử nhân (Bachelor)" : "Bachelor's (UG)"}
+                  </option>
+                  <option value="master">
+                    {language === "vi" ? "Thạc sĩ (Master)" : "Master's (Grad)"}
+                  </option>
+                </select>
+              </label>
+              <label>
                 <span>{t("profile.ielts")}</span>
                 <NumericDraftInput
                   value={hunter.ieltsScore}
@@ -276,9 +295,38 @@ export function ProfileEditorBar({
                   onCommit={(v) => onHunterChange({ ...hunter, ieltsScore: v })}
                 />
               </label>
+              <label>
+                <span>{language === "vi" ? "Điểm SAT (tùy chọn)" : "SAT (optional)"}</span>
+                <NumericDraftInput
+                  value={hunter.satScore ?? 0}
+                  min={0}
+                  max={1600}
+                  step={10}
+                  onCommit={(v) =>
+                    onHunterChange({
+                      ...hunter,
+                      satScore: v > 0 ? v : undefined,
+                    })
+                  }
+                />
+              </label>
             </div>
 
             <div className="hunter-checks">
+              <label className="check-pill">
+                <input
+                  type="checkbox"
+                  checked={Boolean(hunter.hasAdmissionOffer)}
+                  onChange={(e) =>
+                    onHunterChange({ ...hunter, hasAdmissionOffer: e.target.checked })
+                  }
+                />
+                <span>
+                  {language === "vi"
+                    ? "Đã có thư mời nhập học (Offer)"
+                    : "Holds admission offer"}
+                </span>
+              </label>
               <label className="check-pill">
                 <input
                   type="checkbox"
