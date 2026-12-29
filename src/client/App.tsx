@@ -250,6 +250,15 @@ export function App() {
       return true;
     }
   });
+  const [heroExpanded, setHeroExpanded] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      return window.localStorage.getItem(GUIDE_DISMISSED_STORAGE_KEY) !== "1";
+    } catch {
+      return true;
+    }
+  });
+  const [heroPinnedOpen, setHeroPinnedOpen] = useState(false);
 
   const [profile, setProfile] = useState<StudentProfile>(DEFAULT_PROFILE);
   const [hunter, setHunter] = useState<StudentHunterProfile>(DEFAULT_HUNTER);
@@ -1240,6 +1249,8 @@ export function App() {
 
   const handleDismissGuide = useCallback(() => {
     setGuideOpen(false);
+    setHeroExpanded(false);
+    setHeroPinnedOpen(false);
     if (typeof window !== "undefined") {
       try {
         window.localStorage.setItem(GUIDE_DISMISSED_STORAGE_KEY, "1");
@@ -1248,6 +1259,15 @@ export function App() {
       }
     }
   }, []);
+
+  // UX-006: Automatically collapse Hero & Quick Start once user starts planning (selects >=1 school),
+  // unless user explicitly toggled the 3D Globe hero back open.
+  useEffect(() => {
+    if (options.length > 0 && !heroPinnedOpen) {
+      setHeroExpanded(false);
+      setGuideOpen(false);
+    }
+  }, [options.length, heroPinnedOpen]);
 
   const navBarRef = useRef<HTMLElement | null>(null);
   const navBtnRefs = useRef<Record<AppPage, HTMLButtonElement | null>>({
@@ -1714,36 +1734,96 @@ export function App() {
           <div key={`${page}-${textDir}`} className="page-stage">
             {page === "tuition" && (
               <>
-                <MissionHero
-                  institutions={institutions}
-                  totalSchools={institutions.length}
-                  totalScholarships={scholarships.length}
-                  currency={currency}
-                  onStartCompare={() => {
-                    document
-                      .getElementById("picker-heading")
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }}
-                  onOpenPage={(targetPage) => navigateTo(targetPage)}
-                  onSelectInstitution={(institutionId, continent, region) => {
-                    setInlineContinent(continent);
-                    setInlineRegion(region);
-                    setInlineVnCity("ALL");
-                    const inst = institutions.find((i) => i.id === institutionId);
-                    if (inst && !selectedInstitutionIds.has(inst.id)) {
-                      handleToggleInstitution(inst);
-                    }
-                    document
-                      .getElementById("picker-heading")
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }}
-                />
+                {heroExpanded ? (
+                  <>
+                    <MissionHero
+                      institutions={institutions}
+                      totalSchools={institutions.length}
+                      totalScholarships={scholarships.length}
+                      currency={currency}
+                      onStartCompare={() => {
+                        setHeroExpanded(false);
+                        setHeroPinnedOpen(false);
+                        document
+                          .getElementById("picker-heading")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                      onOpenPage={(targetPage) => navigateTo(targetPage)}
+                      onSelectInstitution={(institutionId, continent, region) => {
+                        setInlineContinent(continent);
+                        setInlineRegion(region);
+                        setInlineVnCity("ALL");
+                        const inst = institutions.find((i) => i.id === institutionId);
+                        if (inst && !selectedInstitutionIds.has(inst.id)) {
+                          handleToggleInstitution(inst);
+                        }
+                        setHeroExpanded(false);
+                        setHeroPinnedOpen(false);
+                        document
+                          .getElementById("picker-heading")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                    />
 
-                <OnboardingBanner
-                  visible={guideOpen}
-                  onDismiss={handleDismissGuide}
-                  onSelectStep={navigateTo}
-                />
+                    <OnboardingBanner
+                      visible={guideOpen}
+                      onDismiss={handleDismissGuide}
+                      onSelectStep={navigateTo}
+                    />
+                  </>
+                ) : (
+                  <div className="hero-collapsed-bar" role="region" aria-label="UniAtlas overview bar">
+                    <div className="hero-collapsed-info">
+                      <span className="hero-collapsed-dot" aria-hidden="true" />
+                      <span>
+                        {language === "vi"
+                          ? `${institutions.length || 111} trường (21 đối chiếu .edu · 90 tham khảo) · ${scholarships.length || 117} học bổng · 35 quốc gia .gov`
+                          : `${institutions.length || 111} universities (21 .edu-verified · 90 benchmarks) · ${scholarships.length || 117} scholarships · 35 .gov countries`}
+                      </span>
+                    </div>
+                    <div className="hero-collapsed-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        aria-expanded={heroExpanded}
+                        onClick={() => {
+                          setHeroPinnedOpen(true);
+                          setHeroExpanded(true);
+                        }}
+                      >
+                        {language === "vi" ? "🌐 Mở bản đồ 3D & Giới thiệu" : "🌐 Show 3D Globe & Intro"}
+                      </button>
+                      {!guideOpen && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => {
+                            setHeroPinnedOpen(true);
+                            setHeroExpanded(true);
+                            setGuideOpen(true);
+                          }}
+                        >
+                          {language === "vi" ? "Hướng dẫn 3 bước" : "3-Step Guide"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {heroExpanded && options.length > 0 && (
+                  <div className="hero-collapse-toggle-row">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setHeroPinnedOpen(false);
+                        setHeroExpanded(false);
+                      }}
+                    >
+                      {language === "vi" ? "▲ Thu gọn bản đồ 3D để tập trung so sánh" : "▲ Collapse 3D Globe & focus on comparison"}
+                    </button>
+                  </div>
+                )}
 
                 <div className="static-data-note" role="note">
                   {t("tuition.staticNote")}

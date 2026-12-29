@@ -135,8 +135,24 @@ export function FundingGapReadinessPanel({
               </div>
 
               <dl className="dti-metrics">
+                {isHypothetical && res.baselineFundingGapUsd !== undefined && (
+                  <div className="dti-metric-baseline">
+                    <dt>
+                      {language === "vi"
+                        ? "Thiếu hụt cơ sở (Chưa có HB)"
+                        : "Baseline Gap (No Confirmed Aid)"}
+                    </dt>
+                    <dd className="mono">{money(res.baselineFundingGapUsd)}</dd>
+                  </div>
+                )}
                 <div>
-                  <dt>{t("gap.totalGap")}</dt>
+                  <dt>
+                    {isHypothetical
+                      ? language === "vi"
+                        ? "Thiếu hụt giả định (Nếu trúng HB)"
+                        : "Hypothetical Gap (If Awarded)"
+                      : t("gap.totalGap")}
+                  </dt>
                   <dd className="mono">{money(res.totalFundingGapUsd)}</dd>
                 </div>
                 <div>

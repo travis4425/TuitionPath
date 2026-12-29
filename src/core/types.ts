@@ -611,6 +611,10 @@ export interface SimulationResult {
   costToSalaryMultiple: number;
   /** Distinguishes guaranteed baseline costs from hypothetical scenarios containing unconfirmed scholarships (BUG-016). */
   fundingCertainty?: "guaranteed" | "conditional" | "hypothetical";
+  /** Baseline unfunded gap WITHOUT any unconfirmed/hypothetical scholarship applied (BUG-019). */
+  baselineFundingGapUsd?: number;
+  /** Baseline total net cost WITHOUT any unconfirmed/hypothetical scholarship applied (BUG-019). */
+  baselineTotalNetCostUsd?: number;
   /** Official Year-1 Visa Proof-of-Funds readiness check (excludes future part-time wages). */
   visaPof: VisaPofEvaluation;
   /** Actual weekly work hours applied after host-country legal cap clamping. */
@@ -642,6 +646,7 @@ export interface PlaybookAction {
   detail: string;
   targetOptionName?: string;
   priority: "high" | "medium";
+  certainty?: "confirmed" | "hypothetical";
   params?: Record<string, string | number>;
 }
 

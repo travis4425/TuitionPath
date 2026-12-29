@@ -3,26 +3,26 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-uniatlas--eight.vercel.app-0B1F3A?logo=vercel)](https://uniatlas-eight.vercel.app)
 [![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-F59E0B)](https://cosmohacks.devpost.com/)
 [![Languages](https://img.shields.io/badge/Languages-16%20Verified%20Offline-047857)](#16-verified-offline-languages)
-[![Tests](https://img.shields.io/badge/Tests-130%20passing%20(23%20suites)-059669)](#verification--security)
+[![Tests](https://img.shields.io/badge/Tests-139%20passing%20(23%20suites)-059669)](#verification--security)
 [![Database](https://img.shields.io/badge/Supabase-PostgreSQL%20RLS-3ECF8E?logo=supabase)](#cloud-architecture-vercel--supabase)
 
 > **Cosmo Hacks 2026 Submission · Division: `College/University`**  
 > **Live Production App:** https://uniatlas-eight.vercel.app  
 > **Target Tracks:** College/University Main Division + **GradBuddy Best Overall Project** (Helping students make informed decisions about paying for education)
 
-**UniAtlas** is an **evidence-based education affordability & study-abroad risk simulator** — a 100%-independent full-stack TypeScript platform that helps students compare **111 universities across 35 countries and 6 continents** (with explicit claim-level **`Source-verified`** vs **`Estimated benchmark`** provenance badges), evaluate **117 scholarships** under a strict **4-state eligibility engine** (`ELIGIBLE`, `INELIGIBLE`, `INSUFFICIENT_INFORMATION`, `MANUAL_REVIEW_REQUIRED`), model **fixed vs. variable billing & stress-test risks**, verify **35 countries' `.gov` student-work & Visa Proof-of-Funds laws**, and run multi-step planning workflows with a **hallucination-guarded Decision Copilot** — live on **Vercel (`sin1`) + Supabase PostgreSQL RLS (`ap-southeast-1`)** with **$0 offline fallback**.
+**UniAtlas** is an **evidence-based education affordability & study-abroad risk simulator** — a 100%-independent full-stack TypeScript platform that helps students compare **111 universities (21 `.edu`-verified · 90 estimated benchmarks) across 35 countries and 6 continents**, evaluate **117 scholarships** under a strict **4-state eligibility engine** (`ELIGIBLE`, `INELIGIBLE`, `INSUFFICIENT_INFORMATION`, `MANUAL_REVIEW_REQUIRED`), model **fixed vs. variable billing & stress-test risks**, verify **35 countries' `.gov` student-work & Visa Proof-of-Funds laws**, and run multi-step planning workflows with a **hallucination-guarded Decision Copilot** — live on **Vercel (`sin1`) + Supabase PostgreSQL RLS (`ap-southeast-1`)** with **$0 offline fallback**.
 
 ---
 
 ## Core Capabilities
 
 ### 1. Side-by-Side Comparison Matrix & Visual Tuition Diff (`src/core/comparison-matrix.ts` + `ComparisonMatrix.tsx`)
-- **Free 1-to-5 University Comparison:** Filter **111 verified universities** across **6 continents, 35 countries** (including 14 Vietnamese universities across 5 cities and 48 European universities across Western, Northern, Southern & Central Europe), and **8 major fields** (`CS & AI`, `Engineering`, `Business & Finance`, `Medicine & Health`, `Natural Sciences`, `Design & Architecture`, `Law & Policy`, `Humanities & Media`).
+- **Free 1-to-5 University Comparison:** Filter **111 universities (21 `.edu`-verified · 90 estimated benchmarks)** across **6 continents, 35 countries** (including 14 Vietnamese universities across 5 cities and 48 European universities across Western, Northern, Southern & Central Europe), and **8 major fields** (`CS & AI`, `Engineering`, `Business & Finance`, `Medicine & Health`, `Natural Sciences`, `Design & Architecture`, `Law & Policy`, `Humanities & Media`).
 - **Real Decision Matrix (not just cards):** Sticky metric column comparing **Published Sticker Price**, **Best Eligible Scholarship** (with 1-click Apply), **Potential Net Tuition**, **Billing Structure** (per-credit, per-course, per-semester block, and multi-year tuition step schedules), **3-year vs. 4-year Duration**, **Co-op/OJT**, **Year-1 Visa Proof-of-Funds (`.gov`)**, **Legal Work Caps & Waiting Periods (`.gov`)**, and **Post-Study Work Visas (`.gov`)**.
 - **Interactive Analytical Controls:** *"Differences only"* toggle, *"Pin baseline"* (`+$X` / `-$X` deltas), Best-in-Row highlights, Quick Verdict Strip, and an interactive **Tuition Visual Diff Chart** (`TuitionVisualDiffChart.tsx`).
 
 ### 2. Global Scholarship Hub & Counterfactual Upgrade Coach (`src/core/scholarships.ts` + `ScholarshipHubPanel.tsx`)
-- **116 Verified HTTPS Scholarships** (university, government, corporate, need-based, and tuition waivers) strictly audited for zero broken links.
+- **117 Scholarships with Official HTTPS Source Links** (university, government, corporate, need-based, and tuition waivers) audited via `npm run verify-links` and evaluated under a 4-state eligibility engine.
 - **Honest Eligibility Gating:** Evaluates GPA (4.0 & VN 10-point converter), IELTS, incoming vs. current student stage, research/Olympiad portfolio, leadership/essays, and financial need — displaying exact criteria met counts, blocking reasons, renewal GPA rules, and bond warnings (e.g., NUS 3-year MOE service obligation).
 - **Counterfactual Scholarship Unlock Bar (`computeProfileUpgradeImpacts`):** Shows students the exact dollar value unlocked by improving GPA (+0.2 / +0.5), IELTS (+0.5 / +1.0), or building a leadership/research portfolio.
 
@@ -53,7 +53,7 @@
 Browser (Vite React 19 SPA · 16 lazy i18n packs · Be Vietnam Pro)
   ├── Static Assets & SPA ──▶ Vercel Global Edge CDN (dist/)
   └── /api/* Requests ──────▶ Vercel Serverless Function (api/index.ts · Node 26 · Fluid Compute · sin1 Singapore)
-                                ├── Core Engines: 111 Schools · 116 Scholarships · 35 .gov Policies · Finance/Knapsack · Copilot v2
+                                ├── Core Engines: 111 Schools (21 .edu-verified · 90 benchmarks) · 117 Scholarships · 35 .gov Policies · Exact Multiple-Choice Knapsack DP · Copilot v2
                                 ├── Saved Plans ─▶ Supabase PostgreSQL (ap-southeast-1 Singapore)
                                 │                    ├── public.saved_plans (Header-scoped RLS via X-UniAtlas-Session + 20-plan trigger cap)
                                 │                    └── public.partner_referrals (Future opt-in agency handoff · RLS locked 401 public)
@@ -65,8 +65,9 @@ Browser (Vite React 19 SPA · 16 lazy i18n packs · Be Vietnam Pro)
 | Method | Route | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Service health & `College/University` division metadata |
-| `GET` | `/api/institutions` | 111 verified universities across 35 countries & 6 continents |
-| `GET` | `/api/scholarships` | 116 verified HTTPS scholarships + 5-stage hunting playbook |
+| `GET` | `/api/metadata` | Single-source catalog metadata (`CATALOG_METADATA`: 111 schools, 21 verified, 90 benchmarks, 117 scholarships, 35 countries) |
+| `GET` | `/api/institutions` | 111 universities (21 `.edu`-verified · 90 regional benchmarks) across 35 countries & 6 continents |
+| `GET` | `/api/scholarships` | 117 scholarships with official HTTPS links + 5-stage hunting playbook |
 | `GET` | `/api/country-policies` | All 35 countries' verified 2025–2026 `.gov` work, wage & Visa PoF policies |
 | `GET` | `/api/presets` | Baseline profile & configuration templates |
 | `GET` | `/api/i18n/:lang` | Serves any of the 16 verified offline language bundles |
@@ -119,8 +120,8 @@ UniAtlas strictly separates **URL reachability** from **claim-level data verific
 
 ```bash
 npm run typecheck    # tsc --noEmit (strict mode incl. api/index.ts) -> exit 0
-npm test             # 130/130 pass across 23 suites (incl. tests/golden-accuracy.test.ts) -> exit 0
-npm run build        # Vite production bundle (463 kB main chunk, 0 warnings) -> exit 0
+npm test             # 139/139 pass across 23 suites (incl. tests/golden-accuracy.test.ts) -> exit 0
+npm run build        # Vite production bundle (0 warnings) -> exit 0
 npm run verify-links # Offline claim provenance + live HTTP reachability across all 319 unique URLs
 ```
 
@@ -133,10 +134,10 @@ npm run verify-links # Offline claim provenance + live HTTP reachability across 
 
 - **Opt-In Study-Abroad Partner Handoff (`partner_referrals` schema ready):** Allow students who explicitly opt in (`consent_given = true`) to send their verified 5-school comparison, GPA/IELTS snapshot, and target scholarships directly to a partner education agency via Supabase Database Webhooks — while keeping UniAtlas's core data 100% independent.
 - **Live Daily FX Feed & Major-Specific Tuition Tiers:** Complement published base schedules with cached daily exchange rates across native school currencies (`EUR`, `GBP`, `JPY`, `KRW`, `AUD`, `CAD`, `VND`, `USD`) and granular per-major pricing.
-- **Scholarship Description Full Localization:** Pre-compile verified native translations for all 116 international scholarship descriptions across priority languages at build time.
+- **Scholarship Description Full Localization:** Pre-compile verified native translations for all 117 international scholarship descriptions across priority languages at build time.
 
 ---
 
 ## AI Usage Disclosure
 
-Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, research verification workflows, 16-language localization packs, automated test suites, UI/UX polish, and security auditing. Every university tuition figure, scholarship eligibility rule, and 35-country student-work / Visa Proof-of-Funds law links directly to its official `.edu` or `.gov` source, and all financial calculations, 16-language parity (`665 × 16`), Supabase RLS isolation, and live user flows are verified by **122 automated tests** and live production browser QA.
+Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, research verification workflows, 16-language localization packs, automated test suites, UI/UX polish, and security auditing. Every university tuition figure (explicitly tagged as 21 `.edu`-verified schedules/ranges or 90 estimated regional benchmarks), scholarship eligibility rule, and 35-country student-work / Visa Proof-of-Funds law links directly to its official `.edu` or `.gov` source, and all financial calculations, 16-language parity (`665 × 16`), Supabase RLS isolation, and live user flows are verified by **139 automated tests** (23 suites) and live production browser QA.

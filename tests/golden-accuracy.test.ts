@@ -1,11 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { exportComparisonMarkdown } from "../src/core/export.js";
 import {
   buildVerifiedAidCatalog,
   compareOptions,
   optimizeAidKnapsack,
   simulateCollegeOption,
 } from "../src/core/finance.js";
+import { CATALOG_METADATA } from "../src/core/metadata.js";
 import {
   VERIFIED_INSTITUTIONS,
   findInstitutionById,
@@ -326,6 +330,42 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     assert.equal(fresh[1].verificationStatus, "verified_range");
   });
 
+  it("BUG-011 (Legacy v1 without datasetVersion): migrates stale fees while preserving active scholarship re-applied against fresh catalog", () => {
+    const legacyRaw = JSON.stringify({
+      v: 1,
+      profile: BASE_PROFILE,
+      hunter: STRONG_UG_HUNTER,
+      whatIf: { loseMeritAfterYear1: false },
+      options: [
+        {
+          ...institutionToCollegeOption(findInstitutionById("kaist-korea")!),
+          annualTuitionYears1To2: 9_999,
+          annualTuitionYears3To4: 9_999,
+          activeScholarshipId: "kaist-intl-full",
+          activeScholarshipName: "KAIST International Undergraduate Scholarship",
+          tuitionPercentScholarship: 100,
+        },
+      ],
+    });
+    const parsed = parseWorkspaceSnapshot(legacyRaw, {
+      profile: BASE_PROFILE,
+      hunter: STRONG_UG_HUNTER,
+    });
+    assert.ok(parsed);
+    assert.equal(parsed.datasetVersion, undefined, "Legacy payload had no datasetVersion");
+
+    const { options: migrated, refreshedCount } = rehydrateOptionsFromCatalog(
+      parsed.options,
+      VERIFIED_INSTITUTIONS,
+      INSTITUTION_SCHOLARSHIPS,
+    );
+    assert.equal(refreshedCount, 1);
+    const kaistFresh = findInstitutionById("kaist-korea")!;
+    assert.equal(migrated[0].annualTuitionYears1To2, kaistFresh.annualTuitionYears1To2);
+    assert.equal(migrated[0].activeScholarshipId, "kaist-intl-full");
+    assert.equal(migrated[0].tuitionPercentScholarship, 100);
+  });
+
   it("BUG-013: University of Sydney VC International Scholarship never falsely returns ELIGIBLE without admission offer", () => {
     const usyd = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "usyd-vc-intl-au")!;
     assert.ok(usyd);
@@ -408,24 +448,124 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     assert.ok((optRes.excludedConflictsCount ?? 0) >= 1, "Must record excluded conflicting award count");
   });
 
-  it("BUG-016: Hypothetical unconfirmed scholarship does not produce guaranteed savings claims in playbook", () => {
+  it("BUG-016 & BUG-019: Playbook and Markdown export strictly separate Baseline (Without confirmed scholarship) from Hypothetical (Unconfirmed award)", () => {
     const kaistBase = institutionToCollegeOption(findInstitutionById("kaist-korea")!);
-    const utokyoBase = institutionToCollegeOption(findInstitutionById("utokyo-japan")!);
+    const tumBase = institutionToCollegeOption(findInstitutionById("tum-munich")!);
     const kaistSchol = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "kaist-intl-full")!;
     const kaistWithHyp = applyScholarshipToOption(kaistBase, kaistSchol);
 
-    const summary = compareOptions([kaistWithHyp, utokyoBase], BASE_PROFILE);
+    const summary = compareOptions([kaistWithHyp, tumBase], BASE_PROFILE, {
+      includeLivingCosts: false,
+    });
     const kaistSim = summary.results.find((r) => r.optionId === kaistWithHyp.id)!;
-    const utokyoSim = summary.results.find((r) => r.optionId === utokyoBase.id)!;
+    const tumSim = summary.results.find((r) => r.optionId === tumBase.id)!;
 
     assert.equal(kaistSim.fundingCertainty, "hypothetical");
-    assert.equal(utokyoSim.fundingCertainty, "guaranteed");
+    assert.equal(tumSim.fundingCertainty, "guaranteed");
+    assert.ok(
+      (kaistSim.baselineFundingGapUsd ?? 0) > kaistSim.totalFundingGapUsd,
+      "KAIST baseline gap (without confirmed scholarship) must exceed its $0 hypothetical gap",
+    );
 
-    const arb = summary.playbook.find((a) => a.id === "pathway-arbitrage");
-    if (arb && summary.lowestDebtOptionId === kaistWithHyp.id) {
-      assert.match(arb.title, /hypothetical/i, "Arbitrage playbook title must disclose hypothetical aid");
-      assert.match(arb.detail, /unconfirmed|conditional/i, "Arbitrage detail must disclose unconfirmed aid");
+    // Confirmed baseline recommendation must NEVER recommend KAIST over TUM using unconfirmed aid
+    const baselineArb = summary.playbook.find((a) => a.id === "pathway-arbitrage");
+    if (baselineArb) {
+      assert.equal(baselineArb.certainty, "confirmed");
+      assert.match(baselineArb.title, /without confirmed scholarship/i);
+      if ((tumSim.baselineFundingGapUsd ?? 0) < (kaistSim.baselineFundingGapUsd ?? 0)) {
+        assert.equal(baselineArb.targetOptionName, tumSim.optionName);
+      }
     }
+
+    // Separate hypothetical card must be explicitly tagged hypothetical & unconfirmed
+    const hypArb = summary.playbook.find((a) => a.id === "pathway-arbitrage-hypothetical");
+    assert.ok(hypArb, "Must emit a separate hypothetical playbook card when unconfirmed aid changes outcome");
+    assert.equal(hypArb.certainty, "hypothetical");
+    assert.match(hypArb.title, /hypothetical/i);
+    assert.match(hypArb.detail, /without confirmed scholarship/i);
+
+    // Markdown export must include Scenario Separation section
+    const md = exportComparisonMarkdown(BASE_PROFILE, summary, "USD");
+    assert.match(md, /Scenario Separation \(Without Confirmed Scholarship vs\. Hypothetical\)/);
+    assert.match(md, /Lowest Baseline Funding Gap \(Without Confirmed Scholarship\)/);
+  });
+
+  it("BUG-020: Multiple-Choice 0/1 Knapsack DP finds global optimum (beats greedy counterexample A=$7k/60% vs B=$6k/50% + C=$6k/50%)", () => {
+    const items = [
+      {
+        id: "schol-a",
+        name: "Scholarship A (60% waiver)",
+        category: "scholarship" as const,
+        annualValueUsd: 7_000,
+        weeklyHours: 0,
+        tuitionWaiverPercent: 60,
+        certainty: "hypothetical" as const,
+      },
+      {
+        id: "schol-b",
+        name: "Scholarship B (50% waiver)",
+        category: "scholarship" as const,
+        annualValueUsd: 6_000,
+        weeklyHours: 0,
+        tuitionWaiverPercent: 50,
+        certainty: "hypothetical" as const,
+      },
+      {
+        id: "schol-c",
+        name: "Scholarship C (50% waiver)",
+        category: "scholarship" as const,
+        annualValueUsd: 6_000,
+        weeklyHours: 0,
+        tuitionWaiverPercent: 50,
+        certainty: "hypothetical" as const,
+      },
+    ];
+
+    // Target gap $12,000: Greedy picks A ($7,000, 60%) and leaves $5,000 gap;
+    // Exact DP MUST pick B + C ($12,000, 100%) and close the entire gap!
+    const exact12k = optimizeAidKnapsack(items, 20, 12_000);
+    const chosenIds12k = exact12k.selectedItems.map((i) => i.id).sort();
+    assert.deepEqual(chosenIds12k, ["schol-b", "schol-c"]);
+    assert.equal(exact12k.totalAnnualValueUsd, 12_000);
+    assert.equal(exact12k.remainingGapUsd, 0);
+    assert.equal(exact12k.stopReason, "gap_closed_min_hours");
+
+    // Target gap $15,000 (uncoverable by 0-hour awards alone): Exact DP MUST still maximize to $12,000 (B + C), not $7,000 (A)
+    const exact15k = optimizeAidKnapsack(items, 0, 15_000);
+    const chosenIds15k = exact15k.selectedItems.map((i) => i.id).sort();
+    assert.deepEqual(chosenIds15k, ["schol-b", "schol-c"]);
+    assert.equal(exact15k.totalAnnualValueUsd, 12_000);
+    assert.equal(exact15k.remainingGapUsd, 3_000);
+  });
+
+  it("BUG-022: Single-source CATALOG_METADATA matches live catalogs and README has zero stale/contradictory counts", () => {
+    assert.equal(CATALOG_METADATA.totalInstitutions, VERIFIED_INSTITUTIONS.length);
+    assert.equal(CATALOG_METADATA.totalScholarships, INSTITUTION_SCHOLARSHIPS.length);
+    assert.equal(CATALOG_METADATA.totalCountries, Object.keys(COUNTRY_POLICIES).length);
+    assert.equal(
+      CATALOG_METADATA.verifiedInstitutions + CATALOG_METADATA.benchmarkInstitutions,
+      CATALOG_METADATA.totalInstitutions,
+    );
+
+    const readme = fs.readFileSync(path.resolve(process.cwd(), "README.md"), "utf8");
+    assert.ok(
+      !readme.includes("111 verified universities"),
+      "README must not claim all 111 universities are verified",
+    );
+    assert.ok(
+      !readme.includes("116 Verified") && !readme.includes("116 verified") && !readme.includes("116 Scholarships") && !readme.includes("116 international"),
+      "README must not contain stale 116 scholarship counts (actual is 117)",
+    );
+    assert.ok(
+      !readme.includes("122 automated tests") && !readme.includes("130/130") && !readme.includes("130 passing"),
+      "README must not contain stale 122 or 130 test counts",
+    );
+    assert.ok(readme.includes(`${CATALOG_METADATA.totalScholarships}`), "README must reflect live scholarship count");
+    assert.ok(
+      readme.includes(`${CATALOG_METADATA.verifiedInstitutions}`) &&
+        readme.includes(`${CATALOG_METADATA.benchmarkInstitutions}`),
+      "README must reflect exact verified + benchmark split",
+    );
   });
 
   it("BUG-018: Optimizer stops immediately with 0 items and 0 work hours when Funding Gap is already $0", () => {

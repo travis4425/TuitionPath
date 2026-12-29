@@ -87,6 +87,7 @@ export function WhatIfPanel({
           id="lose-merit-toggle"
           type="button"
           role="switch"
+          aria-label={t("whatif.loseMerit")}
           aria-checked={loseMerit}
           className={`switch-btn ${loseMerit ? "is-on" : ""}`}
           onClick={() => onChange({ ...whatIf, loseMeritAfterYear1: !loseMerit })}
@@ -106,6 +107,7 @@ export function WhatIfPanel({
           id="include-living-toggle"
           type="button"
           role="switch"
+          aria-label={t("whatif.includeLiving")}
           aria-checked={includeLiving}
           className={`switch-btn switch-neutral ${includeLiving ? "is-on" : ""}`}
           onClick={() => onChange({ ...whatIf, includeLivingCosts: !includeLiving })}

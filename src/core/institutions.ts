@@ -2,7 +2,7 @@ import type { CollegeOption, InstitutionBenchmark, MajorField, VerificationStatu
 
 /**
  * Curated real-world undergraduate tuition, majors & cost-of-attendance benchmarks
- * covering 111 verified universities across 35 countries & all 6 continents
+ * covering 111 universities (21 .edu-verified flagship schedules & ranges · 90 regional benchmarks) across 35 countries & all 6 continents
  * (including 5 Vietnamese cities/provinces, Western/Northern/Southern/Central Europe,
  * Americas, Oceania, Asia, and Middle East/Africa). Published 2025–2026 / 2026–2027 schedules.
  * Vietnam entries are converted at 1 USD ≈ 25,400 VND for unified comparison.

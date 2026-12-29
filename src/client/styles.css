@@ -8066,3 +8066,174 @@ a:focus-visible {
   background: rgba(129, 140, 248, 0.2);
   color: #c7d2fe;
 }
+
+/* ==================== V5 AUDIT POLISH: HERO COLLAPSE, HYPOTHETICAL BADGES & MOBILE ==================== */
+.hero-collapsed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.hero-collapsed-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hero-collapsed-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4f46e5, #0ea5a4);
+  flex-shrink: 0;
+}
+
+.hero-collapsed-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hero-collapse-toggle-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 12px;
+}
+
+.playbook-cat-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.playbook-certainty-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.playbook-certainty-pill.is-confirmed {
+  background: rgba(5, 150, 105, 0.12);
+  color: #047857;
+  border: 1px solid rgba(5, 150, 105, 0.28);
+}
+
+.playbook-certainty-pill.is-hypothetical {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.34);
+}
+
+.playbook-card.priority-hypothetical {
+  border-left: 3px solid #d97706;
+  background: linear-gradient(180deg, rgba(254, 243, 199, 0.28), var(--surface));
+}
+
+.matrix-hypothetical-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.32);
+}
+
+.dti-metric-baseline {
+  border-left: 3px solid #047857;
+  padding-left: 8px;
+}
+
+[data-theme="dark"] .playbook-certainty-pill.is-confirmed {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .playbook-certainty-pill.is-hypothetical,
+[data-theme="dark"] .matrix-hypothetical-pill {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .playbook-card.priority-hypothetical {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.12), var(--surface));
+}
+
+@media (max-width: 768px) {
+  .hero-collapsed-bar {
+    padding: 10px 12px;
+  }
+
+  .selected-sticky-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .selected-sticky-chips {
+    gap: 6px;
+  }
+
+  .selected-school-chip-name {
+    max-width: 135px;
+  }
+
+  .matrix-tabs-bar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .matrix-tab-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .selector-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .selector-page-btns {
+    justify-content: space-between;
+  }
+
+  .hero-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-collapsed-actions {
+    width: 100%;
+  }
+
+  .hero-collapsed-actions .btn {
+    flex: 1 1 auto;
+  }
+}

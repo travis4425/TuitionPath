@@ -6,6 +6,7 @@ import { isWorldLanguageCode } from "../client/world-languages.js";
 import { ALL_COUNTRY_POLICIES } from "../core/country-policies.js";
 import { exportComparisonCsv, exportComparisonMarkdown } from "../core/export.js";
 import { compareOptions, optimizeAidKnapsack } from "../core/finance.js";
+import { CATALOG_METADATA } from "../core/metadata.js";
 import { STUDENT_PRESETS } from "../core/presets.js";
 import { VERIFIED_INSTITUTIONS } from "../core/institutions.js";
 import { INSTITUTION_SCHOLARSHIPS, SCHOLARSHIP_HUNTING_PLAYBOOK } from "../core/scholarships.js";
@@ -200,6 +201,10 @@ export function createApp(options: AppOptions = {}): express.Express {
 
   app.get("/api/health", (_req: Request, res: Response) => {
     res.status(200).json({ ok: true, division: "College/University" });
+  });
+
+  app.get("/api/metadata", (_req: Request, res: Response) => {
+    res.status(200).json(CATALOG_METADATA);
   });
 
   app.get("/api/presets", (_req: Request, res: Response) => {

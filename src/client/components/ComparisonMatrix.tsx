@@ -440,23 +440,56 @@ export function ComparisonMatrix({
         {
           id: "potentialNet",
           labelKey: "matrix.rowPotentialNet",
-          renderCell: (col) => (
-            <div className="matrix-net-cell">
-              <div className="matrix-val-inline">
-                <span className="mono matrix-strong-num text-emerald">
-                  {money(col.potentialNetTuitionUsd)}
-                </span>
-                {isBest("potentialNet", col.option.id) && (
-                  <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+          renderCell: (col) => {
+            const hasSimulatedPending =
+              Boolean(col.result.activeScholarshipName) ||
+              col.result.fundingCertainty === "hypothetical";
+            const hasDiscount = col.potentialSavingsUsd > 0;
+            return (
+              <div className="matrix-net-cell">
+                <div className="matrix-val-inline">
+                  <span className="mono matrix-strong-num text-emerald">
+                    {money(col.potentialNetTuitionUsd)}
+                  </span>
+                  {hasDiscount && (
+                    <span className="matrix-hypothetical-pill">
+                      {language === "vi" ? "Giả định" : "Hypothetical"}
+                    </span>
+                  )}
+                  {isBest("potentialNet", col.option.id) && (
+                    <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                  )}
+                </div>
+                {hasDiscount ? (
+                  <>
+                    <span className="matrix-savings-sub mono">
+                      {t("matrix.saveBadge", { v: money(col.potentialSavingsUsd) })} ·{" "}
+                      {language === "vi"
+                        ? `Chưa có HB: ${money(col.totalPublishedTuitionUsd)}`
+                        : `Without confirmed aid: ${money(col.totalPublishedTuitionUsd)}`}
+                    </span>
+                    <span className="matrix-muted-sub">
+                      {hasSimulatedPending
+                        ? language === "vi"
+                          ? `Mô phỏng: ${col.result.activeScholarshipName ?? "HB chờ xét"} (chưa xác nhận)`
+                          : `Simulated: ${col.result.activeScholarshipName ?? "Pending award"} (unconfirmed)`
+                        : col.bestEligible
+                          ? language === "vi"
+                            ? `Nếu trúng: ${col.bestEligible.scholarship.name}`
+                            : `If awarded: ${col.bestEligible.scholarship.name}`
+                          : null}
+                    </span>
+                  </>
+                ) : (
+                  <span className="matrix-muted-sub">
+                    {language === "vi"
+                      ? "Học phí gốc (chưa áp dụng học bổng)"
+                      : "Baseline tuition (no scholarship applied)"}
+                  </span>
                 )}
               </div>
-              {col.potentialSavingsUsd > 0 && (
-                <span className="matrix-savings-sub mono">
-                  {t("matrix.saveBadge", { v: money(col.potentialSavingsUsd) })}
-                </span>
-              )}
-            </div>
-          ),
+            );
+          },
         },
         {
           id: "scholCount",
@@ -751,17 +784,31 @@ export function ComparisonMatrix({
         )}
         {verdict.lowestNetTuition && (
           <div className="matrix-verdict-card is-highlight">
-            <span className="matrix-verdict-label">{t("matrix.verdictLowestNet")}</span>
+            <span className="matrix-verdict-label">
+              {verdict.lowestNetTuition.potentialSavingsUsd > 0
+                ? language === "vi"
+                  ? "Học phí sau HB thấp nhất (Giả định)"
+                  : "Lowest Potential Net Tuition (Hypothetical)"
+                : t("matrix.verdictLowestNet")}
+            </span>
             <strong className="matrix-verdict-school">{verdict.lowestNetTuition.option.name}</strong>
             <span className="matrix-verdict-val mono text-emerald">
               {money(verdict.lowestNetTuition.potentialNetTuitionUsd)}
             </span>
             <span className="matrix-verdict-sub">
-              {verdict.lowestNetTuition.bestEligible
-                ? t("matrix.verdictAfterSchol", {
-                    schol: verdict.lowestNetTuition.bestEligible.scholarship.name,
-                  })
-                : t("matrix.verdictStickerOnly")}
+              {verdict.lowestNetTuition.result.activeScholarshipName
+                ? language === "vi"
+                  ? `Mô phỏng: ${verdict.lowestNetTuition.result.activeScholarshipName} (chưa xác nhận · gốc ${money(verdict.lowestNetTuition.totalPublishedTuitionUsd)})`
+                  : `Simulated: ${verdict.lowestNetTuition.result.activeScholarshipName} (unconfirmed · baseline ${money(verdict.lowestNetTuition.totalPublishedTuitionUsd)})`
+                : verdict.lowestNetTuition.bestEligible
+                  ? t("matrix.verdictAfterSchol", {
+                      schol: verdict.lowestNetTuition.bestEligible.scholarship.name,
+                    })
+                  : verdict.lowestNetTuition.potentialSavingsUsd > 0
+                    ? language === "vi"
+                      ? `Học bổng giả định đang bật · gốc ${money(verdict.lowestNetTuition.totalPublishedTuitionUsd)}`
+                      : `Simulated hypothetical aid active · baseline ${money(verdict.lowestNetTuition.totalPublishedTuitionUsd)}`
+                    : t("matrix.verdictStickerOnly")}
             </span>
           </div>
         )}

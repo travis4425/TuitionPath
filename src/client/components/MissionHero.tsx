@@ -42,7 +42,7 @@ export function MissionHero({
   }, []);
 
   const schoolCount = totalSchools || 111;
-  const scholCount = totalScholarships || 116;
+  const scholCount = totalScholarships || 117;
 
   return (
     <section className="mission-hero" aria-labelledby="mission-hero-heading">

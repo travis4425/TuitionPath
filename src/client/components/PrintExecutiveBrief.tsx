@@ -75,7 +75,7 @@ export function PrintExecutiveBrief({
       <header className="print-brief-header">
         <div>
           <div className="print-brand">UniAtlas</div>
-          <h1 className="print-brief-title">{t("print.briefTitle")}</h1>
+          <div className="print-brief-title">{t("print.briefTitle")}</div>
         </div>
         <div className="print-brief-date mono">{dateLabel}</div>
       </header>

@@ -161,16 +161,47 @@ export function exportComparisonMarkdown(
 
   const lowestGapName = resolveOptionName(summary.results, summary.lowestDebtOptionId);
   const lowestMultipleName = resolveOptionName(summary.results, summary.fastestRoiOptionId);
+  const hasHypothetical = summary.results.some((r) => r.fundingCertainty === "hypothetical");
+  const baselineLowestResult =
+    summary.results.length > 0
+      ? summary.results.reduce((a, b) =>
+          (b.baselineFundingGapUsd ?? b.totalFundingGapUsd) <
+          (a.baselineFundingGapUsd ?? a.totalFundingGapUsd)
+            ? b
+            : a,
+        )
+      : null;
 
   lines.push(
     "",
     "## Winner Summary",
-    `- **Lowest Funding Gap:** ${escapeMarkdownText(lowestGapName)}`,
+    `- **Lowest Funding Gap${hasHypothetical ? " (With Simulated Hypothetical Aid)" : ""}:** ${escapeMarkdownText(lowestGapName)}`,
+    ...(hasHypothetical && baselineLowestResult
+      ? [
+          `- **Lowest Baseline Funding Gap (Without Confirmed Scholarship):** ${escapeMarkdownText(baselineLowestResult.optionName)} (${formatAmount(baselineLowestResult.baselineFundingGapUsd ?? baselineLowestResult.totalFundingGapUsd, currency)})`,
+        ]
+      : []),
     `- **Lowest Cost/Salary Multiple:** ${escapeMarkdownText(lowestMultipleName)}`,
-    `- **Max Funding Gap Savings:** ${formatAmount(summary.maxDebtSavingsUsd, currency)}`,
-    "",
-    "## Cashflow & Legal Alerts",
+    `- **Max Funding Gap Savings${hasHypothetical ? " (Conditional on Hypothetical Aid)" : ""}:** ${formatAmount(summary.maxDebtSavingsUsd, currency)}`,
   );
+
+  if (hasHypothetical) {
+    lines.push(
+      "",
+      "## Scenario Separation (Without Confirmed Scholarship vs. Hypothetical)",
+      ...summary.results.map((r) => {
+        const baseGap = r.baselineFundingGapUsd ?? r.totalFundingGapUsd;
+        const simGap = r.totalFundingGapUsd ?? r.totalDebtAtGraduation;
+        const label =
+          r.fundingCertainty === "hypothetical"
+            ? `Hypothetical (${escapeMarkdownText(r.activeScholarshipName ?? "simulated scholarship")})`
+            : "Confirmed Baseline";
+        return `- **${escapeMarkdownText(r.optionName)}** [${label}]: Without confirmed scholarship = ${formatAmount(baseGap, currency)} gap | With simulated aid = ${formatAmount(simGap, currency)} gap`;
+      }),
+    );
+  }
+
+  lines.push("", "## Cashflow & Legal Alerts");
 
   const alertLines = summary.results.flatMap((result) =>
     result.alerts.map((alert) => {

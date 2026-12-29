@@ -782,6 +782,23 @@ export function simulateCollegeOption(
       ? "conditional"
       : "guaranteed";
 
+  // BUG-019: Always compute exact baseline figures WITHOUT any unconfirmed/hypothetical scholarship
+  let baselineFundingGapUsd = totalFundingGapUsd;
+  let baselineTotalNetCostUsd = round2(Math.max(0, totalGrossCost - totalAid));
+  if (hasUnconfirmedAid) {
+    const baselineOption: CollegeOption = {
+      ...option,
+      annualMeritScholarship: 0,
+      tuitionPercentScholarship: 0,
+      oneTimeEntryGrantUsd: 0,
+      activeScholarshipId: undefined,
+      activeScholarshipName: undefined,
+    };
+    const baselineSim = simulateCollegeOption(baselineOption, profile, whatIf);
+    baselineFundingGapUsd = baselineSim.totalFundingGapUsd;
+    baselineTotalNetCostUsd = round2(Math.max(0, baselineSim.totalGrossCost - baselineSim.totalAid));
+  }
+
   return {
     optionId: option.id,
     optionName: option.name,
@@ -837,6 +854,8 @@ export function simulateCollegeOption(
     annualFundingGapUsd,
     costToSalaryMultiple,
     fundingCertainty,
+    baselineFundingGapUsd,
+    baselineTotalNetCostUsd,
     visaPof,
     effectiveWorkHoursPerWeek,
     legalWorkHourCap,
@@ -873,33 +892,83 @@ export function generateActionPlaybook(
   const currentFailed =
     summary.appliedWhatIf.failedOrRetakenCreditsOverride ?? profile.failedOrRetakenCredits ?? 0;
 
-  // 1. Pathway arbitrage recommendation (BUG-016: never present hypothetical unconfirmed aid as guaranteed savings)
-  if (summary.maxDebtSavingsUsd > 0 && highestGapResult.optionId !== lowestGapResult.optionId) {
-    const isHypothetical = lowestGapResult.fundingCertainty === "hypothetical";
-    const awardLabel = lowestGapResult.activeScholarshipName ?? "unconfirmed scholarship";
+  // 1. Pathway arbitrage recommendation (BUG-016 & BUG-019):
+  //    Strictly separate Confirmed Baseline (Without unconfirmed scholarship) from Hypothetical scenarios.
+  const getBaselineGap = (r: SimulationResult) => r.baselineFundingGapUsd ?? r.totalFundingGapUsd;
+  const baselineLowest = summary.results.reduce((a, b) =>
+    getBaselineGap(b) < getBaselineGap(a) ? b : a,
+  );
+  const baselineHighest = summary.results.reduce((a, b) =>
+    getBaselineGap(b) > getBaselineGap(a) ? b : a,
+  );
+  const baselineSavingsUsd = round2(
+    Math.max(0, getBaselineGap(baselineHighest) - getBaselineGap(baselineLowest)),
+  );
+
+  if (baselineSavingsUsd > 0 && baselineHighest.optionId !== baselineLowest.optionId) {
     actions.push({
       id: "pathway-arbitrage",
       category: "arbitrage",
       priority: "high",
-      title: isHypothetical
-        ? `Hypothetical: ${lowestGapResult.optionName} (if awarded ${awardLabel})`
-        : `Choose ${lowestGapResult.optionName} over ${highestGapResult.optionName}`,
-      impactUsd: summary.maxDebtSavingsUsd,
-      impactLabel: isHypothetical
-        ? `Up to ${formatAlertUsd(summary.maxDebtSavingsUsd)} (hypothetical)`
-        : `Save ${formatAlertUsd(summary.maxDebtSavingsUsd)} gap`,
-      targetOptionName: lowestGapResult.optionName,
-      detail: isHypothetical
-        ? `Conditional on winning unconfirmed aid (${awardLabel}): could cut unfunded gap from ${formatAlertUsd(highestGapResult.totalFundingGapUsd)} to ${formatAlertUsd(lowestGapResult.totalFundingGapUsd)}. Verify baseline unassisted costs before committing.`
-        : `Cuts total unfunded gap from ${formatAlertUsd(highestGapResult.totalFundingGapUsd)} to ${formatAlertUsd(lowestGapResult.totalFundingGapUsd)} (saving ${formatAlertUsd(summary.maxDebtSavingsUsd)} out-of-pocket).`,
+      certainty: "confirmed",
+      title: `Without confirmed scholarship: Choose ${baselineLowest.optionName} over ${baselineHighest.optionName}`,
+      impactUsd: baselineSavingsUsd,
+      impactLabel: `Save ${formatAlertUsd(baselineSavingsUsd)} baseline gap`,
+      targetOptionName: baselineLowest.optionName,
+      detail: `Based solely on published costs (excluding unconfirmed scholarships), ${baselineLowest.optionName} cuts the unfunded gap from ${formatAlertUsd(getBaselineGap(baselineHighest))} to ${formatAlertUsd(getBaselineGap(baselineLowest))} (saving ${formatAlertUsd(baselineSavingsUsd)} out-of-pocket).`,
       params: {
-        best: lowestGapResult.optionName,
-        worst: highestGapResult.optionName,
-        highGapUsd: highestGapResult.totalFundingGapUsd,
-        lowGapUsd: lowestGapResult.totalFundingGapUsd,
-        savingsUsd: summary.maxDebtSavingsUsd,
+        best: baselineLowest.optionName,
+        worst: baselineHighest.optionName,
+        highGapUsd: getBaselineGap(baselineHighest),
+        lowGapUsd: getBaselineGap(baselineLowest),
+        savingsUsd: baselineSavingsUsd,
       },
     });
+  }
+
+  // Separate conditional card whenever a hypothetical unconfirmed scholarship materially changes the outcome
+  const hypotheticalResults = summary.results.filter((r) => r.fundingCertainty === "hypothetical");
+  if (hypotheticalResults.length > 0) {
+    const bestHypothetical = hypotheticalResults.reduce((a, b) =>
+      b.totalFundingGapUsd < a.totalFundingGapUsd ? b : a,
+    );
+    const baselineSelfGap = getBaselineGap(bestHypothetical);
+    const conditionalDeltaVsBaseline = round2(
+      Math.max(0, getBaselineGap(baselineLowest) - bestHypothetical.totalFundingGapUsd),
+    );
+    const conditionalSelfRelief = round2(
+      Math.max(0, baselineSelfGap - bestHypothetical.totalFundingGapUsd),
+    );
+    const awardLabel = bestHypothetical.activeScholarshipName ?? "pending scholarship";
+    const hypImpactUsd =
+      conditionalDeltaVsBaseline > 0 ? conditionalDeltaVsBaseline : conditionalSelfRelief;
+
+    if (hypImpactUsd > 0) {
+      actions.push({
+        id: "pathway-arbitrage-hypothetical",
+        category: "arbitrage",
+        priority: "medium",
+        certainty: "hypothetical",
+        title: `Hypothetical only (if awarded ${awardLabel}): ${bestHypothetical.optionName}`,
+        impactUsd: hypImpactUsd,
+        impactLabel: `Up to ${formatAlertUsd(hypImpactUsd)} (if awarded)`,
+        targetOptionName: bestHypothetical.optionName,
+        detail: `Without confirmed scholarship, ${bestHypothetical.optionName}'s baseline unfunded gap is ${formatAlertUsd(baselineSelfGap)}. ONLY if ${awardLabel} is officially awarded would its gap drop to ${formatAlertUsd(bestHypothetical.totalFundingGapUsd)}${
+          bestHypothetical.optionId !== baselineLowest.optionId && conditionalDeltaVsBaseline > 0
+            ? ` (${formatAlertUsd(conditionalDeltaVsBaseline)} below ${baselineLowest.optionName}'s unassisted baseline of ${formatAlertUsd(getBaselineGap(baselineLowest))})`
+            : ""
+        }. Do not treat unconfirmed aid as guaranteed.`,
+        params: {
+          school: bestHypothetical.optionName,
+          award: awardLabel,
+          baselineGapUsd: baselineSelfGap,
+          hypGapUsd: bestHypothetical.totalFundingGapUsd,
+          savingsUsd: hypImpactUsd,
+          baselineWinner: baselineLowest.optionName,
+          baselineWinnerGapUsd: getBaselineGap(baselineLowest),
+        },
+      });
+    }
   }
 
   // 2. Flat-rate credit pacing opportunity (try bumping credits/sem up to 18)
@@ -1253,50 +1322,101 @@ export function optimizeAidKnapsack(
   const zeroHourItems = validItems.filter((item) => item.weeklyHours === 0);
   const positiveHourItems = validItems.filter((item) => item.weeklyHours > 0);
 
-  // BUG-015 fix: Resolve mutually exclusive 0-hour scholarship groups (max 1 per group) + max 100% tuition coverage
-  let excludedConflictsCount = 0;
-  const bestByGroup = new Map<string, AidItem>();
-  const ungroupedZero: AidItem[] = [];
+  // BUG-015 & BUG-020 fix: Exact Multiple-Choice 0/1 Knapsack DP over zero-hour scholarships
+  // Enforces:
+  //  - At most 1 item per `exclusiveGroup`
+  //  - Combined `tuitionWaiverPercent <= 100%` (0.1% integer precision: 0..1000 units)
+  //  - Global optimum (fixes greedy counterexample A=$7k/60% vs B=$6k/50% + C=$6k/50% -> picks B+C=$12k/100%)
+  const WAIVER_SCALE = 10;
+  const MAX_WAIVER_UNITS = 100 * WAIVER_SCALE;
 
+  const groupedMap = new Map<string, AidItem[]>();
+  const choiceGroups: AidItem[][] = [];
   for (const item of zeroHourItems) {
     if (item.exclusiveGroup) {
-      const prev = bestByGroup.get(item.exclusiveGroup);
-      if (!prev) {
-        bestByGroup.set(item.exclusiveGroup, item);
+      const grp = groupedMap.get(item.exclusiveGroup);
+      if (grp) {
+        grp.push(item);
       } else {
-        excludedConflictsCount += 1;
-        if (item.annualValueUsd > prev.annualValueUsd) {
-          bestByGroup.set(item.exclusiveGroup, item);
-        }
+        const nextGrp = [item];
+        groupedMap.set(item.exclusiveGroup, nextGrp);
+        choiceGroups.push(nextGrp);
       }
     } else {
-      ungroupedZero.push(item);
+      choiceGroups.push([item]);
     }
   }
 
-  const zeroCandidates = [...bestByGroup.values(), ...ungroupedZero].sort(
-    (a, b) => b.annualValueUsd - a.annualValueUsd,
+  interface ZeroDpState {
+    value: number;
+    items: AidItem[];
+  }
+  let zeroDp: Array<ZeroDpState | null> = new Array<ZeroDpState | null>(MAX_WAIVER_UNITS + 1).fill(
+    null,
   );
+  zeroDp[0] = { value: 0, items: [] };
 
-  const chosenZeroItems: AidItem[] = [];
-  let zeroHourTotal = 0;
-  let combinedTuitionWaiverPct = 0;
+  for (const group of choiceGroups) {
+    const nextDp: Array<ZeroDpState | null> = zeroDp.slice();
+    for (const item of group) {
+      const waiverPct = Math.max(0, item.tuitionWaiverPercent ?? 0);
+      const waiverUnits = Math.round(waiverPct * WAIVER_SCALE);
+      if (waiverUnits > MAX_WAIVER_UNITS) continue;
 
-  for (const item of zeroCandidates) {
-    // Stop adding further unconfirmed 0-hour scholarships once funding gap is already closed
-    if (zeroHourTotal >= safeTargetGap && chosenZeroItems.length > 0) {
-      excludedConflictsCount += 1;
-      continue;
+      for (let u = 0; u <= MAX_WAIVER_UNITS - waiverUnits; u++) {
+        const prev = zeroDp[u];
+        if (!prev) continue;
+        const nu = u + waiverUnits;
+        const nv = round2(prev.value + item.annualValueUsd);
+        const existing = nextDp[nu];
+        const nextCount = prev.items.length + 1;
+        if (
+          !existing ||
+          nv > existing.value ||
+          (nv === existing.value && nextCount < existing.items.length)
+        ) {
+          nextDp[nu] = { value: nv, items: [...prev.items, item] };
+        }
+      }
     }
-    const itemWaiver = Math.max(0, item.tuitionWaiverPercent ?? 0);
-    if (itemWaiver > 0 && combinedTuitionWaiverPct + itemWaiver > 100) {
-      excludedConflictsCount += 1;
-      continue;
-    }
-    chosenZeroItems.push(item);
-    zeroHourTotal = round2(zeroHourTotal + item.annualValueUsd);
-    combinedTuitionWaiverPct += itemWaiver;
+    zeroDp = nextDp;
   }
+
+  // Select globally optimal valid zero-hour state:
+  //  - If at least one valid subset closes `safeTargetGap`, minimize overshoot (tie-break: fewer items, lower waiver%).
+  //  - Otherwise maximize total valid scholarship funding (tie-break: lower waiver%, fewer items).
+  let bestClosing: { state: ZeroDpState; units: number } | null = null;
+  let bestUnder: { state: ZeroDpState; units: number } | null = null;
+
+  for (let u = 0; u <= MAX_WAIVER_UNITS; u++) {
+    const st = zeroDp[u];
+    if (!st || st.items.length === 0) continue;
+    if (st.value >= safeTargetGap) {
+      if (
+        !bestClosing ||
+        st.value < bestClosing.state.value ||
+        (st.value === bestClosing.state.value &&
+          (st.items.length < bestClosing.state.items.length ||
+            (st.items.length === bestClosing.state.items.length && u < bestClosing.units)))
+      ) {
+        bestClosing = { state: st, units: u };
+      }
+    } else {
+      if (
+        !bestUnder ||
+        st.value > bestUnder.state.value ||
+        (st.value === bestUnder.state.value &&
+          (u < bestUnder.units ||
+            (u === bestUnder.units && st.items.length < bestUnder.state.items.length)))
+      ) {
+        bestUnder = { state: st, units: u };
+      }
+    }
+  }
+
+  const chosenZeroItems = bestClosing?.state.items ?? bestUnder?.state.items ?? [];
+  const zeroHourTotal = round2(chosenZeroItems.reduce((sum, item) => sum + item.annualValueUsd, 0));
+  const excludedConflictsCount = Math.max(0, zeroHourItems.length - chosenZeroItems.length);
 
   const chosenIds = new Set<string>(chosenZeroItems.map((item) => item.id));
   const gapAfterZeroHour = round2(Math.max(0, safeTargetGap - zeroHourTotal));
