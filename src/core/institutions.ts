@@ -1,8 +1,9 @@
 import type { CollegeOption, InstitutionBenchmark, MajorField, VerificationStatus } from "./types.js";
+import { VERIFIED_INSTITUTION_AUDITS } from "./verified-institutions-audit.js";
 
 /**
  * Curated real-world undergraduate tuition, majors & cost-of-attendance benchmarks
- * covering 111 universities (21 .edu-verified flagship schedules & ranges · 90 regional benchmarks) across 35 countries & all 6 continents
+ * covering 111 universities (64 .edu-verified flagship schedules & ranges · 47 regional benchmarks) across 35 countries & all 6 continents
  * (including 5 Vietnamese cities/provinces, Western/Northern/Southern/Central Europe,
  * Americas, Oceania, Asia, and Middle East/Africa). Published 2025–2026 / 2026–2027 schedules.
  * Vietnam entries are converted at 1 USD ≈ 25,400 VND for unified comparison.
@@ -3414,6 +3415,14 @@ export const VERIFIED_INSTITUTIONS: InstitutionBenchmark[] = [
     majors: ["engineering", "cs_ai", "natural_sciences", "business_finance"],
   },
 ];
+
+// Apply primary-source .edu/.gov audit overrides (Wave 2 Data Verification Sprint)
+for (const inst of VERIFIED_INSTITUTIONS) {
+  const audit = VERIFIED_INSTITUTION_AUDITS[inst.id];
+  if (audit) {
+    Object.assign(inst, audit);
+  }
+}
 
 export function getInstitutionVerificationStatus(
   inst: Pick<InstitutionBenchmark, "verificationStatus">,

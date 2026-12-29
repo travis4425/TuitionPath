@@ -133,10 +133,12 @@ export function TuitionVisualDiffChart({
             <h3 className="vdiff-card-title">{t("vdiff.stickerVsNet")}</h3>
             <div className="vdiff-mini-legend">
               <span>
-                <i className="vdiff-swatch is-published" /> {t("vdiff.publishedLegend")}
+                <i className="vdiff-swatch is-published" style={{ background: "#64748b", opacity: 0.75 }} />{" "}
+                {t("vdiff.publishedLegend")}
               </span>
               <span>
-                <i className="vdiff-swatch is-net" /> {t("vdiff.netLegend")}
+                <i className="vdiff-swatch is-net" style={{ background: "#059669", opacity: 1 }} />{" "}
+                {t("vdiff.netLegend")}
               </span>
             </div>
           </div>
@@ -201,8 +203,8 @@ export function TuitionVisualDiffChart({
                       width={wBase}
                       height={hBarH}
                       rx={4}
-                      fill={color}
-                      opacity={0.34}
+                      fill="#64748b"
+                      opacity={0.72}
                       className="vdiff-bar"
                     >
                       <title>
@@ -216,8 +218,8 @@ export function TuitionVisualDiffChart({
                       width={wNet}
                       height={hBarH}
                       rx={4}
-                      fill={color}
-                      opacity={0.95}
+                      fill="#059669"
+                      opacity={0.96}
                       className="vdiff-bar"
                     >
                       <title>

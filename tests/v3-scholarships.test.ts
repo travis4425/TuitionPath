@@ -75,39 +75,52 @@ describe("v3 global 6-continent catalog (105+ schools) & typed scholarships (110
   it("evaluates scholarship readiness tiers (strong_match, stretch, gap) accurately", () => {
     const uscTrustee = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "usc-trustee-100")!;
     const fulbrightNeed = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "fulbright-vn-need-80")!;
+    const rmitCurrent = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "rmit-vn-current-academic")!;
 
     const starApplicant: StudentHunterProfile = {
       gpaScale4: 3.92,
       ieltsScore: 8.0,
+      studentStage: "incoming",
       hasResearchOrOlympiad: true,
       hasCommunityLeadership: true,
       needsFinancialAid: false,
+      hasAdmissionOffer: true,
     };
-    const strongRes = evaluateScholarshipReadiness(uscTrustee, starApplicant);
+    // USC Trustee is claim-verified with external Nov 1 committee interview gate -> MANUAL_REVIEW_REQUIRED (stretch), zero blocking profile gaps
+    const uscRes = evaluateScholarshipReadiness(uscTrustee, starApplicant);
+    assert.equal(uscRes.status, "MANUAL_REVIEW_REQUIRED");
+    assert.equal(uscRes.tier, "stretch");
+    assert.equal(uscRes.canSimulateHypothetical, true);
+    assert.equal(uscRes.gaps.length, 0);
+    assert.equal(uscRes.blockingReasons.length, 0);
+
+    // Enrolled GPA-only cutoff award returns strong_match / ELIGIBLE when all criteria met
+    const strongRes = evaluateScholarshipReadiness(rmitCurrent, {
+      ...starApplicant,
+      studentStage: "current",
+    });
+    assert.equal(strongRes.status, "ELIGIBLE");
     assert.equal(strongRes.tier, "strong_match");
     assert.equal(strongRes.gaps.length, 0);
-    assert.equal(strongRes.totalCriteria, 5);
-    assert.equal(strongRes.metCount, 5);
 
     const noNeedRes = evaluateScholarshipReadiness(fulbrightNeed, starApplicant);
     assert.notEqual(noNeedRes.tier, "strong_match");
     assert.ok(noNeedRes.gaps.some((g) => g.toLowerCase().includes("financial need")));
-    assert.equal(noNeedRes.totalCriteria, 5);
-    assert.equal(noNeedRes.metCount, 4);
 
     const lowerApplicant: StudentHunterProfile = {
       gpaScale4: 2.8,
       ieltsScore: 5.5,
+      studentStage: "incoming",
       hasResearchOrOlympiad: false,
       hasCommunityLeadership: false,
       needsFinancialAid: false,
+      hasAdmissionOffer: false,
     };
     const gapRes = evaluateScholarshipReadiness(uscTrustee, lowerApplicant);
     assert.equal(gapRes.tier, "gap");
     assert.ok(gapRes.gaps.length >= 2);
-    assert.equal(gapRes.totalCriteria, 5);
-    assert.equal(gapRes.metCount, 1);
-    assert.equal(gapRes.totalCriteria! - gapRes.metCount!, gapRes.blockingReasons.length);
+    assert.ok(gapRes.blockingReasons.length >= 2);
+    assert.ok(gapRes.unverifiedRequirements.length >= 1);
   });
 
   it("applies and clears scholarships cleanly and propagates NUS bond warnings", () => {
@@ -163,7 +176,7 @@ describe("v3 global 6-continent catalog (105+ schools) & typed scholarships (110
     assert.equal(needRes.eligible, false);
     assert.ok(needRes.blockingReasons.some((r) => r.toLowerCase().includes("financial need")));
 
-    // FPT Nguyễn Văn Đạo does not require IELTS 6.5 (only Olympiad/portfolio + GPA + leadership)
+    // FPT Nguyen Van Dao does not require IELTS 6.5 (only Olympiad/portfolio + leadership); holistic interview -> MANUAL_REVIEW_REQUIRED (0 profile blockers, simulatable)
     const fptQualified: StudentHunterProfile = {
       gpaScale4: 3.7,
       ieltsScore: 5.5,
@@ -173,7 +186,8 @@ describe("v3 global 6-continent catalog (105+ schools) & typed scholarships (110
       needsFinancialAid: false,
     };
     const fptRes = evaluateScholarshipReadiness(fpt100, fptQualified);
-    assert.equal(fptRes.eligible, true);
+    assert.equal(fptRes.status, "MANUAL_REVIEW_REQUIRED");
+    assert.equal(fptRes.canSimulateHypothetical, true);
     assert.equal(fptRes.blockingReasons.length, 0);
 
     // Enrolled student qualifies for RMIT Academic Achievement when GPA >= 3.4

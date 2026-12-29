@@ -10,7 +10,11 @@ export interface CatalogMetadata {
   verifiedRangeInstitutions: number;
   verifiedInstitutions: number;
   benchmarkInstitutions: number;
+  verifiedInstitutionPercent: number;
   totalScholarships: number;
+  verifiedScholarships: number;
+  sourceLinkedScholarships: number;
+  verifiedScholarshipPercent: number;
   totalCountries: number;
   totalContinents: number;
   totalLanguages: number;
@@ -27,10 +31,20 @@ const verifiedRangeInstitutions = VERIFIED_INSTITUTIONS.filter(
 const verifiedInstitutions = exactVerifiedInstitutions + verifiedRangeInstitutions;
 const totalInstitutions = VERIFIED_INSTITUTIONS.length;
 const benchmarkInstitutions = Math.max(0, totalInstitutions - verifiedInstitutions);
+const verifiedInstitutionPercent =
+  totalInstitutions > 0 ? Math.round((verifiedInstitutions / totalInstitutions) * 1000) / 10 : 0;
+
+const totalScholarships = INSTITUTION_SCHOLARSHIPS.length;
+const verifiedScholarships = INSTITUTION_SCHOLARSHIPS.filter(
+  (s) => s.verificationStatus === "verified" || Boolean(s.verifiedAt),
+).length;
+const sourceLinkedScholarships = Math.max(0, totalScholarships - verifiedScholarships);
+const verifiedScholarshipPercent =
+  totalScholarships > 0 ? Math.round((verifiedScholarships / totalScholarships) * 1000) / 10 : 0;
 
 /**
  * Single source of truth for all UniAtlas catalog counts (BUG-022).
- * Consumed by UI, API health metadata, audit scripts, and README regression tests.
+ * Consumed by UI, API metadata endpoint, audit scripts, and README regression tests.
  */
 export const CATALOG_METADATA: Readonly<CatalogMetadata> = Object.freeze({
   datasetVersion: DATASET_VERSION,
@@ -39,7 +53,11 @@ export const CATALOG_METADATA: Readonly<CatalogMetadata> = Object.freeze({
   verifiedRangeInstitutions,
   verifiedInstitutions,
   benchmarkInstitutions,
-  totalScholarships: INSTITUTION_SCHOLARSHIPS.length,
+  verifiedInstitutionPercent,
+  totalScholarships,
+  verifiedScholarships,
+  sourceLinkedScholarships,
+  verifiedScholarshipPercent,
   totalCountries: Object.keys(COUNTRY_POLICIES).length,
   totalContinents: CONTINENT_CODES.length,
   totalLanguages: 16,

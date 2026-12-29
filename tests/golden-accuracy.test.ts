@@ -33,6 +33,8 @@ import {
 import { collectUniqueUrls } from "../scripts/verify-links.js";
 import { COUNTRY_POLICIES } from "../src/core/country-policies.js";
 import { DATASET_VERSION, type StudentHunterProfile, type StudentProfile } from "../src/core/types.js";
+import { VERIFIED_INSTITUTION_AUDITS } from "../src/core/verified-institutions-audit.js";
+import { VERIFIED_SCHOLARSHIP_AUDITS } from "../src/core/verified-scholarships-audit.js";
 
 /**
  * Independent Golden Accuracy Test Suite (Cosmo Hacks 2026 Audit Closure)
@@ -564,9 +566,13 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     );
     assert.ok(readme.includes(`${CATALOG_METADATA.totalScholarships}`), "README must reflect live scholarship count");
     assert.ok(
-      readme.includes(`${CATALOG_METADATA.verifiedInstitutions}`) &&
-        readme.includes(`${CATALOG_METADATA.benchmarkInstitutions}`),
-      "README must reflect exact verified + benchmark split",
+      readme.includes(`${CATALOG_METADATA.verifiedInstitutions} \`.edu\`-verified`) &&
+        readme.includes(`${CATALOG_METADATA.benchmarkInstitutions} estimated benchmarks`),
+      "README must reflect exact verified + benchmark institution split",
+    );
+    assert.ok(
+      readme.includes(`${CATALOG_METADATA.verifiedScholarships}/${CATALOG_METADATA.totalScholarships}`),
+      "README must reflect exact claim-verified scholarship ratio",
     );
   });
 
@@ -834,5 +840,77 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     const smallGap = optimizeAidKnapsack(catalog, 20, 6_000);
     assert.equal(smallGap.totalWeeklyHours, 0, "Should not add unnecessary work hours when 1 scholarship closes the gap");
     assert.equal(smallGap.stopReason, "gap_closed_min_hours");
+  });
+
+  it("Wave 2 Data Verification Sprint: zero dead audit keys & >50% verified institutions + >30% claim-verified scholarships", () => {
+    const instIds = new Set(VERIFIED_INSTITUTIONS.map((i) => i.id));
+    const scholIds = new Set(INSTITUTION_SCHOLARSHIPS.map((s) => s.id));
+
+    for (const auditId of Object.keys(VERIFIED_INSTITUTION_AUDITS)) {
+      assert.ok(instIds.has(auditId), `Dead institution audit key: ${auditId}`);
+    }
+    for (const auditId of Object.keys(VERIFIED_SCHOLARSHIP_AUDITS)) {
+      assert.ok(scholIds.has(auditId), `Dead scholarship audit key: ${auditId}`);
+    }
+
+    assert.equal(CATALOG_METADATA.verifiedInstitutions, 64);
+    assert.equal(CATALOG_METADATA.benchmarkInstitutions, 47);
+    assert.ok(CATALOG_METADATA.verifiedInstitutionPercent > 50);
+    assert.equal(CATALOG_METADATA.verifiedScholarships, 38);
+    assert.equal(CATALOG_METADATA.sourceLinkedScholarships, 79);
+    assert.ok(CATALOG_METADATA.verifiedScholarshipPercent > 30);
+    assert.equal(
+      CATALOG_METADATA.verifiedScholarships + CATALOG_METADATA.sourceLinkedScholarships,
+      CATALOG_METADATA.totalScholarships,
+    );
+  });
+
+  it("Wave 2 Institution Audits: German public €0 tuition separation, Bologna €2,040 cap & Kyoto ¥282,000 admission fee", () => {
+    for (const deFreeId of ["rwth-aachen-de", "humboldt-berlin-de", "tu-berlin-de"]) {
+      const inst = findInstitutionById(deFreeId)!;
+      assert.ok(inst);
+      assert.equal(inst.verificationStatus, "verified");
+      assert.equal(inst.annualTuitionYears1To2, 0, `${deFreeId} must have €0 tuition`);
+      assert.ok((inst.mandatoryAnnualFeesUsd ?? 0) > 500, `${deFreeId} must separate mandatory semester fees`);
+    }
+
+    const bologna = findInstitutionById("bologna-it")!;
+    assert.equal(bologna.verificationStatus, "verified");
+    assert.equal(bologna.nativeTuitionAmount, 2_040);
+    assert.ok((bologna.mandatoryAnnualFeesUsd ?? 0) >= 150);
+
+    const kyoto = findInstitutionById("kyoto-jp")!;
+    assert.equal(kyoto.verificationStatus, "verified");
+    assert.equal(kyoto.nativeTuitionAmount, 535_800);
+    assert.ok((kyoto.oneTimeAdmissionFeeUsd ?? 0) >= 1_700, "Kyoto must include ¥282,000 one-time admission fee");
+  });
+
+  it("Wave 2 Scholarship Audits: Master's-only gov awards reject undergrads, NL Scholarship is one-time, GKS/RMIT cutoffs verified", () => {
+    for (const masterOnlyId of [
+      "australia-awards-dfat",
+      "manaaki-nz-gov",
+      "ireland-goi-ies",
+      "finland-helsinki-scholarship",
+    ]) {
+      const award = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === masterOnlyId)!;
+      assert.equal(award.verificationStatus, "verified");
+      assert.equal(award.degreeLevel, "master");
+      const res = evaluateScholarshipReadiness(award, STRONG_UG_HUNTER);
+      assert.equal(res.status, "INELIGIBLE", `Undergrad must be INELIGIBLE for Master's-only ${masterOnlyId}`);
+      assert.equal(res.canSimulateHypothetical, false);
+    }
+
+    const nl = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "nl-scholarship-netherlands")!;
+    assert.equal(nl.verificationStatus, "verified");
+    assert.equal(nl.oneTimeUsd, 5_400);
+    assert.equal(nl.annualFixedUsd, 0);
+
+    const gks = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "gks-korea-ug")!;
+    assert.equal(gks.minGpa4, 2.64);
+    assert.equal(gks.minGpaIsOfficialCutoff, true);
+
+    const rmitVc = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "rmit-vn-vc-100")!;
+    assert.equal(rmitVc.minGpa4, 3.6);
+    assert.equal(rmitVc.minIelts, 6.5);
   });
 });

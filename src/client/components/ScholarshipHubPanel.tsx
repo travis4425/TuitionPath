@@ -524,10 +524,7 @@ export function ScholarshipHubPanel({
                     : realMatch;
                   const isActive = opt.activeScholarshipId === s.id;
                   const isClaimVerified =
-                    rawS.minGpaIsOfficialCutoff !== undefined ||
-                    rawS.requiresAdmissionOffer !== undefined ||
-                    Boolean(rawS.requiredExams?.length) ||
-                    Boolean(rawS.renewalGpaScale);
+                    rawS.verificationStatus === "verified" || Boolean(rawS.verifiedAt);
                   const badge = getBadgeVisual(displayMatch, t, language);
                   const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
                   const localizedReasons = displayMatch.blockingReasons.map((r) =>
@@ -809,9 +806,15 @@ export function ScholarshipHubPanel({
 
             <div className="finder-toggles">
               <span className="finder-count-summary">
-                {language === "vi"
-                  ? `Tìm thấy ${finderMatches.length} học bổng có nguồn chính thức (6 xác minh từng tiêu chí · ${Math.max(0, scholarships.length - 6)} gắn link nguồn)`
-                  : `Showing ${finderMatches.length} source-linked scholarships (6 claim-verified · ${Math.max(0, scholarships.length - 6)} official source linked)`}
+                {(() => {
+                  const totalClaimVerified = scholarships.filter(
+                    (s) => s.verificationStatus === "verified" || Boolean(s.verifiedAt),
+                  ).length;
+                  const totalSourceOnly = Math.max(0, scholarships.length - totalClaimVerified);
+                  return language === "vi"
+                    ? `Tìm thấy ${finderMatches.length} học bổng có nguồn chính thức (${totalClaimVerified} xác minh từng tiêu chí · ${totalSourceOnly} gắn link nguồn)`
+                    : `Showing ${finderMatches.length} source-linked scholarships (${totalClaimVerified} claim-verified · ${totalSourceOnly} official source linked)`;
+                })()}
               </span>
               <label className="check-pill">
                 <input
@@ -864,10 +867,7 @@ export function ScholarshipHubPanel({
               const badge = getBadgeVisual(displayMatch, t, language);
               const primaryInst = institutions.find((i) => i.id === s.institutionIds[0]);
               const isClaimVerified =
-                rawS.minGpaIsOfficialCutoff !== undefined ||
-                rawS.requiresAdmissionOffer !== undefined ||
-                Boolean(rawS.requiredExams?.length) ||
-                Boolean(rawS.renewalGpaScale);
+                rawS.verificationStatus === "verified" || Boolean(rawS.verifiedAt);
               const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
               const continent = getScholarshipContinent(s);
               const country = getScholarshipCountry(s);

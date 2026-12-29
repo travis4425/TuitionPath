@@ -15,6 +15,7 @@ import type {
   InstitutionScholarship,
   RegionCode,
 } from "./types.js";
+import { VERIFIED_SCHOLARSHIP_AUDITS } from "./verified-scholarships-audit.js";
 
 export {
   computeProfileUpgradeImpacts,
@@ -3232,6 +3233,14 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     eligibleMajors: ["cs_ai", "engineering", "natural_sciences", "business_finance"],
   },
 ];
+
+// Apply primary-source .edu/.gov claim-level audit overrides (Wave 2 Data Verification Sprint)
+for (const scholarship of INSTITUTION_SCHOLARSHIPS) {
+  const audit = VERIFIED_SCHOLARSHIP_AUDITS[scholarship.id];
+  if (audit) {
+    Object.assign(scholarship, audit);
+  }
+}
 
 export const SCHOLARSHIP_HUNTING_PLAYBOOK: HuntingRoadmapStage[] = [
   {

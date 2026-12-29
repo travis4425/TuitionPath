@@ -1703,9 +1703,22 @@ export function App() {
                     <div className="hero-collapsed-info">
                       <span className="hero-collapsed-dot" aria-hidden="true" />
                       <span>
-                        {language === "vi"
-                          ? `${institutions.length || 111} trường (21 đối chiếu .edu · 90 tham khảo) · ${scholarships.length || 117} học bổng · 35 quốc gia .gov`
-                          : `${institutions.length || 111} universities (21 .edu-verified · 90 benchmarks) · ${scholarships.length || 117} scholarships · 35 .gov countries`}
+                        {(() => {
+                          const totalInst = institutions.length || 111;
+                          const verInst = institutions.filter(
+                            (i) =>
+                              i.verificationStatus === "verified" ||
+                              i.verificationStatus === "verified_range",
+                          ).length;
+                          const benchInst = Math.max(0, totalInst - verInst);
+                          const totalSchol = scholarships.length || 117;
+                          const verSchol = scholarships.filter(
+                            (s) => s.verificationStatus === "verified" || Boolean(s.verifiedAt),
+                          ).length;
+                          return language === "vi"
+                            ? `${totalInst} trường (${verInst} đối chiếu .edu · ${benchInst} tham khảo) · ${totalSchol} học bổng (${verSchol} xác minh chi tiết) · 35 quốc gia .gov`
+                            : `${totalInst} universities (${verInst} .edu-verified · ${benchInst} benchmarks) · ${totalSchol} scholarships (${verSchol} claim-verified) · 35 .gov countries`;
+                        })()}
                       </span>
                     </div>
                     <div className="hero-collapsed-actions">
