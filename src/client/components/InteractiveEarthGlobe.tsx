@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   REGION_LABELS,
   type ContinentCode,
@@ -27,159 +27,11 @@ interface ContinentShowcase {
   schools: [GlobeSchoolSpot, GlobeSchoolSpot, GlobeSchoolSpot];
 }
 
-interface LandPolygon {
-  id: string;
-  fill: string;
-  stroke: string;
-  /** [lon, lat] pairs in degrees */
-  coords: Array<[number, number]>;
-}
-
-/**
- * Simplified, geographically recognizable world landmasses in [lon, lat] degrees
- * rendered in full color on our 3D orthographic rotating Earth.
- */
-const WORLD_LANDMASSES: LandPolygon[] = [
-  // North America
-  {
-    id: "na",
-    fill: "url(#land-lush)",
-    stroke: "#6EE7B7",
-    coords: [
-      [-166, 65], [-145, 70], [-125, 69], [-96, 68], [-80, 62], [-64, 58],
-      [-55, 50], [-66, 44], [-75, 36], [-81, 25], [-85, 29], [-97, 26],
-      [-98, 20], [-88, 15], [-82, 9], [-85, 11], [-94, 15], [-105, 20],
-      [-113, 30], [-120, 34], [-124, 42], [-125, 49], [-136, 57], [-152, 60],
-      [-162, 58],
-    ],
-  },
-  // Greenland
-  {
-    id: "greenland",
-    fill: "url(#land-ice)",
-    stroke: "#BAE6FD",
-    coords: [
-      [-52, 61], [-42, 60], [-22, 70], [-18, 80], [-42, 82], [-58, 76], [-54, 68],
-    ],
-  },
-  // South America
-  {
-    id: "sa",
-    fill: "url(#land-tropical)",
-    stroke: "#6EE7B7",
-    coords: [
-      [-78, 9], [-68, 11], [-52, 5], [-35, -6], [-39, -15], [-42, -23],
-      [-53, -34], [-64, -42], [-68, -54], [-74, -48], [-73, -36], [-71, -20],
-      [-80, -6], [-80, 2],
-    ],
-  },
-  // Europe
-  {
-    id: "europe",
-    fill: "url(#land-lush)",
-    stroke: "#A7F3D0",
-    coords: [
-      [-9, 37], [-9, 43], [-2, 44], [-5, 48], [2, 51], [8, 54], [10, 58],
-      [6, 62], [16, 69], [28, 70], [40, 66], [42, 56], [38, 46], [28, 41],
-      [23, 37], [16, 40], [12, 45], [5, 43], [-1, 37],
-    ],
-  },
-  // Great Britain & Ireland
-  {
-    id: "uk",
-    fill: "url(#land-lush)",
-    stroke: "#A7F3D0",
-    coords: [
-      [-6, 50], [1, 51], [1, 54], [-2, 58], [-6, 57], [-7, 52],
-    ],
-  },
-  // Africa
-  {
-    id: "africa",
-    fill: "url(#land-savanna)",
-    stroke: "#FDE68A",
-    coords: [
-      [-17, 15], [-13, 28], [-6, 36], [10, 37], [25, 32], [33, 31],
-      [39, 20], [43, 12], [51, 11], [41, -2], [40, -14], [33, -26],
-      [20, -35], [15, -26], [12, -12], [9, 3], [-4, 5], [-14, 9],
-    ],
-  },
-  // Madagascar
-  {
-    id: "madagascar",
-    fill: "url(#land-tropical)",
-    stroke: "#6EE7B7",
-    coords: [
-      [44, -25], [47, -25], [50, -14], [48, -13], [44, -20],
-    ],
-  },
-  // Arabian Peninsula & Middle East
-  {
-    id: "arabia",
-    fill: "url(#land-desert)",
-    stroke: "#FCD34D",
-    coords: [
-      [35, 31], [40, 36], [48, 30], [56, 26], [59, 22], [53, 16],
-      [44, 13], [39, 21], [35, 28],
-    ],
-  },
-  // Asia Mainland
-  {
-    id: "asia",
-    fill: "url(#land-lush)",
-    stroke: "#6EE7B7",
-    coords: [
-      [40, 38], [42, 56], [44, 67], [70, 72], [104, 74], [140, 72],
-      [172, 66], [162, 56], [142, 52], [134, 42], [128, 35], [121, 38],
-      [122, 31], [116, 22], [109, 20], [109, 11], [103, 2], [100, 12],
-      [96, 16], [89, 22], [80, 10], [76, 8], [72, 20], [67, 25], [56, 27],
-      [48, 30],
-    ],
-  },
-  // Japan
-  {
-    id: "japan",
-    fill: "url(#land-tropical)",
-    stroke: "#A7F3D0",
-    coords: [
-      [130, 32], [135, 34], [141, 36], [144, 43], [141, 44], [137, 37], [131, 34],
-    ],
-  },
-  // Maritime Southeast Asia (Borneo / Sumatra / Java simplified)
-  {
-    id: "se-asia-islands",
-    fill: "url(#land-tropical)",
-    stroke: "#6EE7B7",
-    coords: [
-      [109, 1], [115, 6], [118, 1], [114, -3], [109, -2],
-    ],
-  },
-  // Australia
-  {
-    id: "australia",
-    fill: "url(#land-outback)",
-    stroke: "#FDBA74",
-    coords: [
-      [114, -22], [122, -16], [132, -12], [142, -11], [149, -20],
-      [153, -28], [150, -37], [141, -38], [131, -32], [121, -34], [114, -32],
-    ],
-  },
-  // New Zealand
-  {
-    id: "nz",
-    fill: "url(#land-tropical)",
-    stroke: "#6EE7B7",
-    coords: [
-      [167, -46], [172, -42], [178, -37], [175, -35], [170, -43],
-    ],
-  },
-];
-
 const CONTINENT_SHOWCASES: ContinentShowcase[] = [
   {
     continent: "ASIA",
     centerLon: 112,
-    tiltLat: 20,
+    tiltLat: 22,
     schools: [
       {
         institutionId: "utokyo-japan",
@@ -196,7 +48,7 @@ const CONTINENT_SHOWCASES: ContinentShowcase[] = [
         region: "KR",
         lat: 36.4,
         lon: 127.4,
-        accent: "#818CF8",
+        accent: "#A855F7",
         slot: "mid",
       },
       {
@@ -212,8 +64,8 @@ const CONTINENT_SHOWCASES: ContinentShowcase[] = [
   },
   {
     continent: "OCEANIA",
-    centerLon: 152,
-    tiltLat: -22,
+    centerLon: 148,
+    tiltLat: -24,
     schools: [
       {
         institutionId: "usyd-au",
@@ -246,8 +98,8 @@ const CONTINENT_SHOWCASES: ContinentShowcase[] = [
   },
   {
     continent: "NORTH_AMERICA",
-    centerLon: -92,
-    tiltLat: 24,
+    centerLon: -95,
+    tiltLat: 26,
     schools: [
       {
         institutionId: "utoronto-ca",
@@ -264,7 +116,7 @@ const CONTINENT_SHOWCASES: ContinentShowcase[] = [
         region: "US",
         lat: 42.4,
         lon: -71.1,
-        accent: "#818CF8",
+        accent: "#A855F7",
         slot: "mid",
       },
       {
@@ -281,7 +133,7 @@ const CONTINENT_SHOWCASES: ContinentShowcase[] = [
   {
     continent: "EUROPE",
     centerLon: 10,
-    tiltLat: 28,
+    tiltLat: 30,
     schools: [
       {
         institutionId: "oxford-uk",
@@ -289,7 +141,7 @@ const CONTINENT_SHOWCASES: ContinentShowcase[] = [
         region: "UK",
         lat: 51.8,
         lon: -1.3,
-        accent: "#818CF8",
+        accent: "#A855F7",
         slot: "top",
       },
       {
@@ -314,7 +166,7 @@ const CONTINENT_SHOWCASES: ContinentShowcase[] = [
   },
   {
     continent: "MIDDLE_EAST_AFRICA",
-    centerLon: 44,
+    centerLon: 40,
     tiltLat: 6,
     schools: [
       {
@@ -350,20 +202,129 @@ const CONTINENT_SHOWCASES: ContinentShowcase[] = [
 
 const DEG2RAD = Math.PI / 180;
 const SVG_W = 460;
-const SVG_H = 340;
+const SVG_H = 350;
 const GLOBE_CX = 230;
-const GLOBE_CY = 166;
-const GLOBE_R = 114;
+const GLOBE_CY = 174;
+const GLOBE_R = 124;
+/** Canvas square size in viewBox units (sphere diameter = 248, plus atmospheric halo padding = 310) */
+const CANVAS_BOX = 310;
+const SPHERE_NORM_R = GLOBE_R / (CANVAS_BOX / 2); // 124 / 155 = 0.8000 exact
 
-/** Fixed anchor coordinates (in SVG 460×340 viewBox) where each of the 3 floating callout cards attaches its leader line */
 const SLOT_ANCHORS: Record<"top" | "mid" | "bot", { x: number; y: number }> = {
-  top: { x: 116, y: 42 },
-  mid: { x: 344, y: 156 },
-  bot: { x: 122, y: 292 },
+  top: { x: 114, y: 40 },
+  mid: { x: 348, y: 162 },
+  bot: { x: 118, y: 304 },
 };
 
+const VERTEX_SHADER_SRC = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() {
+  vUv = aPos;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}
+`;
+
+/**
+ * Analytical Ray-Traced 3D Blue Marble Earth Shader:
+ * - Infinite-resolution sphere normal (zero polygon faceting)
+ * - Exact inverse orthographic projection matching SVG country pin coordinates
+ * - Photorealistic NASA Blue Marble satellite surface with lifted cerulean oceans,
+ *   ocean-only sun-glint specular reflection, dramatic terminator shading, and
+ *   soft Fresnel atmospheric indigo/cyan rim glow (expanding when spinning/dragging).
+ */
+const FRAGMENT_SHADER_SRC = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uEarthTex;
+uniform float uCenterLon;
+uniform float uTiltLat;
+uniform float uSphereR;
+uniform float uSpinEnergy;
+uniform float uHasTex;
+
+const float PI = 3.141592653589793;
+
+void main() {
+  vec2 p = vUv / uSphereR;
+  float r2 = dot(p, p);
+  float r = sqrt(r2);
+
+  // Outer atmospheric glow halo around the planet limb
+  if (r > 1.0) {
+    float haloDist = (r - 1.0) / 0.25;
+    if (haloDist >= 1.0) discard;
+    float halo = pow(1.0 - haloDist, 2.6);
+    vec3 baseHalo = mix(vec3(0.22, 0.52, 0.96), vec3(0.56, 0.36, 0.98), uSpinEnergy);
+    float alpha = halo * (0.38 + uSpinEnergy * 0.22);
+    gl_FragColor = vec4(baseHalo * alpha, alpha);
+    return;
+  }
+
+  float nz = sqrt(max(0.0, 1.0 - r2));
+  vec3 N = vec3(p.x, p.y, nz);
+
+  // Exact inverse of projectOrtho(lat, lon, centerLon, tiltLat)
+  float cosT = cos(uTiltLat);
+  float sinT = sin(uTiltLat);
+  float sx = N.x;
+  float sy = cosT * N.y + sinT * N.z;
+  float sz = -sinT * N.y + cosT * N.z;
+
+  float lat = asin(clamp(sy, -1.0, 1.0));
+  float dLon = atan(sx, sz);
+  float lon = uCenterLon + dLon;
+
+  float u = fract((lon / (2.0 * PI)) + 0.5);
+  float v = clamp(0.5 - (lat / PI), 0.001, 0.999);
+
+  vec3 texColor = vec3(0.05, 0.30, 0.58);
+  if (uHasTex > 0.5) {
+    texColor = texture2D(uEarthTex, vec2(u, v)).rgb;
+  }
+
+  // Classify ocean vs landmass from NASA Blue Marble color signature
+  float oceanMask = smoothstep(0.015, 0.11, texColor.b - max(texColor.r, texColor.g) * 0.94);
+
+  // Lift deep raw Blue Marble ocean into TripMemo-style vibrant cerulean/cobalt
+  vec3 liftedOcean = mix(
+    vec3(0.035, 0.24, 0.48),
+    vec3(0.06, 0.42, 0.72),
+    clamp(texColor.b * 2.4, 0.0, 1.0)
+  );
+  // Crisp natural terrain contrast (greens, deserts, alpine snow)
+  vec3 enhancedLand = pow(max(texColor, vec3(0.001)), vec3(0.86)) * 1.18;
+  vec3 albedo = mix(enhancedLand, liftedOcean, oceanMask);
+
+  // Directional sunlight (upper-right front) -> bright sunlit face + dramatic lower-left terminator
+  vec3 L = normalize(vec3(0.48, 0.44, 0.76));
+  vec3 V = vec3(0.0, 0.0, 1.0);
+  vec3 H = normalize(L + V);
+
+  float ndotl = dot(N, L);
+  float diffuse = smoothstep(-0.24, 0.90, ndotl);
+  float ambient = 0.28;
+
+  // Large soft specular sun-glint highlight primarily across oceans
+  float specBroad = pow(max(dot(N, H), 0.0), 18.0) * (0.28 * oceanMask + 0.04);
+  float specTight = pow(max(dot(N, H), 0.0), 64.0) * (0.34 * oceanMask);
+  vec3 specColor = vec3(0.86, 0.93, 1.0) * (specBroad + specTight) * smoothstep(-0.05, 0.35, ndotl);
+
+  // Fresnel atmospheric rim light hugging the limb
+  float fresnel = pow(1.0 - clamp(N.z, 0.0, 1.0), 3.1);
+  vec3 rimColor = mix(vec3(0.28, 0.68, 1.0), vec3(0.66, 0.48, 1.0), uSpinEnergy * 0.85);
+  vec3 rimLight = rimColor * fresnel * (0.48 + 0.45 * max(ndotl + 0.25, 0.0));
+
+  vec3 lit = albedo * (ambient + 0.86 * diffuse) + specColor + rimLight;
+
+  // Smooth anti-aliased sphere limb edge
+  float edgeAlpha = 1.0 - smoothstep(0.986, 1.0, r);
+  gl_FragColor = vec4(lit * edgeAlpha, edgeAlpha);
+}
+`;
+
 function normalizeAngle(deg: number): number {
-  let a = ((deg + 180) % 360 + 360) % 360 - 180;
+  let a = (((deg + 180) % 360) + 360) % 360 - 180;
   if (a === -180) a = 180;
   return a;
 }
@@ -372,19 +333,12 @@ function angularDistance(a: number, b: number): number {
   return Math.abs(normalizeAngle(a - b));
 }
 
-interface ProjectedPoint {
-  x: number;
-  y: number;
-  z: number;
-  visible: boolean;
-}
-
 function projectOrtho(
   latDeg: number,
   lonDeg: number,
   centerLonDeg: number,
   tiltLatDeg: number,
-): ProjectedPoint {
+): { x: number; y: number; z: number } {
   const lat = latDeg * DEG2RAD;
   const dLon = (lonDeg - centerLonDeg) * DEG2RAD;
   const tilt = tiltLatDeg * DEG2RAD;
@@ -402,87 +356,129 @@ function projectOrtho(
     x: GLOBE_CX + GLOBE_R * x3,
     y: GLOBE_CY - GLOBE_R * y3,
     z: z3,
-    visible: z3 >= -0.04,
   };
 }
 
-function projectPolygonPath(
-  coords: Array<[number, number]>,
-  centerLon: number,
-  tiltLat: number,
-): string | null {
-  // Densify edges slightly so horizon-wrapping silhouettes stay smooth
-  const dense: Array<[number, number]> = [];
-  for (let i = 0; i < coords.length; i++) {
-    const [lon1, lat1] = coords[i];
-    const [lon2, lat2] = coords[(i + 1) % coords.length];
-    dense.push([lon1, lat1]);
-    const steps = 2;
-    for (let s = 1; s < steps; s++) {
-      const f = s / steps;
-      dense.push([lon1 + (lon2 - lon1) * f, lat1 + (lat2 - lat1) * f]);
-    }
-  }
-
-  let visibleCount = 0;
-  const pts = dense.map(([lon, lat]) => {
-    const p = projectOrtho(lat, lon, centerLon, tiltLat);
-    if (p.z > 0) visibleCount++;
-    if (p.z < 0) {
-      // Clamp back-hemisphere vertices smoothly onto the spherical limb
-      const dx = p.x - GLOBE_CX;
-      const dy = p.y - GLOBE_CY;
-      const len = Math.hypot(dx, dy) || 1;
-      return {
-        x: GLOBE_CX + (dx / len) * GLOBE_R,
-        y: GLOBE_CY + (dy / len) * GLOBE_R,
-      };
-    }
-    return { x: p.x, y: p.y };
-  });
-
-  if (visibleCount === 0) return null;
-
-  return (
-    pts
-      .map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
-      .join(" ") + " Z"
-  );
+interface WebGlGlobeHandle {
+  render: (centerLonDeg: number, tiltLatDeg: number, spinEnergy: number) => void;
+  setTextureImage: (img: HTMLImageElement) => void;
+  dispose: () => void;
 }
 
-function buildGraticulePaths(centerLon: number, tiltLat: number): string[] {
-  const paths: string[] = [];
-  // Parallels (latitude rings)
-  for (const lat of [-45, -20, 0, 25, 50]) {
-    let seg = "";
-    let drawing = false;
-    for (let lon = -180; lon <= 180; lon += 10) {
-      const p = projectOrtho(lat, lon, centerLon, tiltLat);
-      if (p.z > 0) {
-        seg += `${drawing ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)} `;
-        drawing = true;
-      } else {
-        drawing = false;
-      }
+function initWebGlGlobe(canvas: HTMLCanvasElement): WebGlGlobeHandle | null {
+  const gl =
+    canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true }) ||
+    (canvas.getContext("experimental-webgl", {
+      alpha: true,
+      antialias: true,
+      premultipliedAlpha: true,
+    }) as WebGLRenderingContext | null);
+  if (!gl) return null;
+
+  const compile = (type: number, src: string) => {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
     }
-    if (seg) paths.push(seg.trim());
+    return shader;
+  };
+
+  const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
+  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
+  if (!vs || !fs) return null;
+
+  const program = gl.createProgram();
+  if (!program) return null;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    return null;
   }
-  // Meridians (longitude arcs)
-  for (let lon = -150; lon <= 180; lon += 30) {
-    let seg = "";
-    let drawing = false;
-    for (let lat = -80; lat <= 80; lat += 10) {
-      const p = projectOrtho(lat, lon, centerLon, tiltLat);
-      if (p.z > 0) {
-        seg += `${drawing ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)} `;
-        drawing = true;
-      } else {
-        drawing = false;
+
+  gl.useProgram(program);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+    gl.STATIC_DRAW,
+  );
+  const aPos = gl.getAttribLocation(program, "aPos");
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  // 1x1 fallback ocean pixel until earth-day.jpg loads
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    1,
+    1,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    new Uint8Array([12, 84, 152, 255]),
+  );
+
+  const uEarthTex = gl.getUniformLocation(program, "uEarthTex");
+  const uCenterLon = gl.getUniformLocation(program, "uCenterLon");
+  const uTiltLat = gl.getUniformLocation(program, "uTiltLat");
+  const uSphereR = gl.getUniformLocation(program, "uSphereR");
+  const uSpinEnergy = gl.getUniformLocation(program, "uSpinEnergy");
+  const uHasTex = gl.getUniformLocation(program, "uHasTex");
+
+  gl.uniform1i(uEarthTex, 0);
+  gl.uniform1f(uSphereR, SPHERE_NORM_R);
+  gl.uniform1f(uHasTex, 0.0);
+
+  let hasTexture = false;
+
+  return {
+    setTextureImage(img: HTMLImageElement) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      // Generate mipmaps for crisp downsampling if power-of-two (2048x1024 is POT!)
+      if ((img.width & (img.width - 1)) === 0 && (img.height & (img.height - 1)) === 0) {
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       }
-    }
-    if (seg) paths.push(seg.trim());
-  }
-  return paths;
+      hasTexture = true;
+      gl.uniform1f(uHasTex, 1.0);
+    },
+    render(centerLonDeg: number, tiltLatDeg: number, spinEnergy: number) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(uCenterLon, centerLonDeg * DEG2RAD);
+      gl.uniform1f(uTiltLat, tiltLatDeg * DEG2RAD);
+      gl.uniform1f(uSpinEnergy, spinEnergy);
+      gl.uniform1f(uHasTex, hasTexture ? 1.0 : 0.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    },
+    dispose() {
+      gl.deleteTexture(texture);
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+    },
+  };
 }
 
 interface InteractiveEarthGlobeProps {
@@ -498,17 +494,27 @@ export function InteractiveEarthGlobe({
 }: InteractiveEarthGlobeProps) {
   const { language, t } = useI18nTheme();
   const [rotLon, setRotLon] = useState<number>(112); // Start facing Asia
-  const [tiltLat, setTiltLat] = useState<number>(20);
-  const [paused, setPaused] = useState<boolean>(false);
+  const [tiltLat, setTiltLat] = useState<number>(22);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [webglReady, setWebglReady] = useState<boolean>(true);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const glHandleRef = useRef<WebGlGlobeHandle | null>(null);
 
   const rotRef = useRef<number>(112);
-  const tiltRef = useRef<number>(20);
+  const tiltRef = useRef<number>(22);
+  const velLonRef = useRef<number>(0);
+  const velLatRef = useRef<number>(0);
   const targetLonRef = useRef<number | null>(null);
+  const targetTiltRef = useRef<number | null>(null);
+  const holdUntilRef = useRef<number>(0);
   const pausedRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    pausedRef.current = paused;
-  }, [paused]);
+  const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
+    active: false,
+    lastX: 0,
+    lastY: 0,
+  });
+  const spinEnergyRef = useRef<number>(0);
 
   const instMap = useMemo(() => {
     const map = new Map<string, InstitutionBenchmark>();
@@ -518,7 +524,6 @@ export function InteractiveEarthGlobe({
     return map;
   }, [institutions]);
 
-  // Identify whichever continent is currently facing the user
   const activeShowcase = useMemo(() => {
     let best = CONTINENT_SHOWCASES[0];
     let bestDist = Infinity;
@@ -532,15 +537,44 @@ export function InteractiveEarthGlobe({
     return best;
   }, [rotLon]);
 
-  // Continuous 60fps Earth rotation (respects prefers-reduced-motion & pauses cleanly on hover)
+  // Initialize WebGL Blue Marble sphere + load local 2K NASA satellite texture
   useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      (typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-    ) {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(CANVAS_BOX * dpr);
+    canvas.height = Math.round(CANVAS_BOX * dpr);
+
+    const handle = initWebGlGlobe(canvas);
+    if (!handle) {
+      setWebglReady(false);
       return;
     }
+    glHandleRef.current = handle;
+    handle.render(rotRef.current, tiltRef.current, 0);
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    img.onload = () => {
+      handle.setTextureImage(img);
+      handle.render(rotRef.current, tiltRef.current, spinEnergyRef.current);
+    };
+    img.src = "/earth-day.jpg";
+
+    return () => {
+      glHandleRef.current = null;
+      handle.dispose();
+    };
+  }, []);
+
+  // Continuous 60fps rotation + drag momentum + smooth continent targeting
+  useEffect(() => {
+    const reduced =
+      typeof window === "undefined" ||
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (reduced) return;
 
     let rafId = 0;
     let lastTs = performance.now();
@@ -549,31 +583,51 @@ export function InteractiveEarthGlobe({
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
 
-      if (targetLonRef.current !== null) {
+      let speedBoost = 0;
+
+      if (dragRef.current.active) {
+        speedBoost = 1;
+      } else if (targetLonRef.current !== null) {
         const diff = normalizeAngle(targetLonRef.current - rotRef.current);
-        if (Math.abs(diff) < 0.4) {
+        if (Math.abs(diff) < 0.35) {
           rotRef.current = targetLonRef.current;
           targetLonRef.current = null;
+          targetTiltRef.current = null;
+          holdUntilRef.current = now + 3200;
         } else {
-          rotRef.current = normalizeAngle(rotRef.current + diff * Math.min(1, dt * 6));
+          rotRef.current = normalizeAngle(rotRef.current + diff * Math.min(1, dt * 6.5));
+          speedBoost = Math.min(1, Math.abs(diff) / 45);
         }
-      } else if (!pausedRef.current) {
-        // Spin eastward smoothly (~14 deg/sec -> ~25s per full revolution)
-        rotRef.current = normalizeAngle(rotRef.current + dt * 14);
+        if (targetTiltRef.current !== null) {
+          tiltRef.current += (targetTiltRef.current - tiltRef.current) * Math.min(1, dt * 6.5);
+        }
+      } else if (Math.abs(velLonRef.current) > 0.35 || Math.abs(velLatRef.current) > 0.25) {
+        // TripMemo-style smooth inertia damping after user releases drag
+        rotRef.current = normalizeAngle(rotRef.current + velLonRef.current * dt);
+        tiltRef.current = Math.max(-50, Math.min(55, tiltRef.current + velLatRef.current * dt));
+        const damp = Math.exp(-3.4 * dt);
+        velLonRef.current *= damp;
+        velLatRef.current *= damp;
+        speedBoost = Math.min(1, Math.abs(velLonRef.current) / 90);
+      } else if (!pausedRef.current && now >= holdUntilRef.current) {
+        // Continuous smooth eastward rotation (~10.5 deg/sec)
+        rotRef.current = normalizeAngle(rotRef.current + dt * 10.5);
+        // Gently ease tilt toward the currently facing continent
+        let desiredTilt = 16;
+        let minD = Infinity;
+        for (const sc of CONTINENT_SHOWCASES) {
+          const d = angularDistance(rotRef.current, sc.centerLon);
+          if (d < minD) {
+            minD = d;
+            desiredTilt = sc.tiltLat;
+          }
+        }
+        tiltRef.current += (desiredTilt - tiltRef.current) * Math.min(1, dt * 2.2);
       }
 
-      // Smoothly ease latitude tilt toward the facing continent
-      let desiredTilt = 16;
-      let minD = Infinity;
-      for (const sc of CONTINENT_SHOWCASES) {
-        const d = angularDistance(rotRef.current, sc.centerLon);
-        if (d < minD) {
-          minD = d;
-          desiredTilt = sc.tiltLat;
-        }
-      }
-      tiltRef.current += (desiredTilt - tiltRef.current) * Math.min(1, dt * 2.5);
+      spinEnergyRef.current += (speedBoost - spinEnergyRef.current) * Math.min(1, dt * 6);
 
+      glHandleRef.current?.render(rotRef.current, tiltRef.current, spinEnergyRef.current);
       setRotLon(rotRef.current);
       setTiltLat(tiltRef.current);
       rafId = window.requestAnimationFrame(tick);
@@ -583,24 +637,48 @@ export function InteractiveEarthGlobe({
     return () => window.cancelAnimationFrame(rafId);
   }, []);
 
-  const graticules = useMemo(() => buildGraticulePaths(rotLon, tiltLat), [rotLon, tiltLat]);
+  // Click-and-drag globe spin handlers
+  const handlePointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    targetLonRef.current = null;
+    targetTiltRef.current = null;
+    velLonRef.current = 0;
+    velLatRef.current = 0;
+    dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+    setIsDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
 
-  const landPaths = useMemo(
-    () =>
-      WORLD_LANDMASSES.map((poly) => ({
-        id: poly.id,
-        fill: poly.fill,
-        stroke: poly.stroke,
-        d: projectPolygonPath(poly.coords, rotLon, tiltLat),
-      })).filter((p): p is { id: string; fill: string; stroke: string; d: string } => Boolean(p.d)),
-    [rotLon, tiltLat],
-  );
+  const handlePointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.lastX;
+    const dy = e.clientY - dragRef.current.lastY;
+    dragRef.current.lastX = e.clientX;
+    dragRef.current.lastY = e.clientY;
 
-  // Compute live projected (x, y) country pins & curved connector paths for the active continent's 3 top schools
+    const dLon = -dx * 0.48;
+    const dLat = dy * 0.36;
+    rotRef.current = normalizeAngle(rotRef.current + dLon);
+    tiltRef.current = Math.max(-52, Math.min(55, tiltRef.current + dLat));
+    velLonRef.current = dLon * 24;
+    velLatRef.current = dLat * 18;
+    glHandleRef.current?.render(rotRef.current, tiltRef.current, 1);
+    setRotLon(rotRef.current);
+    setTiltLat(tiltRef.current);
+  };
+
+  const handlePointerUp = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    setIsDragging(false);
+    holdUntilRef.current = performance.now() + 2600;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
   const activePins = useMemo(() => {
     return activeShowcase.schools.map((spot) => {
       const proj = projectOrtho(spot.lat, spot.lon, rotLon, tiltLat);
-      // If a pin briefly sits slightly near the limb during sector transition, clamp onto the rim cleanly
       let pinX = proj.x;
       let pinY = proj.y;
       if (proj.z < 0.05) {
@@ -618,7 +696,6 @@ export function InteractiveEarthGlobe({
       const tuitionUsd = inst?.annualTuitionYears1To2 ?? 0;
       return {
         spot,
-        inst,
         name: inst?.shortName ?? inst?.name ?? spot.fallbackName,
         countryLabel: getLocalizedRegionName(language, spot.region, REGION_LABELS[spot.region]),
         tuitionLabel:
@@ -630,222 +707,162 @@ export function InteractiveEarthGlobe({
         linePath,
       };
     });
-  }, [activeShowcase, rotLon, tiltLat, instMap, currency, language]);
+  }, [activeShowcase, rotLon, tiltLat, instMap, currency, language, t]);
 
   const jumpToContinent = (showcase: ContinentShowcase) => {
+    velLonRef.current = 0;
+    velLatRef.current = 0;
     targetLonRef.current = showcase.centerLon;
-    rotRef.current = showcase.centerLon;
-    tiltRef.current = showcase.tiltLat;
-    setRotLon(showcase.centerLon);
-    setTiltLat(showcase.tiltLat);
+    targetTiltRef.current = showcase.tiltLat;
+    // Immediately update if reduced motion is active
+    if (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      rotRef.current = showcase.centerLon;
+      tiltRef.current = showcase.tiltLat;
+      glHandleRef.current?.render(showcase.centerLon, showcase.tiltLat, 0);
+      setRotLon(showcase.centerLon);
+      setTiltLat(showcase.tiltLat);
+    }
   };
 
+  // Position WebGL canvas centered cleanly inside the 460×350 stage aspect box
+  const canvasLeftPct = ((GLOBE_CX - CANVAS_BOX / 2) / SVG_W) * 100;
+  const canvasTopPct = ((GLOBE_CY - CANVAS_BOX / 2) / SVG_H) * 100;
+  const canvasWidthPct = (CANVAS_BOX / SVG_W) * 100;
+  const canvasHeightPct = (CANVAS_BOX / SVG_H) * 100;
+
   return (
-    <div
-      className="earth-stage"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      {/* Active Facing Continent Pill */}
+    <div className="earth-stage">
+      {/* Facing Continent Live Pill */}
       <div className="earth-continent-badge" aria-live="polite">
         <span className="earth-continent-dot" aria-hidden="true" />
         <span>{t(`continent.${activeShowcase.continent}` as TKey)}</span>
       </div>
 
-      {/* Full-Color 3D Rotating Earth + Live Country Connector SVG */}
-      <svg
-        className="earth-globe-svg"
-        viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        role="img"
-        aria-label={t(`continent.${activeShowcase.continent}` as TKey)}
-      >
-        <defs>
-          {/* 3D Sunlit Ocean Sphere */}
-          <radialGradient id="earth-ocean-3d" cx="35%" cy="30%" r="68%">
-            <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="32%" stopColor="#0EA5E9" />
-            <stop offset="68%" stopColor="#1D4ED8" />
-            <stop offset="92%" stopColor="#1E3A8A" />
-            <stop offset="100%" stopColor="#0F172A" />
-          </radialGradient>
+      {/* Unified Aspect-Locked 460×350 Globe + Live Connector Stage */}
+      <div className="earth-viewport">
+        {/* WebGL Photorealistic NASA Blue Marble Sphere */}
+        {webglReady ? (
+          <canvas
+            ref={canvasRef}
+            className={`earth-webgl-canvas ${isDragging ? "is-dragging" : ""}`}
+            style={{
+              left: `${canvasLeftPct}%`,
+              top: `${canvasTopPct}%`,
+              width: `${canvasWidthPct}%`,
+              height: `${canvasHeightPct}%`,
+            }}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            aria-label={t(`continent.${activeShowcase.continent}` as TKey)}
+          />
+        ) : (
+          <div
+            className="earth-fallback-sphere"
+            style={{
+              left: `${((GLOBE_CX - GLOBE_R) / SVG_W) * 100}%`,
+              top: `${((GLOBE_CY - GLOBE_R) / SVG_H) * 100}%`,
+              width: `${((GLOBE_R * 2) / SVG_W) * 100}%`,
+              height: `${((GLOBE_R * 2) / SVG_H) * 100}%`,
+            }}
+          />
+        )}
 
-          {/* Atmospheric outer glow */}
-          <radialGradient id="earth-atmo-halo" cx="50%" cy="50%" r="50%">
-            <stop offset="68%" stopColor="#38BDF8" stopOpacity="0.28" />
-            <stop offset="86%" stopColor="#6366F1" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0" />
-          </radialGradient>
-
-          {/* Realistic 3D sphere shading overlay (terminator & top-left specular gloss) */}
-          <radialGradient id="earth-specular" cx="32%" cy="26%" r="55%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
-            <stop offset="40%" stopColor="#E0F2FE" stopOpacity="0.06" />
-            <stop offset="100%" stopColor="#020617" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="earth-limb-shadow" cx="38%" cy="34%" r="66%">
-            <stop offset="62%" stopColor="#020617" stopOpacity="0" />
-            <stop offset="88%" stopColor="#020617" stopOpacity="0.26" />
-            <stop offset="100%" stopColor="#020617" stopOpacity="0.52" />
-          </radialGradient>
-
-          {/* Geographic biome fills */}
-          <linearGradient id="land-lush" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#34D399" />
-            <stop offset="55%" stopColor="#10B981" />
-            <stop offset="100%" stopColor="#059669" />
-          </linearGradient>
-          <linearGradient id="land-tropical" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#4ADE80" />
-            <stop offset="100%" stopColor="#0D9488" />
-          </linearGradient>
-          <linearGradient id="land-savanna" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FBBF24" />
-            <stop offset="48%" stopColor="#34D399" />
-            <stop offset="100%" stopColor="#10B981" />
-          </linearGradient>
-          <linearGradient id="land-desert" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FDE68A" />
-            <stop offset="100%" stopColor="#F59E0B" />
-          </linearGradient>
-          <linearGradient id="land-outback" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FB923C" />
-            <stop offset="55%" stopColor="#F59E0B" />
-            <stop offset="100%" stopColor="#22C55E" />
-          </linearGradient>
-          <linearGradient id="land-ice" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F8FAFC" />
-            <stop offset="100%" stopColor="#BAE6FD" />
-          </linearGradient>
-
-          <clipPath id="earth-sphere-clip">
-            <circle cx={GLOBE_CX} cy={GLOBE_CY} r={GLOBE_R} />
-          </clipPath>
-        </defs>
-
-        {/* Atmospheric halo behind the Earth */}
-        <circle cx={GLOBE_CX} cy={GLOBE_CY} r={GLOBE_R + 28} fill="url(#earth-atmo-halo)" />
-
-        {/* Subtle outer orbital compass ring */}
-        <circle
-          cx={GLOBE_CX}
-          cy={GLOBE_CY}
-          r={GLOBE_R + 12}
-          stroke="#6366F1"
-          strokeOpacity="0.26"
-          strokeWidth="1.2"
-          strokeDasharray="4 7"
-        />
-
-        {/* 3D Ocean base */}
-        <circle cx={GLOBE_CX} cy={GLOBE_CY} r={GLOBE_R} fill="url(#earth-ocean-3d)" />
-
-        {/* Clipped Earth surface: 3D graticule + full-color continents + lighting */}
-        <g clipPath="url(#earth-sphere-clip)">
-          {graticules.map((d, i) => (
-            <path
-              key={`grat-${i}`}
-              d={d}
-              stroke="#E0F2FE"
-              strokeOpacity="0.18"
-              strokeWidth="0.85"
-              fill="none"
-            />
-          ))}
-
-          {landPaths.map((poly) => (
-            <path
-              key={poly.id}
-              d={poly.d}
-              fill={poly.fill}
-              stroke={poly.stroke}
-              strokeWidth="0.9"
-              strokeLinejoin="round"
-            />
-          ))}
-
-          {/* 3D Specular shine & spherical limb shading */}
-          <circle cx={GLOBE_CX} cy={GLOBE_CY} r={GLOBE_R} fill="url(#earth-specular)" />
-          <circle cx={GLOBE_CX} cy={GLOBE_CY} r={GLOBE_R} fill="url(#earth-limb-shadow)" />
-        </g>
-
-        {/* Crisp atmospheric rim ring */}
-        <circle
-          cx={GLOBE_CX}
-          cy={GLOBE_CY}
-          r={GLOBE_R}
-          stroke="#7DD3FC"
-          strokeOpacity="0.58"
-          strokeWidth="1.4"
+        {/* Pixel-Exact SVG Overlay for Dynamic Country Pins, Ripples & Curved Leader Lines */}
+        <svg
+          className="earth-overlay-svg"
+          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
           fill="none"
-        />
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          {activePins.map(({ spot, pinX, pinY, linePath }) => (
+            <g key={`${activeShowcase.continent}-${spot.institutionId}`}>
+              <path
+                d={linePath}
+                stroke={spot.accent}
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeDasharray="5 4"
+                className="earth-connector-line"
+              />
+              {/* Concentric expanding ripple rings (TripMemo-inspired) */}
+              <circle
+                cx={pinX}
+                cy={pinY}
+                r="13"
+                stroke={spot.accent}
+                strokeWidth="1.3"
+                strokeOpacity="0.65"
+                fill="none"
+                className="pin-ripple-outer"
+              />
+              <circle
+                cx={pinX}
+                cy={pinY}
+                r="8.5"
+                fill={spot.accent}
+                fillOpacity="0.3"
+                className="hub-pulse"
+              />
+              <circle
+                cx={pinX}
+                cy={pinY}
+                r="4.5"
+                fill={spot.accent}
+                stroke="#FFFFFF"
+                strokeWidth="1.7"
+              />
+            </g>
+          ))}
+        </svg>
 
-        {/* Dynamic Leader Lines & Glowing Country Pins for Active Continent's Top 3 Schools */}
-        {activePins.map(({ spot, pinX, pinY, linePath }) => (
-          <g key={`${activeShowcase.continent}-${spot.institutionId}`}>
-            <path
-              d={linePath}
-              stroke={spot.accent}
-              strokeWidth="2.1"
-              strokeLinecap="round"
-              strokeDasharray="5 4"
-              className="earth-connector-line"
-            />
-            <circle
-              cx={pinX}
-              cy={pinY}
-              r="9.5"
-              fill={spot.accent}
-              fillOpacity="0.28"
-              className="hub-pulse"
-            />
-            <circle
-              cx={pinX}
-              cy={pinY}
-              r="4.6"
-              fill={spot.accent}
-              stroke="#FFFFFF"
-              strokeWidth="1.6"
-            />
-          </g>
-        ))}
-      </svg>
-
-      {/* 3 Floating Interactive Top-School Cards Connected Live to Their Countries */}
-      <div
-        key={activeShowcase.continent}
-        className="earth-cards-layer"
-      >
-        {activePins.map(({ spot, name, countryLabel, tuitionLabel }) => (
-          <button
-            key={spot.institutionId}
-            type="button"
-            className={`earth-school-card slot-${spot.slot}`}
-            onClick={() =>
-              onSelectInstitution(spot.institutionId, activeShowcase.continent, spot.region)
-            }
-          >
-            <span
-              className="earth-school-dot"
-              style={{
-                backgroundColor: spot.accent,
-                boxShadow: `0 0 0 4px ${spot.accent}33`,
-              }}
-              aria-hidden="true"
-            />
-            <span className="earth-school-body">
-              <span className="earth-school-country">
-                {countryLabel} · <strong className="mono">{spot.region}</strong>
+        {/* 3 Floating Top-University Callout Cards Connected Live to Their Countries */}
+        <div
+          key={activeShowcase.continent}
+          className="earth-cards-layer"
+          onMouseEnter={() => {
+            pausedRef.current = true;
+          }}
+          onMouseLeave={() => {
+            pausedRef.current = false;
+          }}
+        >
+          {activePins.map(({ spot, name, countryLabel, tuitionLabel }) => (
+            <button
+              key={spot.institutionId}
+              type="button"
+              className={`earth-school-card slot-${spot.slot}`}
+              onClick={() =>
+                onSelectInstitution(spot.institutionId, activeShowcase.continent, spot.region)
+              }
+            >
+              <span
+                className="earth-school-dot"
+                style={{
+                  backgroundColor: spot.accent,
+                  boxShadow: `0 0 0 4px ${spot.accent}33`,
+                }}
+                aria-hidden="true"
+              />
+              <span className="earth-school-body">
+                <span className="earth-school-country">
+                  {countryLabel} · <strong className="mono">{spot.region}</strong>
+                </span>
+                <span className="earth-school-name">{name}</span>
+                <span className="earth-school-tuition mono">{tuitionLabel}</span>
               </span>
-              <span className="earth-school-name">{name}</span>
-              <span className="earth-school-tuition mono">{tuitionLabel}</span>
-            </span>
-          </button>
-        ))}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Interactive Continent Selector Dots (click any continent to spin the Earth straight there) */}
+      {/* Interactive Continent Selector Pills (click any continent to spin the 3D Earth straight there) */}
       <div className="earth-continent-dots" role="tablist" aria-label={t("hub.continentAria")}>
         {CONTINENT_SHOWCASES.map((sc) => {
           const isActive = sc.continent === activeShowcase.continent;
