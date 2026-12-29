@@ -26,10 +26,19 @@ const VALID_COLLEGE_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 const VALID_BILLING_MODELS: ReadonlySet<string> = new Set([
+  "fixed_annual",
+  "fixed_semester",
   "per_credit",
   "per_course",
   "per_semester_block",
   "flat_rate_band",
+]);
+
+const VALID_VERIFICATION_STATUSES: ReadonlySet<string> = new Set([
+  "verified",
+  "estimated",
+  "needs_review",
+  "outdated",
 ]);
 
 const VALID_REGIONS: ReadonlySet<string> = new Set(Object.keys(REGION_LABELS));
@@ -307,6 +316,20 @@ function parseCollegeOption(item: unknown): CollegeOption | null {
       return null;
     }
     out.billingModel = item.billingModel as CollegeOption["billingModel"];
+  }
+  if (item.allowUnderloadProration !== undefined) {
+    if (typeof item.allowUnderloadProration !== "boolean") return null;
+    out.allowUnderloadProration = item.allowUnderloadProration;
+  }
+  if (item.oneTimeAdmissionFeeUsd !== undefined) {
+    if (!isFiniteInRange(item.oneTimeAdmissionFeeUsd, 0, MAX_MONEY_USD)) return null;
+    out.oneTimeAdmissionFeeUsd = item.oneTimeAdmissionFeeUsd;
+  }
+  if (item.verificationStatus !== undefined) {
+    if (typeof item.verificationStatus !== "string" || !VALID_VERIFICATION_STATUSES.has(item.verificationStatus)) {
+      return null;
+    }
+    out.verificationStatus = item.verificationStatus as CollegeOption["verificationStatus"];
   }
   if (item.creditsPerCourse !== undefined) {
     if (!isFiniteInRange(item.creditsPerCourse, 1, 16, { integer: true })) return null;

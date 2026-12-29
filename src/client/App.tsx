@@ -188,6 +188,17 @@ function institutionToOption(inst: InstitutionBenchmark): CollegeOption {
     localCurrencyNote: inst.localCurrencyNote,
     billingBadge: inst.billingBadge,
     billingModel: inst.billingModel,
+    allowUnderloadProration: inst.allowUnderloadProration,
+    oneTimeAdmissionFeeUsd: inst.oneTimeAdmissionFeeUsd,
+    nativeTuitionAmount: inst.nativeTuitionAmount,
+    nativeTuitionCurrency: inst.nativeTuitionCurrency,
+    nativeBillingPeriod: inst.nativeBillingPeriod,
+    entryCohort: inst.entryCohort,
+    degreeLevel: inst.degreeLevel,
+    studentCategory: inst.studentCategory,
+    verificationStatus: inst.verificationStatus ?? "estimated",
+    verifiedAt: inst.verifiedAt,
+    evidenceExcerpt: inst.evidenceExcerpt,
     creditsPerCourse: inst.creditsPerCourse,
     costPerCourseUsd: inst.costPerCourseUsd,
     tuitionStepSchedule: inst.tuitionStepSchedule ? [...inst.tuitionStepSchedule] : undefined,
@@ -1920,9 +1931,32 @@ export function App() {
                               {t("catalog.tuitionOnly", {
                                 tuition: money(inst.annualTuitionYears1To2),
                               })}
+                              {inst.oneTimeAdmissionFeeUsd ? (
+                                <span style={{ marginLeft: 8, fontSize: "0.78em", opacity: 0.85 }}>
+                                  (+{money(inst.oneTimeAdmissionFeeUsd)}{" "}
+                                  {language === "vi" ? "phí nhập học" : "admission fee"})
+                                </span>
+                              ) : null}
                             </div>
                             <div className="catalog-meta-row">
                               <span>
+                                <span
+                                  className={`provenance-pill ${inst.verificationStatus === "verified" ? "is-verified" : "is-estimated"}`}
+                                  title={
+                                    inst.evidenceExcerpt ??
+                                    (language === "vi"
+                                      ? "Mức tham khảo — kiểm tra biểu phí chính thức trước khi nộp"
+                                      : "Estimated benchmark — verify on official fee page before applying")
+                                  }
+                                >
+                                  {inst.verificationStatus === "verified"
+                                    ? language === "vi"
+                                      ? "✓ Đã kiểm chứng nguồn"
+                                      : "✓ Source-verified"
+                                    : language === "vi"
+                                      ? "≈ Tham khảo"
+                                      : "≈ Estimated"}
+                                </span>{" "}
                                 {inst.totalDegreeCredits <= 96 ? t("catalog.deg3") : t("catalog.deg4")}
                                 {inst.billingModel ? ` · ${t(`billing.${inst.billingModel}` as TKey)}` : ""}
                               </span>

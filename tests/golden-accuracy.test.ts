@@ -1,0 +1,266 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { simulateCollegeOption } from "../src/core/finance.js";
+import {
+  VERIFIED_INSTITUTIONS,
+  findInstitutionById,
+  getInstitutionVerificationStatus,
+  institutionToCollegeOption,
+} from "../src/core/institutions.js";
+import {
+  INSTITUTION_SCHOLARSHIPS,
+  evaluateScholarshipReadiness,
+  getScholarshipsForInstitution,
+} from "../src/core/scholarships.js";
+import { filterScholarshipsForInstitution } from "../src/core/scholarship-utils.js";
+import { collectUniqueUrls } from "../scripts/verify-links.js";
+import { COUNTRY_POLICIES } from "../src/core/country-policies.js";
+import type { StudentHunterProfile, StudentProfile } from "../src/core/types.js";
+
+/**
+ * Independent Golden Accuracy Test Suite (Cosmo Hacks 2026 Audit Closure)
+ * Expected values are sourced directly from official .edu / .gov pages —
+ * NEVER derived from the catalog records under test.
+ */
+
+const BASE_PROFILE: StudentProfile = {
+  name: "Audit Student",
+  division: "College/University",
+  major: "Computer Science",
+  region: "JP",
+  expectedStartingSalary: 45_000,
+  annualFamilyContribution: 5_000,
+  workHoursPerWeek: 0,
+  hourlyWage: 0,
+  weeksPerYear: 0,
+  totalDegreeCredits: 120,
+  apOrTransferCredits: 0,
+  creditsPerSemester: 15,
+  summerCreditsPerYear: 0,
+  failedOrRetakenCredits: 0,
+};
+
+const STRONG_UG_HUNTER: StudentHunterProfile = {
+  gpaScale4: 3.9,
+  ieltsScore: 7.5,
+  degreeLevel: "bachelor",
+  studentStage: "incoming",
+  hasResearchOrOlympiad: true,
+  hasCommunityLeadership: true,
+  needsFinancialAid: false,
+};
+
+describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010)", () => {
+  it("BUG-001: UTokyo 2025+ undergraduate cohort uses ¥642,960/yr + ¥282,000 one-time admission fee (not legacy ¥535,800)", () => {
+    const utokyo = findInstitutionById("utokyo-japan")!;
+    assert.ok(utokyo);
+    assert.equal(utokyo.verificationStatus, "verified");
+    assert.equal(utokyo.nativeTuitionAmount, 642_960);
+    assert.equal(utokyo.nativeTuitionCurrency, "JPY");
+    assert.equal(utokyo.billingModel, "fixed_annual");
+    assert.ok((utokyo.oneTimeAdmissionFeeUsd ?? 0) >= 1_700, "Must include ¥282,000 one-time admission fee");
+    assert.ok(utokyo.annualTuitionYears1To2 >= 4_100 && utokyo.annualTuitionYears1To2 <= 4_500);
+    assert.ok(!utokyo.localCurrencyNote?.includes("535,800"), "Must not display legacy 2024 tuition as 2025+ rate");
+
+    const sim = simulateCollegeOption(institutionToCollegeOption(utokyo), BASE_PROFILE, {
+      includeLivingCosts: false,
+    });
+    // Year 1 = annual tuition + one-time admission fee; Years 2-4 = annual tuition each
+    assert.equal(sim.years[0].tuition, utokyo.annualTuitionYears1To2 + utokyo.oneTimeAdmissionFeeUsd!);
+    assert.equal(sim.years[1].tuition, utokyo.annualTuitionYears1To2);
+    assert.equal(sim.years[3].tuition, utokyo.annualTuitionYears1To2);
+  });
+
+  it("BUG-002: TUM Non-EU 3-Yr BSc uses €2,000–€3,000/sem Bachelor bracket (not Master's €4,000–€6,000/sem)", () => {
+    const tum = findInstitutionById("tum-munich")!;
+    assert.ok(tum);
+    assert.equal(tum.verificationStatus, "verified");
+    assert.equal(tum.degreeLevel, "bachelor");
+    assert.equal(tum.billingModel, "fixed_semester");
+    assert.equal(tum.nativeTuitionCurrency, "EUR");
+    assert.ok(
+      tum.nativeTuitionAmount! >= 2_000 && tum.nativeTuitionAmount! <= 3_000,
+      `TUM BSc semester fee must be in €2,000–€3,000 range, got €${tum.nativeTuitionAmount}`,
+    );
+    assert.ok(tum.annualTuitionYears1To2 >= 4_300 && tum.annualTuitionYears1To2 <= 6_600);
+  });
+
+  it("BUG-003: De Anza -> UC Berkeley pathway explicitly disclaims TAG and labels CA Resident scope", () => {
+    const pathway = findInstitutionById("de-anza-uc-berkeley-2plus2")!;
+    assert.ok(pathway);
+    assert.equal(pathway.verificationStatus, "verified");
+    assert.equal(pathway.studentCategory, "domestic_resident");
+    assert.ok(!pathway.name.includes("(2+2 TAG)"), "UC Berkeley does NOT participate in TAG");
+    assert.match(pathway.citationNote, /NOT participate in TAG/i);
+  });
+
+  it("BUG-004: KAIST scholarship does not fabricate hard 3.5 GPA / 6.5 IELTS cutoffs and preserves 2.7/4.3 renewal scale", () => {
+    const kaist = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "kaist-intl-full")!;
+    assert.ok(kaist);
+    assert.equal(kaist.minGpaIsOfficialCutoff, false);
+    assert.equal(kaist.minGpa4, 0);
+    assert.equal(kaist.minIelts, undefined);
+    assert.equal(kaist.renewalGpa, 2.7);
+    assert.equal(kaist.renewalGpaScale, 4.3);
+
+    // Must return MANUAL_REVIEW_REQUIRED (not ELIGIBLE) because admission selection is an external gate
+    const res = evaluateScholarshipReadiness(kaist, STRONG_UG_HUNTER);
+    assert.equal(res.status, "MANUAL_REVIEW_REQUIRED");
+    assert.equal(res.eligible, false);
+    assert.equal(res.canSimulateHypothetical, true);
+    assert.ok(res.unverifiedRequirements.some((r) => r.includes("2.7/4.3")));
+  });
+
+  it("BUG-005 & BUG-007: Bologna International Talents (Master's + GRE) and exam-gated awards never false-positive as ELIGIBLE", () => {
+    const uniboMaster = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "italy-unibo-talents")!;
+    assert.ok(uniboMaster);
+    assert.equal(uniboMaster.degreeLevel, "master");
+    assert.ok(uniboMaster.requiredExams?.some((e) => e.includes("GRE")));
+
+    // Undergraduate applicant MUST be INELIGIBLE for Master's-only International Talents @Unibo
+    const ugRes = evaluateScholarshipReadiness(uniboMaster, STRONG_UG_HUNTER);
+    assert.equal(ugRes.status, "INELIGIBLE");
+    assert.equal(ugRes.eligible, false);
+    assert.equal(ugRes.canSimulateHypothetical, false);
+
+    // Master's applicant with financial need but WITHOUT GRE score MUST be INSUFFICIENT_INFORMATION (not ELIGIBLE)
+    const masterWithoutGre = evaluateScholarshipReadiness(uniboMaster, {
+      ...STRONG_UG_HUNTER,
+      degreeLevel: "master",
+      needsFinancialAid: true,
+    });
+    assert.equal(masterWithoutGre.status, "INSUFFICIENT_INFORMATION");
+    assert.equal(masterWithoutGre.eligible, false);
+    assert.equal(masterWithoutGre.canSimulateHypothetical, false);
+
+    // Bologna Bachelor's ER.GO scholarship without SAT/TOLC is also INSUFFICIENT_INFORMATION (not ELIGIBLE)
+    const ergo = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "italy-ergo-bologna-ug")!;
+    assert.ok(ergo);
+    const ergoNoExam = evaluateScholarshipReadiness(ergo, {
+      ...STRONG_UG_HUNTER,
+      needsFinancialAid: true,
+    });
+    assert.equal(ergoNoExam.status, "INSUFFICIENT_INFORMATION");
+    assert.equal(ergoNoExam.eligible, false);
+
+    // KFUPM SAT-track without SAT score MUST be INSUFFICIENT_INFORMATION
+    const kfupm = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "saudi-kfupm-full-ug")!;
+    const kfupmNoSat = evaluateScholarshipReadiness(kfupm, STRONG_UG_HUNTER);
+    assert.equal(kfupmNoSat.status, "INSUFFICIENT_INFORMATION");
+    assert.equal(kfupmNoSat.eligible, false);
+
+    // Master's-only awards (ETH ESOP, Eiffel, TU Delft van Effen, KAUST) must reject undergraduate profiles
+    for (const gradId of [
+      "eth-zurich-esop-ch",
+      "france-eiffel-campusfrance",
+      "netherlands-tudelft-excellence",
+      "saudi-kaust-fellowship",
+    ]) {
+      const award = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === gradId)!;
+      const r = evaluateScholarshipReadiness(award, STRONG_UG_HUNTER);
+      assert.equal(r.status, "INELIGIBLE", `Undergraduate must not be eligible for Master's award ${gradId}`);
+      assert.equal(r.eligible, false);
+    }
+  });
+
+  it("BUG-006: Fixed annual/semester institutions NEVER silently prorate tuition down on a light final semester", () => {
+    const utokyo = institutionToCollegeOption(findInstitutionById("utokyo-japan")!);
+    const tum = institutionToCollegeOption(findInstitutionById("tum-munich")!);
+
+    // Take 16 cr/sem on a 120 cr degree -> final semester 8 has only 8 credits (< flatMin 12)
+    const utokyoSim = simulateCollegeOption(utokyo, BASE_PROFILE, {
+      creditsPerSemesterOverride: 16,
+      includeLivingCosts: false,
+    });
+    const lastSem = utokyoSim.semesters[utokyoSim.semesters.length - 1];
+    assert.equal(lastSem.creditsTaken, 8);
+    assert.equal(
+      lastSem.tuitionBase,
+      Math.round((utokyo.annualTuitionYears3To4 / 2) * 100) / 100,
+      "UTokyo fixed_annual must NOT prorate down on an 8-credit final semester",
+    );
+
+    // Take 16 cr/sem on TUM 90 cr degree -> final semester 6 has only 10 credits (< flatMin 12)
+    const tumSim = simulateCollegeOption(tum, BASE_PROFILE, {
+      creditsPerSemesterOverride: 16,
+      includeLivingCosts: false,
+    });
+    const tumLast = tumSim.semesters[tumSim.semesters.length - 1];
+    assert.equal(tumLast.creditsTaken, 10);
+    assert.equal(
+      tumLast.tuitionBase,
+      tum.annualTuitionYears3To4 / 2,
+      "TUM fixed_semester must NOT prorate down on a 10-credit final semester",
+    );
+
+    // By contrast, USC explicitly verifies per-unit underload billing ($2,467/unit < 12 units)
+    const usc = institutionToCollegeOption(findInstitutionById("usc-private")!);
+    const uscSim = simulateCollegeOption(usc, BASE_PROFILE, {
+      creditsPerSemesterOverride: 17,
+      includeLivingCosts: false,
+    });
+    const uscLast = uscSim.semesters[uscSim.semesters.length - 1];
+    assert.ok(uscLast.creditsTaken < 12);
+    assert.ok(
+      uscLast.tuitionBase < usc.annualTuitionYears3To4 / 2,
+      "USC with verified allowUnderloadProration should bill part-time final term per-unit",
+    );
+  });
+
+  it("BUG-008: filterScholarshipsForInstitution never leaks School A's private scholarship to an unmapped School B in the same country", () => {
+    const customSyntheticInst = "synthetic-unmapped-school-us";
+    const list = filterScholarshipsForInstitution(
+      INSTITUTION_SCHOLARSHIPS,
+      customSyntheticInst,
+      "US",
+      VERIFIED_INSTITUTIONS,
+    );
+    // Every returned award MUST be explicitly marked nationwide: true (never MIT/USC/UC private awards!)
+    for (const s of list) {
+      assert.equal(
+        s.nationwide,
+        true,
+        `Leaked non-nationwide scholarship ${s.id} onto unmapped US school`,
+      );
+    }
+
+    // Even for a country with ZERO nationwide scholarships, must return [] (not another school's private award)
+    const syntheticOnly = INSTITUTION_SCHOLARSHIPS.filter((s) => !s.nationwide);
+    const leaked = filterScholarshipsForInstitution(syntheticOnly, "unknown-school-kr", "KR");
+    assert.deepEqual(leaked, []);
+
+    // KAUST fellowship must NOT be mapped to KFUPM
+    const kfupmIds = getScholarshipsForInstitution("kfupm-sa", "SA").map((s) => s.id);
+    assert.ok(kfupmIds.includes("saudi-kfupm-full-ug"));
+    assert.ok(!kfupmIds.includes("saudi-kaust-fellowship"), "KAUST is a separate graduate university");
+  });
+
+  it("BUG-009 & BUG-010: Audit collector covers all 35 country-policy .gov URLs and provenance never mislabels unverified benchmarks", () => {
+    const allUrls = collectUniqueUrls();
+    const urlSet = new Set(allUrls.map((e) => e.url));
+    for (const policy of Object.values(COUNTRY_POLICIES)) {
+      assert.ok(urlSet.has(policy.studentWorkLaw.immigrationUrl), `Missing work URL for ${policy.region}`);
+      assert.ok(urlSet.has(policy.statutoryMinWage.wageLawUrl), `Missing wage URL for ${policy.region}`);
+      assert.ok(urlSet.has(policy.proofOfFunds.pofUrl), `Missing PoF URL for ${policy.region}`);
+      assert.ok(urlSet.has(policy.postStudyWork.postStudyUrl), `Missing postStudy URL for ${policy.region}`);
+    }
+
+    // Every verified institution must carry full claim-level provenance
+    const verifiedInsts = VERIFIED_INSTITUTIONS.filter(
+      (i) => getInstitutionVerificationStatus(i) === "verified",
+    );
+    assert.ok(verifiedInsts.length >= 20, `Expected >=20 source-verified flagship institutions, got ${verifiedInsts.length}`);
+    for (const inst of verifiedInsts) {
+      assert.ok(inst.nativeTuitionAmount !== undefined, `Verified ${inst.id} missing nativeTuitionAmount`);
+      assert.ok(inst.nativeTuitionCurrency, `Verified ${inst.id} missing nativeTuitionCurrency`);
+      assert.ok(inst.verifiedAt, `Verified ${inst.id} missing verifiedAt`);
+      assert.ok(inst.evidenceExcerpt, `Verified ${inst.id} missing evidenceExcerpt`);
+      assert.ok(inst.billingModel, `Verified ${inst.id} missing billingModel`);
+    }
+
+    // Every institution across all 111 must have an explicit billingModel
+    for (const inst of VERIFIED_INSTITUTIONS) {
+      assert.ok(inst.billingModel, `Institution ${inst.id} missing explicit billingModel`);
+    }
+  });
+});

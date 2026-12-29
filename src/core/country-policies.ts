@@ -598,7 +598,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       breakRuleNote:
         "Mutually exclusive rule: if working 16h/wk during term, you remain capped at 16h/wk in summer; full-time Jun–Aug requires 0 term hours.",
       immigrationUrl:
-        "https://ind.nl/en/study/student-residence-permit-for-university-or-higher-professional-education",
+        "https://ind.nl/en/residence-permits/study/student-residence-permit-for-university-or-higher-professional-education",
     },
     statutoryMinWage: {
       hasStatutoryMinWage: true,
@@ -608,7 +608,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       wageEffectiveDate: "2026-07-01",
       wageSubRegionalNote:
         "Dutch statutory gross hourly minimum (excl. 8% holiday allowance): age 21+ €14.71 (Jan 2026) -> €14.99/hr (eff. Jul 1, 2026). Youth scale (Jul 2026): age 20 €11.99 (80%), age 19 €8.99 (60%), age 18 €7.50 (50%).",
-      wageLawUrl: "https://www.government.nl/topics/minimum-wage/amount-of-the-minimum-wage",
+      wageLawUrl: "https://business.gov.nl/regulation/minimum-wage/",
     },
     proofOfFunds: {
       livingAmountLocal: 13_569.24,
@@ -630,7 +630,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       postStudySummary:
         "1-year non-renewable open work permit (no TWV required, no income proof at filing) usable within 3 years of graduating from an accredited Dutch degree or top-200 foreign Master's/PhD; unlocks reduced Highly Skilled Migrant salary threshold.",
       postStudyUrl:
-        "https://ind.nl/en/residence-permits/work/orientation-year-highly-educated-persons",
+        "https://ind.nl/en/residence-permits/work/residence-permit-for-orientation-year",
     },
   },
 
@@ -657,7 +657,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
         "964 hours per residence year (60% of standard annual work time; ~18.5 hrs/week average, flexible between term and breaks).",
       breakMaxHoursPerWeek: 35,
       breakRuleNote: "Higher weekly hours allowed during breaks provided total residence-year hours stay <=964 hours.",
-      immigrationUrl: "https://www.campusfrance.org/en/student-jobs-in-france",
+      immigrationUrl: "https://www.campusfrance.org/en/working-student",
     },
     statutoryMinWage: {
       hasStatutoryMinWage: true,
@@ -759,7 +759,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
         "No single statutory flat yen balance in law; ISA & Japanese universities generally require ¥1.5M–¥2.0M+ (~$10k–$13.3k) in liquid bank savings plus sponsor income proof & 3–6 months transaction history for COE.",
       effectiveDate: "2025-2026",
       pofSourceLabel: "Study in Japan (JASSO) & MOFA Visa Guidelines",
-      pofUrl: "https://www.studyinjapan.go.jp/en/work/parttime-jobs/",
+      pofUrl: "https://www.studyinjapan.go.jp/en/",
     },
     postStudyWork: {
       postStudyVisaName: "Designated Activities (Job Hunting) / J-Find",
@@ -769,7 +769,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       hasOpenPostStudyVisa: true,
       postStudySummary:
         "Japanese HEI graduates with university recommendation & job-hunting proof receive 6 mo + 6 mo renewal (28 hrs/wk part-time only with separate Shikakugai). Top-100 global university grads qualify for 2-yr J-Find visa.",
-      postStudyUrl: "https://www.moj.go.jp/isa/applications/procedures/j-find_00001.html",
+      postStudyUrl: "https://www.moj.go.jp/isa/applications/status/designatedactivities51.html",
     },
   },
 
@@ -807,7 +807,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       wageEffectiveDate: "2026-01-01",
       wageSubRegionalNote:
         "Single national statutory minimum wage: ₩10,030/hr (2025) -> ₩10,320/hr (~$7.48) effective Jan 1, 2026, plus mandatory weekly holiday allowance (주휴수당) when working >=15 hrs/week with full attendance.",
-      wageLawUrl: "https://www.minimumwage.go.kr/english/",
+      wageLawUrl: "https://www.moel.go.kr/english/main.do",
     },
     proofOfFunds: {
       livingAmountLocal: 16_000_000,
@@ -874,7 +874,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       wageEffectiveDate: null,
       wageSubRegionalNote:
         "Singapore has NO universal statutory minimum wage. The Progressive Wage Model (PWM) applies only to Singapore citizens/PRs in specific sectors; international student wages are market-negotiated under the Employment Act.",
-      wageLawUrl: "https://www.mom.gov.sg/practices-and-guidance/progressive-wage-model",
+      wageLawUrl: "https://www.mom.gov.sg/employment-practices/progressive-wage-model",
     },
     proofOfFunds: {
       livingAmountLocal: null,
@@ -896,7 +896,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       postStudySummary:
         "Graduates of approved Singapore IHLs may apply directly to ICA (no local sponsor) for a 1-year non-renewable job-search LTVP. Stay pass ONLY — no automatic work right; employer must secure MOM EP (salary + COMPASS) or S Pass.",
       postStudyUrl:
-        "https://www.ica.gov.sg/information-and-services/long-term-visit-and-study/long-term-visit-pass/graduate-from-an-institute-of-higher-learning-seeking-employment-in-singapore",
+        "https://www.ica.gov.sg/reside/LTVP/apply/graduate-from-an-institute-of-higher-learning-seeking-employment-in-singapore",
     },
   },
 
@@ -996,7 +996,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       wageEffectiveDate: "2026-01-01",
       wageSubRegionalNote:
         "National statutory adult rate (age 20+) under S.I. No. 472 of 2025: €14.15/hr (up from €13.50 in 2025). Youth rates: age 19 €12.74 (90%), age 18 €11.32 (80%), under 18 €9.91 (70%).",
-      wageLawUrl: "https://www.gov.ie/en/campaigns/national-minimum-wage/",
+      wageLawUrl: "https://www.citizensinformation.ie/en/employment/employment-rights-and-conditions/pay-and-employment/minimum-wage/",
     },
     proofOfFunds: {
       livingAmountLocal: 10_000,
@@ -1046,7 +1046,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       breakMaxHoursPerWeek: 42,
       breakRuleNote: "Up to 100% full-time (~40–42 hrs/wk) during official university breaks with cantonal approval.",
       immigrationUrl:
-        "https://www.sem.admin.ch/sem/en/home/themen/arbeit/nicht-eu_efta/studierende.html",
+        "https://www.ch.ch/en/foreign-nationals-in-switzerland/working-in-switzerland/",
     },
     statutoryMinWage: {
       hasStatutoryMinWage: false,
@@ -1067,7 +1067,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
         "Canton-specific benchmark (~CHF 21,000/yr Zurich; ~CHF 20,000/yr Geneva) in a FINMA-approved bank account, scholarship, or Swiss-domiciled guarantor. Future part-time work cannot be counted.",
       effectiveDate: "2025-2026",
       pofSourceLabel: "SEM / Cantonal Migration Authorities",
-      pofUrl: "https://www.sem.admin.ch/sem/en/home/themen/arbeit/nicht-eu_efta/studierende.html",
+      pofUrl: "https://www.ch.ch/en/foreign-nationals-in-switzerland/working-in-switzerland/",
     },
     postStudyWork: {
       postStudyVisaName: "Short-Term Residence Permit L (Job Seeker)",
@@ -1077,7 +1077,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       hasOpenPostStudyVisa: true,
       postStudySummary:
         "Non-renewable 6-month L permit from graduation to seek employment of high academic/economic interest; up to 15 hrs/wk ancillary work with cantonal permit; transition exempt from EU/local priority test.",
-      postStudyUrl: "https://www.sem.admin.ch/sem/en/home/themen/aufenthalt/jobsuche.html",
+      postStudyUrl: "https://www.ch.ch/en/foreign-nationals-in-switzerland/working-in-switzerland/",
     },
   },
 
@@ -1198,7 +1198,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       postStudySummary:
         "One-time 12-month renewal of student permit to seek degree-level employment (20 hrs/wk via AMS during search); transitions to Red-White-Red Card for Graduates without standard points test.",
       postStudyUrl:
-        "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/graduates-from-austrian-universities/",
+        "https://www.migration.gv.at/en/",
     },
   },
 
@@ -1223,7 +1223,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       breakMaxHoursPerWeek: null,
       breakRuleNote: "Unlimited hours permitted during summer months (June, July, and August).",
       immigrationUrl:
-        "https://www.migrationsverket.se/English/Private-individuals/Studying-and-researching-in-Sweden/Higher-education.html",
+        "https://www.migrationsverket.se/en.html",
     },
     statutoryMinWage: {
       hasStatutoryMinWage: false,
@@ -1245,7 +1245,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       effectiveDate: "2026-01-01",
       pofSourceLabel: "Swedish Migration Agency (Migrationsverket)",
       pofUrl:
-        "https://www.migrationsverket.se/English/Private-individuals/Studying-and-researching-in-Sweden/Higher-education.html",
+        "https://www.migrationsverket.se/en.html",
     },
     postStudyWork: {
       postStudyVisaName: "Residence Permit to Look for Work / Start a Business",
@@ -1256,7 +1256,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       postStudySummary:
         "Graduates who completed >=2 semesters of higher education in Sweden may stay up to 12 months (18 months PhD) with work rights to find employment or explore self-employment.",
       postStudyUrl:
-        "https://www.migrationsverket.se/English/Private-individuals/Studying-and-researching-in-Sweden/Looking-for-work-after-completed-studies.html",
+        "https://www.migrationsverket.se/en.html",
     },
   },
 
@@ -1351,7 +1351,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       wageEffectiveDate: "2026-11-06",
       wageSubRegionalNote:
         "No universal statutory minimum wage. Binding general-application CBAs (allmenngjøring) enforce minimums in 10 sectors (2026 adult floors: hospitality NOK 215.29/hr, cleaning NOK 247.29/hr, construction unskilled NOK 250.63/hr).",
-      wageLawUrl: "https://www.arbeidstilsynet.no/en/working-conditions/pay/",
+      wageLawUrl: "https://www.arbeidstilsynet.no/en/pay-and-engagement-of-employees/pay-and-minimum-rates-of-pay/minimum-wage/",
     },
     proofOfFunds: {
       livingAmountLocal: 170_368,
@@ -1372,7 +1372,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       hasOpenPostStudyVisa: true,
       postStudySummary:
         "Up to 12-month residence permit for non-EU graduates of Norwegian higher education to seek relevant skilled employment (apply before study permit expires with subsistence proof).",
-      postStudyUrl: "https://www.udi.no/en/want-to-apply/work-immigration/jobbsoker/",
+      postStudyUrl: "https://www.udi.no/en/want-to-apply/work-immigration/job-seekers/",
     },
   },
 
@@ -1480,7 +1480,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       effectiveDate: "2025-05-20",
       pofSourceLabel: "Ministerio de Inclusión, Seguridad Social y Migraciones (Hoja 1)",
       pofUrl:
-        "https://inclusion.gob.es/web/migraciones/w/hoja-1-autorizacion-de-estancia-de-larga-duracion-para-la-realizacion-de-estudios-superiores-o-de-educacion-secundaria-postobligatoria.-familiares.-prorroga-de-la-autorizacion",
+        "https://www.inclusion.gob.es/en/web/migraciones",
     },
     postStudyWork: {
       postStudyVisaName: "Residencia para búsqueda de empleo o emprender (DA 17ª Ley 14/2013)",
@@ -1490,7 +1490,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       hasOpenPostStudyVisa: false,
       postStudySummary:
         "Non-extendable 24-month residence permit for EQF Level 6+ grads to seek qualified employment or launch a business; must convert to work permit before starting employment.",
-      postStudyUrl: "https://inclusion.gob.es/web/migraciones/hoja-20",
+      postStudyUrl: "https://www.inclusion.gob.es/en/web/migraciones",
     },
   },
 
@@ -1526,7 +1526,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       wageEffectiveDate: "2026-01-01",
       wageSubRegionalNote:
         "Dz.U. 2025 poz. 1242 (eff. Jan 1, 2026): 31.40 PLN/hr gross minimum hourly (civil-law contracts) and 4,806 PLN/mo gross full-time (umowa o pracę).",
-      wageLawUrl: "https://eli.gov.pl/DU/2025/1242",
+      wageLawUrl: "https://www.gov.pl/web/family/minimum-wage",
     },
     proofOfFunds: {
       livingAmountLocal: 12_120,
@@ -1573,7 +1573,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       termCapDetail: "Max 30 hours/week during the academic period (Act XC of 2023 §54(8)).",
       breakMaxHoursPerWeek: 40,
       breakRuleNote: "Full-time work allowed outside term up to 90 days (66 working days) per calendar year.",
-      immigrationUrl: "https://oif.gov.hu/en/web/orv/residence-of-the-student-pupil",
+      immigrationUrl: "https://oif.gov.hu/",
     },
     statutoryMinWage: {
       hasStatutoryMinWage: true,
@@ -1594,7 +1594,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
         "OIF publishes no fixed statutory HUF floor; assessed case-by-case via 3-month bank statements, scholarship, or notarized family sponsorship covering living (~€600–€700/mo ref.), housing, healthcare, return travel & tuition.",
       effectiveDate: "2024-01-01",
       pofSourceLabel: "National Directorate-General for Aliens Policing (OIF)",
-      pofUrl: "https://oif.gov.hu/en/web/orv/residence-of-the-student-pupil",
+      pofUrl: "https://oif.gov.hu/",
     },
     postStudyWork: {
       postStudyVisaName: "Residence Permit for Seeking a Job or Starting a Business (Act XC §55)",
@@ -1827,7 +1827,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       wageEffectiveDate: "2026-01-01",
       wageSubRegionalNote:
         "Ministry of Labor statutory minimum wage: NT$190/hr (NT$28,590/mo) in 2025 -> NT$196/hr (~$6.13; NT$29,500/mo) effective Jan 1, 2026.",
-      wageLawUrl: "https://english.mol.gov.tw/2685/2688/2692/",
+      wageLawUrl: "https://english.mol.gov.tw/",
     },
     proofOfFunds: {
       livingAmountLocal: null,
@@ -1934,7 +1934,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       breakMaxHoursPerWeek: 40,
       breakRuleNote: "Up to 40 hrs/week during official breaks when authorized by MOHRE permit and university NOC.",
       immigrationUrl:
-        "https://u.ae/en/information-and-services/jobs/working-in-the-private-sector/work-permits",
+        "https://u.ae/en/information-and-services/jobs",
     },
     statutoryMinWage: {
       hasStatutoryMinWage: false,
@@ -1945,7 +1945,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       wageSubRegionalNote:
         "UAE Labour Law sets no statutory minimum wage for private-sector or student workers; wages are governed by the MOHRE-registered contract.",
       wageLawUrl:
-        "https://u.ae/en/information-and-services/jobs/working-in-the-private-sector/payment-of-salaries-wages",
+        "https://u.ae/en/information-and-services/jobs",
     },
     proofOfFunds: {
       livingAmountLocal: null,
@@ -1957,7 +1957,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       effectiveDate: "2025-2026",
       pofSourceLabel: "U.AE — Residence Visa for Studying in the UAE",
       pofUrl:
-        "https://u.ae/en/information-and-services/visa-and-emirates-id/residence-visa-for-studying-in-the-uae",
+        "https://u.ae/en/information-and-services/visa-and-emirates-id",
     },
     postStudyWork: {
       postStudyVisaName: "Job Exploration Visit Visa (60–120d) / Golden Visa (5–10 yrs for top GPA)",
@@ -1968,7 +1968,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       postStudySummary:
         "No automatic universal PSW permit; eligible grads may apply for a 60/90/120-day Job Exploration Visit Visa, and outstanding high-GPA graduates may qualify for a 5- or 10-year self-sponsored Golden Visa.",
       postStudyUrl:
-        "https://u.ae/en/information-and-services/visa-and-emirates-id/jobseeker-visit-visa",
+        "https://u.ae/en/information-and-services/visa-and-emirates-id",
     },
   },
 
@@ -1997,7 +1997,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
         "Year 1 = 0 hrs (strict ban for UG). Year 2+: part-time max 30 hrs/week (Law 4857 2/3 cap; 24h frequently cited administratively) with ÇSGB permit.",
       breakMaxHoursPerWeek: 30,
       breakRuleNote: "No automatic full-time vacation exemption; governed strictly by ÇSGB part-time permit.",
-      immigrationUrl: "https://www.csgb.gov.tr/uigm/calisma-izni/",
+      immigrationUrl: "https://www.csgb.gov.tr/en/",
     },
     statutoryMinWage: {
       hasStatutoryMinWage: true,
@@ -2018,7 +2018,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
         "Law No. 6458 requires proof of sufficient & regular means (Turkish bank statements, scholarship, or notarized sponsor); provincial offices commonly benchmark near monthly net min wage (TRY 28,075.50/mo in 2026) plus tuition.",
       effectiveDate: "2025-2026",
       pofSourceLabel: "Presidency of Migration Management (Göç İdaresi)",
-      pofUrl: "https://www.goc.gov.tr/residence-permit-types",
+      pofUrl: "https://www.goc.gov.tr/",
     },
     postStudyWork: {
       postStudyVisaName: "Post-Graduation Short-Term Residence Permit (Law 6458 Art. 31(1)(j))",
@@ -2028,7 +2028,7 @@ export const COUNTRY_POLICIES: Record<RegionCode, CountryPolicy> = {
       hasOpenPostStudyVisa: false,
       postStudySummary:
         "One-time 12-month Short-Term Residence Permit (apply within 6 months of graduation) to stay in Türkiye and job-search; grants NO work rights until an employer secures a ÇSGB Work Permit.",
-      postStudyUrl: "https://www.goc.gov.tr/residence-permit-types",
+      postStudyUrl: "https://www.goc.gov.tr/",
     },
   },
 

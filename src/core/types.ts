@@ -134,10 +134,28 @@ export const REGION_TO_CONTINENT: Record<ScholarshipCountryCode, ContinentCode> 
 export type DisplayCurrency = "USD" | "VND";
 
 export type BillingModel =
+  | "fixed_annual"
+  | "fixed_semester"
   | "per_credit"
   | "per_course"
   | "per_semester_block"
   | "flat_rate_band";
+
+export type VerificationStatus = "verified" | "estimated" | "needs_review" | "outdated";
+
+export type DegreeLevel = "bachelor" | "master" | "both";
+
+export type StudentCategory =
+  | "international_non_eu"
+  | "international_all"
+  | "domestic_resident"
+  | "all_nationalities";
+
+export type EligibilityStatus =
+  | "ELIGIBLE"
+  | "INELIGIBLE"
+  | "INSUFFICIENT_INFORMATION"
+  | "MANUAL_REVIEW_REQUIRED";
 
 export type StudentStage = "incoming" | "current";
 
@@ -211,6 +229,22 @@ export interface InstitutionBenchmark {
   citationNote: string;
   billingBadge: string;
   billingModel?: BillingModel;
+  /** True ONLY when an official bursar policy bills part-time loads (< flatRateMinCredits) per-credit instead of the flat semester/annual fee. */
+  allowUnderloadProration?: boolean;
+  /** Mandatory one-time enrollment/admission fee billed in Semester 1 (e.g., UTokyo ¥282,000 ≈ $1,880). */
+  oneTimeAdmissionFeeUsd?: number;
+  /** Claim-level provenance (BUG-010): native currency amount & billing unit from official source. */
+  nativeTuitionAmount?: number;
+  nativeTuitionCurrency?: string;
+  nativeBillingPeriod?: "year" | "semester" | "credit" | "course";
+  fxRateToUsd?: number;
+  fxAsOf?: string;
+  degreeLevel?: DegreeLevel;
+  entryCohort?: string;
+  studentCategory?: StudentCategory;
+  verificationStatus?: VerificationStatus;
+  verifiedAt?: string;
+  evidenceExcerpt?: string;
   creditsPerCourse?: number;
   costPerCourseUsd?: number;
   tuitionStepSchedule?: number[];
@@ -222,6 +256,7 @@ export interface StudentHunterProfile {
   gpaScale4: number;
   ieltsScore: number;
   satScore?: number;
+  degreeLevel?: "bachelor" | "master";
   studentStage?: StudentStage;
   hasResearchOrOlympiad: boolean;
   hasCommunityLeadership: boolean;
@@ -252,14 +287,29 @@ export interface InstitutionScholarship {
   regions: RegionCode[];
   /** True for nationwide/regional government schemes available across all universities in `regions`. */
   nationwide?: boolean;
+  /** Degree level scope (defaults to "bachelor"; "master" blocks undergraduate false positives). */
+  degreeLevel?: DegreeLevel;
   eligibleStage?: "incoming" | "current" | "both";
   tuitionPercentWaiver: number;
   annualFixedUsd: number;
   oneTimeUsd: number;
   maxSemesters: number;
   renewalGpa?: number;
+  /** Native GPA scale for renewalGpa (defaults to 4.0; e.g. 4.3 for KAIST >2.7/4.3). */
+  renewalGpaScale?: number;
   minGpa4: number;
+  /** False when the source does NOT publish a mandatory numeric GPA cutoff (competitive benchmark only). */
+  minGpaIsOfficialCutoff?: boolean;
+  /** Competitive reference GPA when no official hard floor exists. */
+  advisoryGpaBenchmark?: number;
   minIelts?: number;
+  /** Standardized exams required by the scholarship call (e.g. ["SAT"], ["GRE General Test"], ["TOLC"]). */
+  requiredExams?: string[];
+  /** Mandatory eligibility checks not collected in the numeric profile (e.g. admission offer, nationality quota, embassy nomination, ISEE). */
+  requiredExternalChecks?: string[];
+  verificationStatus?: VerificationStatus;
+  verifiedAt?: string;
+  evidenceExcerpt?: string;
   requiresEssayOrInterview: boolean;
   requiresPortfolioOrOlympiad?: boolean;
   requiresFinancialNeed: boolean;
@@ -273,12 +323,18 @@ export interface InstitutionScholarship {
 
 export interface ScholarshipMatchResult {
   scholarship: InstitutionScholarship;
+  /** 4-state evidence-based status: never returns ELIGIBLE when required exams or unverified gates are missing. */
+  status: EligibilityStatus;
   tier: "strong_match" | "stretch" | "gap";
   readinessScore: number;
+  /** True ONLY when status === "ELIGIBLE" (zero blocking reasons AND zero missing required exams/external gates). */
   eligible: boolean;
+  /** True when user satisfies all collected numeric/profile rules and may run a hypothetical financial scenario (even if external admission/review is still required). */
+  canSimulateHypothetical: boolean;
   metCount?: number;
   totalCriteria?: number;
   blockingReasons: string[];
+  unverifiedRequirements: string[];
   gaps: string[];
   strengths: string[];
 }
@@ -324,6 +380,17 @@ export interface CollegeOption {
   localCurrencyNote?: string;
   billingBadge?: string;
   billingModel?: BillingModel;
+  allowUnderloadProration?: boolean;
+  oneTimeAdmissionFeeUsd?: number;
+  nativeTuitionAmount?: number;
+  nativeTuitionCurrency?: string;
+  nativeBillingPeriod?: "year" | "semester" | "credit" | "course";
+  entryCohort?: string;
+  degreeLevel?: DegreeLevel;
+  studentCategory?: StudentCategory;
+  verificationStatus?: VerificationStatus;
+  verifiedAt?: string;
+  evidenceExcerpt?: string;
   creditsPerCourse?: number;
   costPerCourseUsd?: number;
   tuitionStepSchedule?: number[];
@@ -469,6 +536,16 @@ export interface SimulationResult {
   localCurrencyNote?: string;
   billingBadge?: string;
   billingModel?: BillingModel;
+  oneTimeAdmissionFeeUsd?: number;
+  nativeTuitionAmount?: number;
+  nativeTuitionCurrency?: string;
+  nativeBillingPeriod?: "year" | "semester" | "credit" | "course";
+  entryCohort?: string;
+  degreeLevel?: DegreeLevel;
+  studentCategory?: StudentCategory;
+  verificationStatus?: VerificationStatus;
+  verifiedAt?: string;
+  evidenceExcerpt?: string;
   creditsPerCourse?: number;
   costPerCourseUsd?: number;
   tuitionStepSchedule?: number[];

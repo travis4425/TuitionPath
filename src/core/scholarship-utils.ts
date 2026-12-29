@@ -2,6 +2,7 @@ import {
   REGION_TO_CONTINENT,
   type CollegeOption,
   type ContinentCode,
+  type EligibilityStatus,
   type InstitutionBenchmark,
   type InstitutionScholarship,
   type ProfileUpgradeId,
@@ -70,9 +71,7 @@ export function filterScholarshipsForInstitution(
     return merged;
   }
 
-  if (effectiveRegion) {
-    return scholarships.filter((s) => s.regions.includes(effectiveRegion));
-  }
+  // BUG-008 fix: NEVER fall back to returning private scholarships of other institutions in the same country.
   return [];
 }
 
@@ -82,10 +81,29 @@ export function evaluateScholarshipReadiness(
 ): ScholarshipMatchResult {
   const gaps: string[] = [];
   const blockingReasons: string[] = [];
+  const unverifiedRequirements: string[] = [];
+  const missingExamReasons: string[] = [];
   const strengths: string[] = [];
   let score = 55;
   let totalCriteria = 0;
   let metCount = 0;
+
+  // 0. Degree level gate (BUG-005 / BUG-007: Master's-only awards cannot match undergraduate profiles)
+  const userDegree = hunter.degreeLevel ?? "bachelor";
+  const reqDegree = scholarship.degreeLevel ?? "bachelor";
+  if (reqDegree === "master" && userDegree !== "master") {
+    totalCriteria += 1;
+    score -= 45;
+    const msg = "Only for Master's / Graduate (Second Cycle) programs — not undergraduate Bachelor's";
+    gaps.push(msg);
+    blockingReasons.push(msg);
+  } else if (reqDegree === "bachelor" && userDegree === "master") {
+    totalCriteria += 1;
+    score -= 45;
+    const msg = "Only for undergraduate Bachelor's programs — not Master's / Graduate";
+    gaps.push(msg);
+    blockingReasons.push(msg);
+  }
 
   // 1. Student stage eligibility
   totalCriteria += 1;
@@ -105,18 +123,31 @@ export function evaluateScholarshipReadiness(
     metCount += 1;
   }
 
-  // 2. GPA minimum
-  totalCriteria += 1;
-  if (hunter.gpaScale4 >= scholarship.minGpa4) {
-    score += 20;
-    metCount += 1;
-    strengths.push(`GPA ${hunter.gpaScale4.toFixed(2)} meets ${scholarship.minGpa4.toFixed(2)}+ cutoff`);
-  } else {
-    const diff = scholarship.minGpa4 - hunter.gpaScale4;
-    score -= diff >= 0.4 ? 28 : 14;
-    const msg = `Need GPA ${scholarship.minGpa4.toFixed(2)}+ (currently ${hunter.gpaScale4.toFixed(2)})`;
-    gaps.push(msg);
-    blockingReasons.push(msg);
+  // 2. GPA minimum (only enforced as hard cutoff when official cutoff > 0; advisory benchmarks never hard-block)
+  if (scholarship.minGpa4 > 0 && scholarship.minGpaIsOfficialCutoff !== false) {
+    totalCriteria += 1;
+    if (hunter.gpaScale4 >= scholarship.minGpa4) {
+      score += 20;
+      metCount += 1;
+      strengths.push(`GPA ${hunter.gpaScale4.toFixed(2)} meets ${scholarship.minGpa4.toFixed(2)}+ cutoff`);
+    } else {
+      const diff = scholarship.minGpa4 - hunter.gpaScale4;
+      score -= diff >= 0.4 ? 28 : 14;
+      const msg = `Need GPA ${scholarship.minGpa4.toFixed(2)}+ (currently ${hunter.gpaScale4.toFixed(2)})`;
+      gaps.push(msg);
+      blockingReasons.push(msg);
+    }
+  } else if (scholarship.advisoryGpaBenchmark !== undefined) {
+    if (hunter.gpaScale4 >= scholarship.advisoryGpaBenchmark) {
+      score += 12;
+      strengths.push(
+        `GPA ${hunter.gpaScale4.toFixed(2)} aligns with competitive reference (~${scholarship.advisoryGpaBenchmark.toFixed(2)}, not an official hard cutoff)`,
+      );
+    } else {
+      gaps.push(
+        `Competitive reference ~${scholarship.advisoryGpaBenchmark.toFixed(2)} GPA (no official hard cutoff published)`,
+      );
+    }
   }
 
   // 3. IELTS minimum (if required)
@@ -179,22 +210,71 @@ export function evaluateScholarshipReadiness(
     }
   }
 
-  const eligible = blockingReasons.length === 0;
+  // 7. Required standardized exams not collected in numeric profile (BUG-005 / BUG-007)
+  if (scholarship.requiredExams && scholarship.requiredExams.length > 0) {
+    for (const exam of scholarship.requiredExams) {
+      const isSat = exam.toLowerCase().includes("sat");
+      if (isSat && hunter.satScore !== undefined && hunter.satScore >= 1200) {
+        totalCriteria += 1;
+        metCount += 1;
+        strengths.push(`SAT score (${hunter.satScore}) supplied for ${exam}`);
+      } else {
+        totalCriteria += 1;
+        const msg = `Requires ${exam} score (not collected/verified in profile)`;
+        missingExamReasons.push(msg);
+        unverifiedRequirements.push(msg);
+        gaps.push(msg);
+      }
+    }
+  }
+
+  // 8. External institutional / governmental gates not measurable by GPA/IELTS alone
+  if (scholarship.requiredExternalChecks && scholarship.requiredExternalChecks.length > 0) {
+    for (const check of scholarship.requiredExternalChecks) {
+      unverifiedRequirements.push(check);
+    }
+  }
+
+  let status: EligibilityStatus;
+  let eligible: boolean;
+  let canSimulateHypothetical: boolean;
+  let tier: ScholarshipMatchResult["tier"];
+
+  if (blockingReasons.length > 0) {
+    status = "INELIGIBLE";
+    eligible = false;
+    canSimulateHypothetical = false;
+    tier = blockingReasons.length === 1 ? "stretch" : "gap";
+  } else if (missingExamReasons.length > 0) {
+    status = "INSUFFICIENT_INFORMATION";
+    eligible = false;
+    canSimulateHypothetical = false;
+    tier = "stretch";
+  } else if (unverifiedRequirements.length > 0) {
+    status = "MANUAL_REVIEW_REQUIRED";
+    eligible = false;
+    canSimulateHypothetical = true;
+    tier = "stretch";
+  } else {
+    status = "ELIGIBLE";
+    eligible = true;
+    canSimulateHypothetical = true;
+    tier = "strong_match";
+  }
+
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
-  const tier: ScholarshipMatchResult["tier"] = eligible
-    ? "strong_match"
-    : blockingReasons.length === 1
-      ? "stretch"
-      : "gap";
 
   return {
     scholarship,
+    status,
     tier,
     readinessScore: clamped,
     eligible,
+    canSimulateHypothetical,
     metCount,
     totalCriteria,
     blockingReasons,
+    unverifiedRequirements,
     gaps,
     strengths,
   };

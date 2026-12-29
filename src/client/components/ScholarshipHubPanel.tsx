@@ -86,6 +86,7 @@ type HubTab = "compared" | "finder" | "roadmap";
 function getBadgeVisual(
   match: ScholarshipMatchResult,
   t: (key: TKey, vars?: Record<string, string | number>) => string,
+  language: string,
 ): { cls: string; label: string } {
   const miss = match.blockingReasons.length;
   const total =
@@ -95,8 +96,26 @@ function getBadgeVisual(
   const met =
     match.metCount !== undefined ? match.metCount : Math.max(0, total - miss);
 
-  if (match.eligible) {
+  if (match.status === "ELIGIBLE") {
     return { cls: "tier-strong", label: t("tier.eligibleBadge", { met, total }) };
+  }
+  if (match.status === "MANUAL_REVIEW_REQUIRED") {
+    return {
+      cls: "tier-stretch",
+      label:
+        language === "vi"
+          ? `Cần xác minh ngoài · ${met}/${total}`
+          : `Manual review · ${met}/${total}`,
+    };
+  }
+  if (match.status === "INSUFFICIENT_INFORMATION") {
+    return {
+      cls: "tier-stretch",
+      label:
+        language === "vi"
+          ? `Thiếu điểm thi / hồ sơ · ${met}/${total}`
+          : `Insufficient info · ${met}/${total}`,
+    };
   }
   if (miss === 1) {
     return { cls: "tier-stretch", label: t("tier.closeBadge", { met, total }) };
@@ -499,29 +518,52 @@ export function ScholarshipHubPanel({
                     : realMatch;
                   const isActive = opt.activeScholarshipId === s.id;
                   const tipsOpen = Boolean(expandedTips[`${opt.id}-${s.id}`]);
-                  const badge = getBadgeVisual(displayMatch, t);
+                  const badge = getBadgeVisual(displayMatch, t, language);
                   const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
                   const localizedReasons = displayMatch.blockingReasons.map((r) =>
                     localizeBlockingReason(r, rawS, effectiveHunter, t),
                   );
-                  const realReasons = realMatch.blockingReasons.map((r) =>
-                    localizeBlockingReason(r, rawS, hunter, t),
-                  );
+                  const realReasons = [
+                    ...realMatch.blockingReasons.map((r) =>
+                      localizeBlockingReason(r, rawS, hunter, t),
+                    ),
+                    ...realMatch.unverifiedRequirements,
+                  ];
                   const previewOnlyEligible =
-                    Boolean(activePreview) && displayMatch.eligible && !realMatch.eligible;
+                    Boolean(activePreview) && displayMatch.canSimulateHypothetical && !realMatch.canSimulateHypothetical;
                   const majorsText =
                     rawS.eligibleMajors && rawS.eligibleMajors.length > 0
                       ? rawS.eligibleMajors.map((m) => t(`major.${m}` as TKey)).join(" · ")
                       : t("hub.allMajors");
+                  const gpaLine =
+                    rawS.minGpa4 > 0 && rawS.minGpaIsOfficialCutoff !== false
+                      ? t("hub.minGpa", { n: rawS.minGpa4.toFixed(2) })
+                      : rawS.advisoryGpaBenchmark
+                        ? language === "vi"
+                          ? `Tham khảo ~${rawS.advisoryGpaBenchmark.toFixed(2)} GPA (không có sàn cứng)`
+                          : `Ref ~${rawS.advisoryGpaBenchmark.toFixed(2)} GPA (no hard cutoff)`
+                        : language === "vi"
+                          ? "Xét duyệt tổng thể (không công bố sàn GPA cứng)"
+                          : "Holistic review (no published GPA floor)";
+                  const renewalScaleNote =
+                    rawS.renewalGpa !== undefined && rawS.renewalGpaScale && rawS.renewalGpaScale !== 4.0
+                      ? ` · ${language === "vi" ? "Duy trì" : "Renewal"} > ${rawS.renewalGpa}/${rawS.renewalGpaScale}`
+                      : "";
 
                   return (
                     <article
                       key={s.id}
-                      className={`schol-card ${isActive ? "is-active" : ""} ${!displayMatch.eligible ? "is-ineligible" : ""}`}
+                      className={`schol-card ${isActive ? "is-active" : ""} ${!displayMatch.canSimulateHypothetical ? "is-ineligible" : ""}`}
                     >
                       <div className="schol-card-top">
                         <span className={`tier-badge ${badge.cls}`}>{badge.label}</span>
-                        <span className="schol-stage-tag">{t(stageKey)}</span>
+                        <span className="schol-stage-tag">
+                          {rawS.degreeLevel === "master"
+                            ? language === "vi"
+                              ? "Chỉ Thạc sĩ (MSc)"
+                              : "Master's Only"
+                            : t(stageKey)}
+                        </span>
                       </div>
                       <div className="schol-geo-line">
                         <span className="schol-type-pill">
@@ -536,8 +578,9 @@ export function ScholarshipHubPanel({
                         <span>{majorsText}</span>
                       </div>
                       <div className="schol-meta mono">
-                        {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}
+                        {gpaLine}
                         {s.minIelts ? ` · IELTS ${s.minIelts.toFixed(1)}` : ""}
+                        {renewalScaleNote}
                         {s.annualFixedUsd > 0
                           ? ` · +${t("unit.perYear", { v: formatMoney(s.annualFixedUsd, currency, language) })}`
                           : ""}
@@ -545,6 +588,14 @@ export function ScholarshipHubPanel({
                       <div className="schol-deadline">{t("hub.deadline", { d: s.deadlineWindow })}</div>
 
                       {s.bondNote && <div className="schol-bond">⚠ {s.bondNote}</div>}
+
+                      {displayMatch.unverifiedRequirements.length > 0 && (
+                        <ul className="schol-unverified-box">
+                          {displayMatch.unverifiedRequirements.map((req, i) => (
+                            <li key={i}>ⓘ {req}</li>
+                          ))}
+                        </ul>
+                      )}
 
                       {localizedReasons.length > 0 && (
                         <ul className="schol-gaps">
@@ -567,15 +618,25 @@ export function ScholarshipHubPanel({
                           <button
                             type="button"
                             className="btn btn-apply-schol btn-sm"
-                            disabled={!realMatch.eligible}
-                            title={!realMatch.eligible ? realReasons.join("; ") : undefined}
-                            onClick={() => realMatch.eligible && onApplyScholarship(opt.id, s)}
+                            disabled={!realMatch.canSimulateHypothetical}
+                            title={!realMatch.canSimulateHypothetical ? realReasons.join("; ") : undefined}
+                            onClick={() =>
+                              realMatch.canSimulateHypothetical && onApplyScholarship(opt.id, s)
+                            }
                           >
-                            {realMatch.eligible
-                              ? t("hub.apply")
-                              : previewOnlyEligible
-                                ? t("upgrade.applyUpgradeFirst")
-                                : t("hub.notEligible")}
+                            {realMatch.status === "ELIGIBLE"
+                              ? `${t("hub.apply")} (${language === "vi" ? "giả định" : "hypothetical"})`
+                              : realMatch.canSimulateHypothetical
+                                ? language === "vi"
+                                  ? "Mô phỏng giả định"
+                                  : "Simulate (hypothetical)"
+                                : previewOnlyEligible
+                                  ? t("upgrade.applyUpgradeFirst")
+                                  : realMatch.status === "INSUFFICIENT_INFORMATION"
+                                    ? language === "vi"
+                                      ? "Thiếu điểm thi"
+                                      : "Missing exam info"
+                                    : t("hub.notEligible")}
                           </button>
                         )}
                         <button
@@ -781,7 +842,7 @@ export function ScholarshipHubPanel({
             {finderMatches.map(({ realMatch, displayMatch }) => {
               const rawS = displayMatch.scholarship;
               const s = localizeScholarship(rawS);
-              const badge = getBadgeVisual(displayMatch, t);
+              const badge = getBadgeVisual(displayMatch, t, language);
               const primaryInst = institutions.find((i) => i.id === s.institutionIds[0]);
               const tipsOpen = Boolean(expandedTips[`finder-${s.id}`]);
               const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
@@ -790,21 +851,49 @@ export function ScholarshipHubPanel({
               const localizedReasons = displayMatch.blockingReasons.map((r) =>
                 localizeBlockingReason(r, rawS, effectiveHunter, t),
               );
-              const realReasons = realMatch.blockingReasons.map((r) =>
-                localizeBlockingReason(r, rawS, hunter, t),
-              );
+              const realReasons = [
+                ...realMatch.blockingReasons.map((r) =>
+                  localizeBlockingReason(r, rawS, hunter, t),
+                ),
+                ...realMatch.unverifiedRequirements,
+              ];
               const previewOnlyEligible =
-                Boolean(activePreview) && displayMatch.eligible && !realMatch.eligible;
+                Boolean(activePreview) &&
+                displayMatch.canSimulateHypothetical &&
+                !realMatch.canSimulateHypothetical;
               const majorsText =
                 rawS.eligibleMajors && rawS.eligibleMajors.length > 0
                   ? rawS.eligibleMajors.map((m) => t(`major.${m}` as TKey)).join(" · ")
                   : t("hub.allMajors");
+              const gpaLine =
+                rawS.minGpa4 > 0 && rawS.minGpaIsOfficialCutoff !== false
+                  ? t("hub.minGpa", { n: rawS.minGpa4.toFixed(2) })
+                  : rawS.advisoryGpaBenchmark
+                    ? language === "vi"
+                      ? `Tham khảo ~${rawS.advisoryGpaBenchmark.toFixed(2)} GPA (không có sàn cứng)`
+                      : `Ref ~${rawS.advisoryGpaBenchmark.toFixed(2)} GPA (no hard cutoff)`
+                    : language === "vi"
+                      ? "Xét duyệt tổng thể (không công bố sàn GPA cứng)"
+                      : "Holistic review (no published GPA floor)";
+              const renewalScaleNote =
+                rawS.renewalGpa !== undefined && rawS.renewalGpaScale && rawS.renewalGpaScale !== 4.0
+                  ? ` · ${language === "vi" ? "Duy trì" : "Renewal"} > ${rawS.renewalGpa}/${rawS.renewalGpaScale}`
+                  : "";
 
               return (
-                <article key={s.id} className={`schol-card ${!displayMatch.eligible ? "is-ineligible" : ""}`}>
+                <article
+                  key={s.id}
+                  className={`schol-card ${!displayMatch.canSimulateHypothetical ? "is-ineligible" : ""}`}
+                >
                   <div className="schol-card-top">
                     <span className={`tier-badge ${badge.cls}`}>{badge.label}</span>
-                    <span className="schol-stage-tag">{t(stageKey)}</span>
+                    <span className="schol-stage-tag">
+                      {rawS.degreeLevel === "master"
+                        ? language === "vi"
+                          ? "Chỉ Thạc sĩ (MSc)"
+                          : "Master's Only"
+                        : t(stageKey)}
+                    </span>
                   </div>
                   <div className="schol-geo-line">
                     <span className="schol-type-pill">
@@ -828,14 +917,22 @@ export function ScholarshipHubPanel({
                     <span>{majorsText}</span>
                   </div>
                   <div className="schol-meta mono">
-                    {t("hub.minGpa", { n: s.minGpa4.toFixed(2) })}
+                    {gpaLine}
                     {s.minIelts ? ` · IELTS ${s.minIelts.toFixed(1)}` : ""}
+                    {renewalScaleNote}
                     {s.annualFixedUsd > 0
                       ? ` · +${t("unit.perYear", { v: formatMoney(s.annualFixedUsd, currency, language) })}`
                       : ""}
                   </div>
                   <div className="schol-deadline">{t("hub.deadline", { d: s.deadlineWindow })}</div>
                   {s.bondNote && <div className="schol-bond">⚠ {s.bondNote}</div>}
+                  {displayMatch.unverifiedRequirements.length > 0 && (
+                    <ul className="schol-unverified-box">
+                      {displayMatch.unverifiedRequirements.map((req, i) => (
+                        <li key={i}>ⓘ {req}</li>
+                      ))}
+                    </ul>
+                  )}
                   {localizedReasons.length > 0 && (
                     <ul className="schol-gaps">
                       {localizedReasons.map((g, i) => (
@@ -849,15 +946,26 @@ export function ScholarshipHubPanel({
                       <button
                         type="button"
                         className="btn btn-apply-schol btn-sm"
-                        disabled={!realMatch.eligible}
-                        title={!realMatch.eligible ? realReasons.join("; ") : undefined}
-                        onClick={() => realMatch.eligible && onSwapAndApply(safeTargetSlot, primaryInst, s)}
+                        disabled={!realMatch.canSimulateHypothetical}
+                        title={!realMatch.canSimulateHypothetical ? realReasons.join("; ") : undefined}
+                        onClick={() =>
+                          realMatch.canSimulateHypothetical &&
+                          onSwapAndApply(safeTargetSlot, primaryInst, s)
+                        }
                       >
-                        {realMatch.eligible
+                        {realMatch.status === "ELIGIBLE"
                           ? t("hub.swapApply", { n: safeTargetSlot + 1 })
-                          : previewOnlyEligible
-                            ? t("upgrade.applyUpgradeFirst")
-                            : t("hub.notEligible")}
+                          : realMatch.canSimulateHypothetical
+                            ? language === "vi"
+                              ? `Mô phỏng giả định → #${safeTargetSlot + 1}`
+                              : `Simulate (hypothetical) → #${safeTargetSlot + 1}`
+                            : previewOnlyEligible
+                              ? t("upgrade.applyUpgradeFirst")
+                              : realMatch.status === "INSUFFICIENT_INFORMATION"
+                                ? language === "vi"
+                                  ? "Thiếu điểm thi"
+                                  : "Missing exam info"
+                                : t("hub.notEligible")}
                       </button>
                     ) : (
                       <a

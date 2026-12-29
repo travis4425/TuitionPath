@@ -227,7 +227,7 @@ describe("v3 global 6-continent catalog (105+ schools) & typed scholarships (110
     }
   });
 
-  it("aligns readiness tier strictly with blockingReasons count across all 116 scholarships", () => {
+  it("aligns 4-state eligibility status and readiness tier strictly across all scholarships", () => {
     const defaultHunter: StudentHunterProfile = {
       gpaScale4: 3.5,
       ieltsScore: 6.5,
@@ -238,16 +238,27 @@ describe("v3 global 6-continent catalog (105+ schools) & typed scholarships (110
     };
     for (const s of INSTITUTION_SCHOLARSHIPS) {
       const m = evaluateScholarshipReadiness(s, defaultHunter);
-      const expectedTier = m.eligible
-        ? "strong_match"
-        : m.blockingReasons.length === 1
-          ? "stretch"
-          : "gap";
-      assert.equal(
-        m.tier,
-        expectedTier,
-        `Tier mismatch on ${s.id}: blockingReasons=${m.blockingReasons.length}, got ${m.tier}, expected ${expectedTier}`,
-      );
+      if (m.status === "ELIGIBLE") {
+        assert.equal(m.eligible, true, `${s.id}: ELIGIBLE must have eligible=true`);
+        assert.equal(m.blockingReasons.length, 0, `${s.id}: ELIGIBLE must have 0 blockingReasons`);
+        assert.equal(m.unverifiedRequirements.length, 0, `${s.id}: ELIGIBLE must have 0 unverifiedRequirements`);
+        assert.equal(m.tier, "strong_match", `${s.id}: ELIGIBLE must be strong_match`);
+      } else if (m.status === "MANUAL_REVIEW_REQUIRED" || m.status === "INSUFFICIENT_INFORMATION") {
+        assert.equal(m.eligible, false, `${s.id}: ${m.status} must NOT set eligible=true`);
+        assert.equal(m.blockingReasons.length, 0, `${s.id}: ${m.status} must have 0 blockingReasons`);
+        assert.ok(m.unverifiedRequirements.length > 0, `${s.id}: ${m.status} must explain unverifiedRequirements`);
+        assert.equal(m.tier, "stretch", `${s.id}: ${m.status} must map to stretch tier`);
+      } else {
+        assert.equal(m.status, "INELIGIBLE");
+        assert.equal(m.eligible, false, `${s.id}: INELIGIBLE must have eligible=false`);
+        assert.ok(m.blockingReasons.length >= 1, `${s.id}: INELIGIBLE must have >=1 blockingReason`);
+        const expectedTier = m.blockingReasons.length === 1 ? "stretch" : "gap";
+        assert.equal(
+          m.tier,
+          expectedTier,
+          `Tier mismatch on ${s.id}: blockingReasons=${m.blockingReasons.length}, got ${m.tier}, expected ${expectedTier}`,
+        );
+      }
     }
   });
 

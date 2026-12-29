@@ -1,11 +1,22 @@
 /**
- * Audits all official university & scholarship URLs in the UniAtlas catalog
- * to catch link rot (404/DNS errors) before releases or hackathon demos.
+ * Two-stage audit tool for the UniAtlas catalog (BUG-009 fix):
+ *  1. Claim-Level Data Verification Audit: reports verified vs estimated provenance
+ *     across institutions, scholarships, and 35 country policies.
+ *  2. Live HTTP Link Health Audit: checks reachability of ALL official URLs across
+ *     institutions, scholarships, AND all 35 country policies (.gov immigration, wage,
+ *     proof-of-funds, and post-study visa pages).
  *
- * Usage: npm run verify-links
+ * IMPORTANT: HTTP 200 verifies URL reachability ONLY — never content accuracy.
+ * 403/429 bot-walled responses are flagged as unverified-by-bot and require manual checks.
+ *
+ * Usage:
+ *   npm run verify-links                    (runs both Claim Audit + Live Link Audit)
+ *   npx tsx scripts/verify-links.ts --provenance-only   (offline Claim Audit only)
  */
-import { VERIFIED_INSTITUTIONS } from "../src/core/institutions";
-import { INSTITUTION_SCHOLARSHIPS } from "../src/core/scholarships";
+import { fileURLToPath } from "node:url";
+import { COUNTRY_POLICIES } from "../src/core/country-policies.js";
+import { VERIFIED_INSTITUTIONS, getInstitutionVerificationStatus } from "../src/core/institutions.js";
+import { INSTITUTION_SCHOLARSHIPS } from "../src/core/scholarships.js";
 
 interface AuditEntry {
   url: string;
@@ -19,22 +30,76 @@ interface AuditResult {
   note: string;
 }
 
-function collectUniqueUrls(): AuditEntry[] {
+export function collectUniqueUrls(): AuditEntry[] {
   const map = new Map<string, string[]>();
+  const add = (url: string, ref: string) => {
+    if (!url) return;
+    const list = map.get(url) ?? [];
+    list.push(ref);
+    map.set(url, list);
+  };
+
   for (const inst of VERIFIED_INSTITUTIONS) {
-    const list = map.get(inst.officialSourceUrl) ?? [];
-    list.push(`inst:${inst.id}`);
-    map.set(inst.officialSourceUrl, list);
+    add(inst.officialSourceUrl, `inst:${inst.id}`);
   }
   for (const s of INSTITUTION_SCHOLARSHIPS) {
-    const list = map.get(s.officialUrl) ?? [];
-    list.push(`schol:${s.id}`);
-    map.set(s.officialUrl, list);
+    add(s.officialUrl, `schol:${s.id}`);
   }
+  for (const policy of Object.values(COUNTRY_POLICIES)) {
+    add(policy.studentWorkLaw.immigrationUrl, `policy:${policy.region}:work`);
+    add(policy.statutoryMinWage.wageLawUrl, `policy:${policy.region}:wage`);
+    add(policy.proofOfFunds.pofUrl, `policy:${policy.region}:pof`);
+    add(policy.postStudyWork.postStudyUrl, `policy:${policy.region}:postStudy`);
+  }
+
   return [...map.entries()].map(([url, refs]) => ({ url, refs }));
 }
 
-async function fetchWithTimeout(url: string, method: "HEAD" | "GET", timeoutMs = 18_000): Promise<Response> {
+function runProvenanceAudit() {
+  const instVerified = VERIFIED_INSTITUTIONS.filter(
+    (i) => getInstitutionVerificationStatus(i) === "verified",
+  );
+  const instEstimated = VERIFIED_INSTITUTIONS.filter(
+    (i) => getInstitutionVerificationStatus(i) === "estimated",
+  );
+  const instMissingBilling = VERIFIED_INSTITUTIONS.filter((i) => !i.billingModel);
+  const instWithExcerpt = VERIFIED_INSTITUTIONS.filter((i) => Boolean(i.evidenceExcerpt));
+
+  const scholVerified = INSTITUTION_SCHOLARSHIPS.filter(
+    (s) => s.verificationStatus === "verified",
+  );
+  const scholMasterOnly = INSTITUTION_SCHOLARSHIPS.filter((s) => s.degreeLevel === "master");
+  const scholExamGated = INSTITUTION_SCHOLARSHIPS.filter(
+    (s) => (s.requiredExams?.length ?? 0) > 0,
+  );
+  const scholExternalGated = INSTITUTION_SCHOLARSHIPS.filter(
+    (s) => (s.requiredExternalChecks?.length ?? 0) > 0,
+  );
+
+  const policyCount = Object.keys(COUNTRY_POLICIES).length;
+
+  console.log("=== STAGE 1: CLAIM-LEVEL DATA PROVENANCE AUDIT (OFFLINE) ===");
+  console.log(
+    `Institutions (${VERIFIED_INSTITUTIONS.length} total): ${instVerified.length} source-verified (with native fee + excerpt) · ${instEstimated.length} estimated benchmark · ${instMissingBilling.length} missing billingModel`,
+  );
+  console.log(`Institutions with evidence excerpts: ${instWithExcerpt.length}`);
+  console.log(
+    `Scholarships (${INSTITUTION_SCHOLARSHIPS.length} total): ${scholVerified.length} source-verified · ${scholMasterOnly.length} Master's-only (blocked for UG) · ${scholExamGated.length} exam-gated · ${scholExternalGated.length} external-gate review`,
+  );
+  console.log(`Country Policies: ${policyCount} regions with 4-part .gov source citations`);
+  if (instMissingBilling.length > 0) {
+    console.error(
+      `FAIL: ${instMissingBilling.length} institutions are missing an explicit billingModel: ${instMissingBilling.map((i) => i.id).join(", ")}`,
+    );
+    process.exitCode = 1;
+  }
+}
+
+async function fetchWithTimeout(
+  url: string,
+  method: "HEAD" | "GET",
+  timeoutMs = 18_000,
+): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -43,8 +108,9 @@ async function fetchWithTimeout(url: string, method: "HEAD" | "GET", timeoutMs =
       redirect: "follow",
       signal: controller.signal,
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       },
     });
   } finally {
@@ -107,13 +173,23 @@ async function checkUrl(entry: AuditEntry): Promise<AuditResult> {
 }
 
 async function main() {
+  runProvenanceAudit();
+
+  if (process.argv.includes("--provenance-only")) {
+    return;
+  }
+
   const entries = collectUniqueUrls();
+  console.log("\n=== STAGE 2: LIVE HTTP LINK HEALTH AUDIT (REACHABILITY ONLY) ===");
   console.log(
-    `Auditing ${entries.length} unique official URLs across ${VERIFIED_INSTITUTIONS.length} universities and ${INSTITUTION_SCHOLARSHIPS.length} scholarships...`,
+    "NOTE: HTTP 200 confirms reachability only, NOT tuition/rule accuracy. 403/429 bot-walled URLs require manual check.",
+  );
+  console.log(
+    `Checking ${entries.length} unique official URLs across ${VERIFIED_INSTITUTIONS.length} institutions, ${INSTITUTION_SCHOLARSHIPS.length} scholarships, and ${Object.keys(COUNTRY_POLICIES).length} country policies...`,
   );
 
   const results: AuditResult[] = [];
-  const concurrency = 10;
+  const concurrency = 12;
   let idx = 0;
 
   async function worker() {
@@ -129,7 +205,9 @@ async function main() {
   const walled = results.filter((r) => r.note === "bot-walled");
   const broken = results.filter((r) => r.note !== "ok" && r.note !== "bot-walled");
 
-  console.log(`\nSummary: ${ok.length} OK · ${walled.length} bot-walled (403/429) · ${broken.length} broken/unreachable`);
+  console.log(
+    `\nLink Health Summary: ${ok.length} OK (2xx) · ${walled.length} bot-walled/unverified-by-bot (403/429) · ${broken.length} broken/unreachable`,
+  );
   if (broken.length > 0) {
     console.log("\nBroken / unreachable URLs:");
     for (const r of broken) {
@@ -139,4 +217,10 @@ async function main() {
   }
 }
 
-main();
+const isDirectRun =
+  process.argv[1] !== undefined &&
+  fileURLToPath(import.meta.url).toLowerCase() === process.argv[1].toLowerCase();
+
+if (isDirectRun) {
+  main();
+}

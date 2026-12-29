@@ -3,14 +3,14 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-uniatlas--eight.vercel.app-0B1F3A?logo=vercel)](https://uniatlas-eight.vercel.app)
 [![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-F59E0B)](https://cosmohacks.devpost.com/)
 [![Languages](https://img.shields.io/badge/Languages-16%20Verified%20Offline-047857)](#16-verified-offline-languages)
-[![Tests](https://img.shields.io/badge/Tests-122%20passing%20(22%20suites)-059669)](#verification--security)
+[![Tests](https://img.shields.io/badge/Tests-130%20passing%20(23%20suites)-059669)](#verification--security)
 [![Database](https://img.shields.io/badge/Supabase-PostgreSQL%20RLS-3ECF8E?logo=supabase)](#cloud-architecture-vercel--supabase)
 
 > **Cosmo Hacks 2026 Submission · Division: `College/University`**  
 > **Live Production App:** https://uniatlas-eight.vercel.app  
 > **Target Tracks:** College/University Main Division + **GradBuddy Best Overall Project** (Helping students make informed decisions about paying for education)
 
-**UniAtlas** is a 100%-independent, citation-first full-stack TypeScript platform that helps students worldwide compare **111 verified universities across 35 countries and all 6 inhabited continents**, verify eligibility across **116 official HTTPS scholarships**, check **35 countries' `.gov` legal student-work & Visa Proof-of-Funds laws (140 verified `.gov` URLs)**, and run multi-step planning workflows with a **hallucination-guarded Decision Copilot** — live on **Vercel (`sin1`) + Supabase PostgreSQL RLS (`ap-southeast-1`)** with **$0 offline fallback** for local development.
+**UniAtlas** is an **evidence-based education affordability & study-abroad risk simulator** — a 100%-independent full-stack TypeScript platform that helps students compare **111 universities across 35 countries and 6 continents** (with explicit claim-level **`Source-verified`** vs **`Estimated benchmark`** provenance badges), evaluate **117 scholarships** under a strict **4-state eligibility engine** (`ELIGIBLE`, `INELIGIBLE`, `INSUFFICIENT_INFORMATION`, `MANUAL_REVIEW_REQUIRED`), model **fixed vs. variable billing & stress-test risks**, verify **35 countries' `.gov` student-work & Visa Proof-of-Funds laws**, and run multi-step planning workflows with a **hallucination-guarded Decision Copilot** — live on **Vercel (`sin1`) + Supabase PostgreSQL RLS (`ap-southeast-1`)** with **$0 offline fallback**.
 
 ---
 
@@ -97,12 +97,31 @@ npm run dev
 
 ---
 
+## Data Integrity, Provenance & Verification Policy
+
+UniAtlas strictly separates **URL reachability** from **claim-level data verification**:
+
+1. **Explicit Claim-Level Provenance (`verificationStatus`):**
+   - **`✓ Source-verified` (21 flagship universities & 6 flagship scholarships):** Directly audited against 2025–2026 / 2026–2027 official `.edu` fee schedules & scholarship calls with stored `nativeTuitionAmount`, `nativeTuitionCurrency`, `fxRateToUsd`, `fxAsOf`, `entryCohort`, `degreeLevel`, `studentCategory`, `verifiedAt`, and `evidenceExcerpt` (including UTokyo AY2025+ ¥642,960 + ¥282,000 admission fee, TUM Non-EU BSc €2,000–€3,000/sem, NUS AY25/26 S$27,650 ASEAN MOE cohort-locked rate, ETH Zurich Autumn 2025+ CHF 2,190/sem, TU Delft BSc €17,310/yr, UC Berkeley 2025–26 NRST $37,602, De Anza→Berkeley regular transfer with explicit No-TAG disclosure, KAIST 6,866,000 KRW/yr + >2.7/4.3 renewal scale, and University of Bologna ER.GO vs Master's-only International Talents @Unibo).
+   - **`≈ Estimated benchmark` (remaining catalog entries):** Displayed honestly as estimated benchmarks with direct links to official fee schedules — never falsely labeled as source-verified until individually re-audited.
+2. **Strict Fixed vs. Variable Billing (`src/core/finance.ts`):**
+   - `fixed_annual`, `fixed_semester`, and `per_semester_block` institutions **never** silently prorate tuition downward on light final semesters. Underload proration occurs strictly for `per_credit`, `per_course`, or `flat_rate_band` institutions with `allowUnderloadProration: true` (e.g., USC `$2,467/unit`).
+3. **4-State Scholarship Eligibility Engine (`src/core/scholarship-utils.ts`):**
+   - Never returns `ELIGIBLE` when mandatory standardized exams (`SAT`, `GRE`, `TOLC`, `MEXT`) are uncollected (`INSUFFICIENT_INFORMATION`), when external admission/embassy/ISEE gates apply (`MANUAL_REVIEW_REQUIRED`), or when an undergraduate student views a Master's-only award (`INELIGIBLE`).
+   - All scholarship simulations are explicitly labeled **Hypothetical Scenarios** (`canSimulateHypothetical`), separating application eligibility from actual award receipt.
+4. **Two-Stage Audit Script (`npm run verify-links`):**
+   - Stage 1 reports offline claim provenance across all 111 institutions, 117 scholarships, and 35 country policies.
+   - Stage 2 audits live HTTP reachability across all unique official URLs (institutions + scholarships + all 35 `.gov` country policies), explicitly noting that HTTP `200` confirms reachability only and `403`/`429` bot-walled hosts require manual browser review.
+
+---
+
 ## Verification & Security
 
 ```bash
 npm run typecheck    # tsc --noEmit (strict mode incl. api/index.ts) -> exit 0
-npm test             # 122/122 pass across 22 suites -> exit 0
-npm run build        # Vite production bundle (436 kB main chunk, 0 warnings) -> exit 0
+npm test             # 130/130 pass across 23 suites (incl. tests/golden-accuracy.test.ts) -> exit 0
+npm run build        # Vite production bundle (463 kB main chunk, 0 warnings) -> exit 0
+npm run verify-links # Offline claim provenance + live HTTP reachability across all 319 unique URLs
 ```
 
 - **Supabase Security Advisor:** **0 warnings, 0 errors** — `saved_plans` protected by `SECURITY INVOKER` header-scoped RLS (`X-UniAtlas-Session`) + atomic `pg_advisory_xact_lock` 20-plan trigger cap; `partner_referrals` locked down (`401` for public/anon).

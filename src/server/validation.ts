@@ -27,10 +27,19 @@ const AID_CATEGORIES: ReadonlySet<AidItem["category"]> = new Set([
 ]);
 
 const BILLING_MODELS: ReadonlySet<string> = new Set([
+  "fixed_annual",
+  "fixed_semester",
   "per_credit",
   "per_course",
   "per_semester_block",
   "flat_rate_band",
+]);
+
+const VERIFICATION_STATUSES: ReadonlySet<string> = new Set([
+  "verified",
+  "estimated",
+  "needs_review",
+  "outdated",
 ]);
 
 const REGION_CODES: ReadonlySet<string> = new Set(Object.keys(REGION_LABELS));
@@ -376,6 +385,26 @@ function validateCollegeOption(raw: unknown, index: number): ValidationResult<Co
       return { ok: false, error: `${prefix}.billingModel is invalid` };
     }
     extra.billingModel = raw.billingModel as CollegeOption["billingModel"];
+  }
+  if (raw.allowUnderloadProration !== undefined) {
+    if (typeof raw.allowUnderloadProration !== "boolean") {
+      return { ok: false, error: `${prefix}.allowUnderloadProration must be a boolean` };
+    }
+    extra.allowUnderloadProration = raw.allowUnderloadProration;
+  }
+  if (raw.oneTimeAdmissionFeeUsd !== undefined) {
+    const adm = validateFiniteNumber(raw.oneTimeAdmissionFeeUsd, `${prefix}.oneTimeAdmissionFeeUsd`, {
+      min: 0,
+      max: MAX_MONEY_USD,
+    });
+    if (!adm.ok) return adm;
+    extra.oneTimeAdmissionFeeUsd = adm.value;
+  }
+  if (raw.verificationStatus !== undefined) {
+    if (typeof raw.verificationStatus !== "string" || !VERIFICATION_STATUSES.has(raw.verificationStatus)) {
+      return { ok: false, error: `${prefix}.verificationStatus is invalid` };
+    }
+    extra.verificationStatus = raw.verificationStatus as CollegeOption["verificationStatus"];
   }
   if (raw.creditsPerCourse !== undefined) {
     const cpc = validateFiniteNumber(raw.creditsPerCourse, `${prefix}.creditsPerCourse`, {

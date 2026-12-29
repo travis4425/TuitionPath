@@ -355,22 +355,36 @@ export function simulateCollegeOption(
           : round2(fullSemTuition / baseCoursesPerSem);
       tuitionBase = round2(coursesTaken * unitCoursePrice);
       overloadTuition = 0;
-    } else if (billingModel === "per_semester_block") {
+    } else if (
+      billingModel === "fixed_annual" ||
+      billingModel === "fixed_semester" ||
+      billingModel === "per_semester_block"
+    ) {
+      // BUG-006 fix: fixed annual/semester institutions NEVER silently prorate down on light final semesters
+      // unless explicitly enabled via a verified official bursar underload policy.
       tuitionBase =
-        creditsTaken < flatMin
-          ? round2(fullSemTuition * (creditsTaken / flatMin))
+        creditsTaken < flatMin && option.allowUnderloadProration === true
+          ? Math.min(fullSemTuition, round2(creditsTaken * inflatedPerCredit))
           : fullSemTuition;
       const overloadCredits = Math.max(0, creditsTaken - flatMax);
-      overloadTuition = round2(overloadCredits * inflatedPerCredit);
+      overloadTuition =
+        option.perCreditOverloadUsd && option.perCreditOverloadUsd > 0
+          ? round2(overloadCredits * inflatedPerCredit)
+          : 0;
     } else {
+      // flat_rate_band: prorate below flatMin ONLY when allowUnderloadProration is explicitly verified.
       tuitionBase =
-        creditsTaken < flatMin
-          ? round2(fullSemTuition * (creditsTaken / DEFAULT_CREDITS_PER_SEM))
+        creditsTaken < flatMin && option.allowUnderloadProration === true
+          ? Math.min(fullSemTuition, round2(creditsTaken * inflatedPerCredit))
           : fullSemTuition;
       const overloadCredits = Math.max(0, creditsTaken - flatMax);
       overloadTuition = round2(overloadCredits * inflatedPerCredit);
     }
-    const tuition = round2(tuitionBase + overloadTuition);
+    const admissionFeeThisSem =
+      studySemIndex === 1 && option.oneTimeAdmissionFeeUsd && option.oneTimeAdmissionFeeUsd > 0
+        ? round2(option.oneTimeAdmissionFeeUsd)
+        : 0;
+    const tuition = round2(tuitionBase + overloadTuition + admissionFeeThisSem);
     overloadAndRetakeExtraTuitionUsd = round2(overloadAndRetakeExtraTuitionUsd + overloadTuition);
 
     const meritLostByWhatIf = loseMeritAfterYear1 && academicYear >= 2;
@@ -735,6 +749,16 @@ export function simulateCollegeOption(
     localCurrencyNote: option.localCurrencyNote,
     billingBadge: option.billingBadge,
     billingModel: option.billingModel,
+    oneTimeAdmissionFeeUsd: option.oneTimeAdmissionFeeUsd,
+    nativeTuitionAmount: option.nativeTuitionAmount,
+    nativeTuitionCurrency: option.nativeTuitionCurrency,
+    nativeBillingPeriod: option.nativeBillingPeriod,
+    entryCohort: option.entryCohort,
+    degreeLevel: option.degreeLevel,
+    studentCategory: option.studentCategory,
+    verificationStatus: option.verificationStatus,
+    verifiedAt: option.verifiedAt,
+    evidenceExcerpt: option.evidenceExcerpt,
     creditsPerCourse: option.creditsPerCourse,
     costPerCourseUsd: option.costPerCourseUsd,
     tuitionStepSchedule: option.tuitionStepSchedule,

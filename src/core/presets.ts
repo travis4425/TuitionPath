@@ -136,7 +136,7 @@ export const STUDENT_PRESETS: StudentPreset[] = [
     label: "US CS Pathways (.edu)",
     region: "US",
     tagline:
-      "De Anza -> UC Berkeley (2+2 TAG) vs Purdue (tuition freeze) vs USC (Presidential 50% waiver), from published .edu fee schedules.",
+      "De Anza -> UC Berkeley (2+2 CA Resident Regular Transfer — No TAG) vs Purdue (tuition freeze) vs USC (Presidential 50% waiver), from published .edu fee schedules.",
     profile: {
       name: "Maya Lin",
       division: "College/University",
