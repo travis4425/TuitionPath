@@ -34,6 +34,24 @@ export interface MatrixColumnData {
   region: RegionCode;
   totalPublishedTuitionUsd: number;
   year1TuitionUsd: number;
+  /** Published/audited Year-1 annual tuition (rounded USD, BUG-031). */
+  publishedAnnualTuitionY1Usd: number;
+  /** Actual Year-1 simulated tuition at current credit pace (rounded USD, BUG-031). */
+  simulatedAnnualTuitionY1Usd: number;
+  /** True when simulated Y1 tuition diverges from published Y1 tuition by > $1 (e.g. per_credit pacing). */
+  hasCreditPaceTuitionDelta: boolean;
+  /** Standard catalog duration in years (e.g. 3.0, 3.5, 4.0, BUG-032). */
+  standardDurationYears: number;
+  /** Standard catalog study semesters (`Math.round(standardDurationYears * 2)`, BUG-032). */
+  standardSemesters: number;
+  /** Projected total regular semesters to graduate at current credit pace (BUG-032). */
+  semestersToGraduate: number;
+  /** Standard credits/semester required to finish on standard schedule (e.g. 16.5 for 132-cr 4-yr HUST). */
+  standardCreditsPerSemester: number;
+  /** Effective credits/semester used in this simulation (e.g. 15). */
+  simulatedCreditsPerSemester: number;
+  /** True when projected completion differs from standard program duration/semesters (BUG-032). */
+  hasDurationPaceDelta: boolean;
   avgAnnualTuitionUsd: number;
   activeNetTuitionUsd: number;
   potentialNetTuitionUsd: number;
@@ -158,7 +176,27 @@ export function buildMatrixAnalytics(
     const totalPublishedTuitionUsd = Math.round(
       res.years.reduce((sum, y) => sum + y.tuition, 0),
     );
-    const year1TuitionUsd = Math.round(res.years[0]?.tuition ?? opt.annualTuitionYears1To2);
+    const publishedY1Exact = res.publishedAnnualTuitionY1Usd ?? opt.annualTuitionYears1To2;
+    const simulatedY1Exact =
+      res.simulatedAnnualTuitionY1Usd ?? (res.years[0]?.tuition ?? opt.annualTuitionYears1To2);
+    const publishedAnnualTuitionY1Usd = Math.round(publishedY1Exact);
+    const simulatedAnnualTuitionY1Usd = Math.round(simulatedY1Exact);
+    const year1TuitionUsd = simulatedAnnualTuitionY1Usd;
+    const hasCreditPaceTuitionDelta = Math.abs(simulatedY1Exact - publishedY1Exact) > 1;
+    const totalCr = opt.totalDegreeCredits ?? inst?.totalDegreeCredits ?? 120;
+    const standardSemesters =
+      res.standardSemesters ?? (totalCr <= 96 ? 6 : totalCr <= 112 ? 7 : 8);
+    const standardDurationYears =
+      res.standardDurationYears ?? Math.round((standardSemesters / 2) * 10) / 10;
+    const semestersToGraduate =
+      res.semestersToGraduate ?? res.studySemestersCount + res.coopSemestersCount;
+    const standardCreditsPerSemester =
+      res.standardCreditsPerSemester ?? Math.round((totalCr / standardSemesters) * 10) / 10;
+    const simulatedCreditsPerSemester =
+      res.simulatedCreditsPerSemester ?? standardCreditsPerSemester;
+    const hasDurationPaceDelta =
+      Math.abs(res.calendarYearsToGraduate - standardDurationYears) > 0.05 ||
+      semestersToGraduate !== standardSemesters;
     const avgAnnualTuitionUsd = Math.round(
       res.calendarYearsToGraduate > 0
         ? totalPublishedTuitionUsd / res.calendarYearsToGraduate
@@ -260,6 +298,15 @@ export function buildMatrixAnalytics(
       region,
       totalPublishedTuitionUsd,
       year1TuitionUsd,
+      publishedAnnualTuitionY1Usd,
+      simulatedAnnualTuitionY1Usd,
+      hasCreditPaceTuitionDelta,
+      standardDurationYears,
+      standardSemesters,
+      semestersToGraduate,
+      standardCreditsPerSemester,
+      simulatedCreditsPerSemester,
+      hasDurationPaceDelta,
       avgAnnualTuitionUsd,
       activeNetTuitionUsd,
       potentialNetTuitionUsd,
@@ -337,7 +384,9 @@ export function buildMatrixAnalytics(
 
   const rowHasDifference: Record<MatrixRowId, boolean> = {
     totalTuition: hasDiff((c) => String(c.totalPublishedTuitionUsd)),
-    year1Tuition: hasDiff((c) => String(c.year1TuitionUsd)),
+    year1Tuition: hasDiff(
+      (c) => `${c.publishedAnnualTuitionY1Usd}|${c.simulatedAnnualTuitionY1Usd}`,
+    ),
     avgAnnualTuition: hasDiff((c) => String(c.avgAnnualTuitionUsd)),
     nativeNote: hasDiff((c) => c.result.localCurrencyNote ?? c.institution?.localCurrencyNote ?? ""),
     escalation: hasDiff(
@@ -364,7 +413,8 @@ export function buildMatrixAnalytics(
     majors: hasDiff((c) => [...c.majors].sort().join(",")),
     type: hasDiff((c) => c.option.type),
     duration: hasDiff(
-      (c) => `${c.result.calendarYearsToGraduate.toFixed(1)}|${c.result.studySemestersCount}`,
+      (c) =>
+        `${c.standardDurationYears.toFixed(1)}|${c.standardSemesters}|${c.result.calendarYearsToGraduate.toFixed(1)}|${c.semestersToGraduate}`,
     ),
     coop: hasDiff(
       (c) =>

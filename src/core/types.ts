@@ -149,7 +149,7 @@ export type VerificationStatus =
   | "needs_review"
   | "outdated";
 
-export const DATASET_VERSION = "2026-12-29.v5";
+export const DATASET_VERSION = "2026-12-29.v6";
 
 export type DegreeLevel = "bachelor" | "master" | "both";
 
@@ -588,7 +588,21 @@ export interface SimulationResult {
   studySemestersCount: number;
   coopSemestersCount: number;
   summerTermsCount: number;
+  /** Total regular semesters to graduate (study + co-op terms; excludes optional summer terms). */
+  semestersToGraduate?: number;
   calendarYearsToGraduate: number;
+  /** Standard catalog program duration in years (e.g., 3.0 for 90–96 cr, 3.5 for 105 cr, 4.0 for 120–132 cr). */
+  standardDurationYears?: number;
+  /** Standard catalog study semesters (`Math.round(standardDurationYears * 2)`). */
+  standardSemesters?: number;
+  /** Standard credits/semester needed to finish on standard schedule (`totalDegreeCredits / standardSemesters`, rounded to 1 decimal, e.g., 16.5 for 132-cr 4-yr HUST). */
+  standardCreditsPerSemester?: number;
+  /** Effective credits/semester applied in this simulation (e.g., 15). */
+  simulatedCreditsPerSemester?: number;
+  /** Exact Year-1 published/audited annual tuition (`option.annualTuitionYears1To2`). */
+  publishedAnnualTuitionY1Usd?: number;
+  /** Actual Year-1 simulated tuition (`years[0]?.tuition ?? 0`), reflecting credit pacing & billing model. */
+  simulatedAnnualTuitionY1Usd?: number;
   totalCreditsRequiredOnCampus: number;
   overloadAndRetakeExtraTuitionUsd: number;
   totalCoopEarningsUsd: number;

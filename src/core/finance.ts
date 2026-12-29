@@ -64,6 +64,22 @@ function formatAlertUsd(value: number): string {
   })}`;
 }
 
+function resolveStandardStudySemesters(totalDegreeCredits: number): number {
+  if (totalDegreeCredits <= 72) {
+    return Math.max(2, Math.round(totalDegreeCredits / DEFAULT_CREDITS_PER_SEM));
+  }
+  if (totalDegreeCredits <= 96) {
+    return 6; // Standard 3-year Bachelor's (90–96 cr)
+  }
+  if (totalDegreeCredits <= 112) {
+    return 7; // Standard 3.5-year / 210 ECTS engineering Bachelor's (e.g., 105 cr)
+  }
+  if (totalDegreeCredits <= 144) {
+    return 8; // Standard 4-year Bachelor's (120–132 cr)
+  }
+  return Math.max(8, Math.round(totalDegreeCredits / DEFAULT_CREDITS_PER_SEM));
+}
+
 function resolveCoopSlotIndices(studyTarget: number, coopCount: number): Set<number> {
   const slots = new Set<number>();
   if (coopCount <= 0) return slots;
@@ -198,12 +214,17 @@ export function simulateCollegeOption(
     30,
     option.totalDegreeCredits ?? profile.totalDegreeCredits ?? DEFAULT_DEGREE_CREDITS,
   );
+  const standardSemesters = resolveStandardStudySemesters(totalDegreeCredits);
+  const standardDurationYears = round1(standardSemesters / 2);
+  const standardCreditsPerSemester = round1(totalDegreeCredits / standardSemesters);
   const apCredits = Math.max(0, whatIf?.apOrTransferCreditsOverride ?? profile.apOrTransferCredits ?? 0);
   const failedCredits = Math.max(0, whatIf?.failedOrRetakenCreditsOverride ?? profile.failedOrRetakenCredits ?? 0);
   const creditsPerSemester = Math.max(
     6,
     Math.min(24, whatIf?.creditsPerSemesterOverride ?? profile.creditsPerSemester ?? DEFAULT_CREDITS_PER_SEM),
   );
+  const simulatedCreditsPerSemester = round1(creditsPerSemester);
+  const publishedAnnualTuitionY1Usd = round2(Math.max(0, option.annualTuitionYears1To2));
   const summerCreditsPerYear = Math.max(
     0,
     Math.min(12, whatIf?.summerCreditsPerYearOverride ?? profile.summerCreditsPerYear ?? 0),
@@ -342,7 +363,8 @@ export function simulateCollegeOption(
     const inflatedPerCredit = round2(basePerCredit * inflationFactor);
 
     const creditsTaken = Math.min(remainingCredits, creditsPerSemester);
-    remainingCredits = Math.max(0, remainingCredits - creditsTaken);
+    const nextRemaining = remainingCredits - creditsTaken;
+    remainingCredits = nextRemaining < 1e-6 ? 0 : round2(nextRemaining);
 
     const fullSemTuition =
       term === "Fall"
@@ -354,10 +376,10 @@ export function simulateCollegeOption(
     let overloadTuition: number;
 
     if (billingModel === "per_credit") {
-      const standardSemesters = totalDegreeCredits <= 96 ? 6 : 8;
-      const standardSemCredits = Math.max(12, Math.round(totalDegreeCredits / standardSemesters));
-      const semPerCredit = inflatedAnnualTuition / (standardSemCredits * 2);
-      tuitionBase = round2(creditsTaken * semPerCredit);
+      // BUG-031 fix: use exact unrounded standard annual credit load (e.g., 132 / 8 * 2 = 33 cr/yr = 16.5 cr/sem)
+      // instead of Math.round(16.5) -> 17 (34 cr/yr), guaranteeing exact parity with published annual tuition at standard pace.
+      const standardCreditsPerYear = Math.max(24, (totalDegreeCredits / standardSemesters) * 2);
+      tuitionBase = round2((inflatedAnnualTuition * creditsTaken) / standardCreditsPerYear);
       overloadTuition = 0;
     } else if (billingModel === "per_course") {
       const cpc = Math.max(1, option.creditsPerCourse ?? 4);
@@ -575,7 +597,9 @@ export function simulateCollegeOption(
 
   // Zero assumed bank loans, zero monthly payments, zero loan interest
   const totalFundingGapUsd = round2(cumulativeFundingGap);
-  const calendarYearsToGraduate = round1((studySemIndex + coopPlaced) * 0.5);
+  const semestersToGraduate = studySemIndex + coopPlaced;
+  const calendarYearsToGraduate = round1(semestersToGraduate * 0.5);
+  const simulatedAnnualTuitionY1Usd = round2(years[0]?.tuition ?? 0);
   const annualFundingGapUsd =
     calendarYearsToGraduate > 0
       ? round2(totalFundingGapUsd / calendarYearsToGraduate)
@@ -839,7 +863,14 @@ export function simulateCollegeOption(
     studySemestersCount: studySemIndex,
     coopSemestersCount: coopPlaced,
     summerTermsCount,
+    semestersToGraduate,
     calendarYearsToGraduate,
+    standardDurationYears,
+    standardSemesters,
+    standardCreditsPerSemester,
+    simulatedCreditsPerSemester,
+    publishedAnnualTuitionY1Usd,
+    simulatedAnnualTuitionY1Usd,
     totalCreditsRequiredOnCampus,
     overloadAndRetakeExtraTuitionUsd,
     totalCoopEarningsUsd,

@@ -1375,7 +1375,7 @@ export function App() {
               <div>
                 <h1 className="brand-title">UniAtlas</h1>
                 <p className="brand-subtitle">
-                  {t("brand.subtitle", { schools: institutions.length || 111 })}
+                  {t("brand.subtitle", { schools: institutions.length || 112 })}
                 </p>
               </div>
             </div>
@@ -1704,7 +1704,7 @@ export function App() {
                       <span className="hero-collapsed-dot" aria-hidden="true" />
                       <span>
                         {(() => {
-                          const totalInst = institutions.length || 111;
+                          const totalInst = institutions.length || 112;
                           const verInst = institutions.filter(
                             (i) =>
                               i.verificationStatus === "verified" ||
@@ -1716,8 +1716,8 @@ export function App() {
                             (s) => s.verificationStatus === "verified" || Boolean(s.verifiedAt),
                           ).length;
                           return language === "vi"
-                            ? `${totalInst} trường (${verInst} đối chiếu .edu · ${benchInst} tham khảo) · ${totalSchol} học bổng (${verSchol} xác minh chi tiết) · 35 quốc gia .gov`
-                            : `${totalInst} universities (${verInst} .edu-verified · ${benchInst} benchmarks) · ${totalSchol} scholarships (${verSchol} claim-verified) · 35 .gov countries`;
+                            ? `${totalInst} chương trình đại học (${verInst} đối chiếu .edu · ${benchInst} tham khảo) · ${totalSchol} học bổng (${verSchol} xác minh chi tiết) · 35 quốc gia .gov`
+                            : `${totalInst} university programs (${verInst} .edu-verified · ${benchInst} benchmarks) · ${totalSchol} scholarships (${verSchol} claim-verified) · 35 .gov countries`;
                         })()}
                       </span>
                     </div>
@@ -1853,7 +1853,7 @@ export function App() {
 
                   {selectorOpen && (
                   <div className="directory-inline-panel">
-                    <div className="region-pills modal-pills" role="group" aria-label={t("hub.continentAria")}>
+                    <div className="region-pills modal-pills" role="group" aria-label={t("picker.filterContinent")}>
                       <button
                         type="button"
                         aria-pressed={inlineContinent === "ALL"}
@@ -2188,12 +2188,12 @@ export function App() {
                       return (
                         <nav
                           className="selector-pagination"
-                          aria-label={language === "vi" ? "Phân trang danh sách trường" : "University list pagination"}
+                          aria-label={language === "vi" ? "Phân trang danh sách chương trình đại học" : "University program list pagination"}
                         >
                           <span className="selector-page-info mono">
                             {language === "vi"
-                              ? `Hiển thị ${fromN}–${toN} / ${filteredInlineInstitutions.length} trường · Trang ${safePage}/${totalPages}`
-                              : `Showing ${fromN}–${toN} of ${filteredInlineInstitutions.length} schools · Page ${safePage}/${totalPages}`}
+                              ? `Hiển thị ${fromN}–${toN} / ${filteredInlineInstitutions.length} chương trình · Trang ${safePage}/${totalPages}`
+                              : `Showing ${fromN}–${toN} of ${filteredInlineInstitutions.length} programs · Page ${safePage}/${totalPages}`}
                           </span>
                           <div className="selector-page-btns">
                             <button

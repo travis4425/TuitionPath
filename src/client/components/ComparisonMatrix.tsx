@@ -186,6 +186,13 @@ export function ComparisonMatrix({
                     </span>
                   )}
                 </div>
+                {col.hasCreditPaceTuitionDelta && (
+                  <div className="matrix-muted-sub mono">
+                    {language === "vi"
+                      ? `Công bố Năm 1: ${money(col.publishedAnnualTuitionY1Usd)}/năm · Mô phỏng Năm 1: ${money(col.simulatedAnnualTuitionY1Usd)}/năm (${col.simulatedCreditsPerSemester} / ${col.standardCreditsPerSemester} TC/kỳ)`
+                      : `Published Y1: ${money(col.publishedAnnualTuitionY1Usd)}/yr · Simulated Y1: ${money(col.simulatedAnnualTuitionY1Usd)}/yr (${col.simulatedCreditsPerSemester} / ${col.standardCreditsPerSemester} cr/sem pace)`}
+                  </div>
+                )}
                 {hasExtraFees ? (
                   compactMode ? (
                     <details className="matrix-details">
@@ -294,14 +301,42 @@ export function ComparisonMatrix({
         {
           id: "year1Tuition",
           labelKey: "matrix.rowYear1",
-          renderCell: (col) => (
-            <div className="matrix-val-inline">
-              <span className="mono matrix-strong-num">{money(col.year1TuitionUsd)}</span>
-              {isBest("year1Tuition", col.option.id) && (
-                <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
-              )}
-            </div>
-          ),
+          renderCell: (col) =>
+            col.hasCreditPaceTuitionDelta ? (
+              <div className="matrix-text-cell">
+                <div className="matrix-val-inline">
+                  <span className="matrix-muted-sub">
+                    {language === "vi" ? "Công bố (Năm 1):" : "Published (Y1):"}
+                  </span>
+                  <span className="mono matrix-strong-num">
+                    {money(col.publishedAnnualTuitionY1Usd)}
+                  </span>
+                  {isBest("year1Tuition", col.option.id) && (
+                    <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                  )}
+                </div>
+                <div className="matrix-val-inline">
+                  <span className="matrix-muted-sub">
+                    {language === "vi" ? "Mô phỏng (Năm 1):" : "Simulated (Y1):"}
+                  </span>
+                  <span className="mono">{money(col.simulatedAnnualTuitionY1Usd)}</span>
+                </div>
+                <span className="matrix-muted-sub mono">
+                  {language === "vi"
+                    ? `${col.simulatedCreditsPerSemester} / ${col.standardCreditsPerSemester} TC/kỳ`
+                    : `${col.simulatedCreditsPerSemester} / ${col.standardCreditsPerSemester} cr/sem pace`}
+                </span>
+              </div>
+            ) : (
+              <div className="matrix-val-inline">
+                <span className="mono matrix-strong-num">
+                  {money(col.publishedAnnualTuitionY1Usd)}
+                </span>
+                {isBest("year1Tuition", col.option.id) && (
+                  <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                )}
+              </div>
+            ),
         },
         {
           id: "avgAnnualTuition",
@@ -623,17 +658,51 @@ export function ComparisonMatrix({
         {
           id: "duration",
           labelKey: "matrix.rowDuration",
-          renderCell: (col) => (
-            <div className="matrix-val-inline">
-              <span className="mono">
-                {t("unit.yrs", { n: col.result.calendarYearsToGraduate.toFixed(1) })} ·{" "}
-                {t("kpi.studyTerms", { n: col.result.studySemestersCount })}
-              </span>
-              {isBest("duration", col.option.id) && (
-                <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
-              )}
-            </div>
-          ),
+          renderCell: (col) => {
+            if (!col.hasDurationPaceDelta) {
+              return (
+                <div className="matrix-val-inline">
+                  <span className="mono">
+                    {t("unit.yrs", { n: col.standardDurationYears.toFixed(1) })} ·{" "}
+                    {t("kpi.studyTerms", { n: col.standardSemesters })}
+                  </span>
+                  {isBest("duration", col.option.id) && (
+                    <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                  )}
+                </div>
+              );
+            }
+            const projectedTermsText =
+              col.result.coopSemestersCount > 0
+                ? language === "vi"
+                  ? `${col.result.studySemestersCount} kỳ học + ${col.result.coopSemestersCount} co-op`
+                  : `${col.result.studySemestersCount} study + ${col.result.coopSemestersCount} co-op`
+                : language === "vi"
+                  ? `${col.semestersToGraduate} học kỳ`
+                  : `${col.semestersToGraduate} sems`;
+            return (
+              <div className="matrix-text-cell">
+                <div className="matrix-val-inline">
+                  <span className="matrix-muted-sub">
+                    {language === "vi" ? "Chuẩn:" : "Standard:"}
+                  </span>
+                  <span className="mono matrix-strong-num">
+                    {language === "vi"
+                      ? `${col.standardDurationYears.toFixed(1)} năm · ${col.standardSemesters} học kỳ`
+                      : `${col.standardDurationYears.toFixed(1)} yrs · ${col.standardSemesters} sems`}
+                  </span>
+                  {isBest("duration", col.option.id) && (
+                    <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                  )}
+                </div>
+                <span className="matrix-muted-sub mono">
+                  {language === "vi"
+                    ? `Dự kiến: ${col.result.calendarYearsToGraduate.toFixed(1)} năm · ${projectedTermsText} (${col.simulatedCreditsPerSemester} TC/kỳ)`
+                    : `Projected: ${col.result.calendarYearsToGraduate.toFixed(1)} yrs · ${projectedTermsText} at ${col.simulatedCreditsPerSemester} cr/sem`}
+                </span>
+              </div>
+            );
+          },
         },
         {
           id: "coop",

@@ -369,6 +369,9 @@ export function TuitionVisualDiffChart({
                         <title>
                           {col.option.name} — {t("scenario.yearShort", { n: p.year })}:{" "}
                           {money(p.tuition)}
+                          {p.year === 1 && col.hasCreditPaceTuitionDelta
+                            ? ` (${language === "vi" ? "Công bố" : "Published"}: ${money(col.publishedAnnualTuitionY1Usd)} · ${col.simulatedCreditsPerSemester}/${col.standardCreditsPerSemester} ${language === "vi" ? "TC/kỳ" : "cr/sem"})`
+                            : ""}
                         </title>
                       </circle>
                     ))}

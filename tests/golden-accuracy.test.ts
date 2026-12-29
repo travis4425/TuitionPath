@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { buildMatrixAnalytics } from "../src/core/comparison-matrix.js";
 import { exportComparisonMarkdown } from "../src/core/export.js";
 import {
   applyKnapsackPackageToOptions,
@@ -962,5 +963,126 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
         );
       }
     }
+  });
+
+  it("BUG-031: HUST Standard, ELITECH, and IT-E10 achieve exact Y1 tuition & 4.0-yr/8-sem parity at standard 16.5 cr/sem load", () => {
+    for (const id of ["hust-standard", "hust-elitech", "hust-ai-ds"]) {
+      const inst = findInstitutionById(id)!;
+      assert.ok(inst, `Missing ${id}`);
+      const opt = institutionToCollegeOption(inst);
+      const sim = simulateCollegeOption(opt, BASE_PROFILE, {
+        creditsPerSemesterOverride: 16.5,
+        includeLivingCosts: false,
+      });
+
+      assert.equal(sim.publishedAnnualTuitionY1Usd, inst.annualTuitionYears1To2);
+      assert.ok(
+        Math.abs((sim.simulatedAnnualTuitionY1Usd ?? 0) - (sim.publishedAnnualTuitionY1Usd ?? 0)) <= 1,
+        `${id} at 16.5 cr/sem: simulated Y1 ($${sim.simulatedAnnualTuitionY1Usd}) must match published Y1 ($${sim.publishedAnnualTuitionY1Usd}) within $1`,
+      );
+      assert.equal(sim.years[0].tuition, sim.simulatedAnnualTuitionY1Usd);
+      assert.equal(sim.standardDurationYears, 4);
+      assert.equal(sim.standardSemesters, 8);
+      assert.equal(sim.calendarYearsToGraduate, 4);
+      assert.equal(sim.semestersToGraduate, 8);
+      assert.equal(sim.studySemestersCount, 8);
+      assert.equal(sim.standardCreditsPerSemester, 16.5);
+      assert.equal(sim.simulatedCreditsPerSemester, 16.5);
+    }
+  });
+
+  it("BUG-031 & BUG-032: HUST IT-E10 at default 15 cr/sem exposes Published vs Simulated Y1 tuition and Standard vs Projected completion end-to-end", () => {
+    const hustAi = findInstitutionById("hust-ai-ds")!;
+    const opt = institutionToCollegeOption(hustAi);
+    const sim = simulateCollegeOption(opt, BASE_PROFILE, { includeLivingCosts: false });
+
+    assert.equal(sim.publishedAnnualTuitionY1Usd, 2_579);
+    assert.ok(
+      (sim.simulatedAnnualTuitionY1Usd ?? 0) < (sim.publishedAnnualTuitionY1Usd ?? 0),
+      "At 15 cr/sem (< 16.5 standard), simulated Y1 tuition must be strictly below published Y1 tuition",
+    );
+    // Exact credit-pacing formula parity: 2579 * (15 / 16.5) = 2344.55
+    const expectedPacedY1 = (2_579 * 15) / 16.5;
+    assert.ok(
+      Math.abs((sim.simulatedAnnualTuitionY1Usd ?? 0) - expectedPacedY1) <= 1,
+      `Expected simulated Y1 ~$${expectedPacedY1.toFixed(2)}, got $${sim.simulatedAnnualTuitionY1Usd}`,
+    );
+    assert.equal(sim.standardDurationYears, 4);
+    assert.equal(sim.standardSemesters, 8);
+    assert.equal(sim.calendarYearsToGraduate, 4.5);
+    assert.equal(sim.semestersToGraduate, 9);
+    assert.equal(sim.standardCreditsPerSemester, 16.5);
+    assert.equal(sim.simulatedCreditsPerSemester, 15);
+
+    // Propagated cleanly to ComparisonMatrix analytics
+    const matrix = buildMatrixAnalytics(
+      [opt],
+      [sim],
+      VERIFIED_INSTITUTIONS,
+      INSTITUTION_SCHOLARSHIPS,
+      STRONG_UG_HUNTER,
+    );
+    assert.equal(matrix.columns.length, 1);
+    const col = matrix.columns[0];
+    assert.equal(col.publishedAnnualTuitionY1Usd, 2_579);
+    assert.equal(col.simulatedAnnualTuitionY1Usd, Math.round(sim.simulatedAnnualTuitionY1Usd!));
+    assert.equal(col.hasCreditPaceTuitionDelta, true);
+    assert.equal(col.standardDurationYears, 4);
+    assert.equal(col.standardSemesters, 8);
+    assert.equal(col.semestersToGraduate, 9);
+    assert.equal(col.standardCreditsPerSemester, 16.5);
+    assert.equal(col.simulatedCreditsPerSemester, 15);
+    assert.equal(col.hasDurationPaceDelta, true);
+  });
+
+  it("BUG-031 Global per_credit Parity & BUG-032 3-Yr/3.5-Yr Standard Duration: exact parity across every per_credit track", () => {
+    const perCreditInsts = VERIFIED_INSTITUTIONS.filter((i) => i.billingModel === "per_credit");
+    assert.ok(perCreditInsts.length >= 10);
+    for (const inst of perCreditInsts) {
+      const opt = institutionToCollegeOption(inst);
+      const probe = simulateCollegeOption(opt, BASE_PROFILE, { includeLivingCosts: false });
+      const atStandard = simulateCollegeOption(opt, BASE_PROFILE, {
+        creditsPerSemesterOverride: probe.standardCreditsPerSemester,
+        includeLivingCosts: false,
+      });
+      assert.ok(
+        Math.abs((atStandard.simulatedAnnualTuitionY1Usd ?? 0) - inst.annualTuitionYears1To2) <= 1,
+        `${inst.id} @ ${probe.standardCreditsPerSemester} cr/sem drifted: sim=${atStandard.simulatedAnnualTuitionY1Usd} vs pub=${inst.annualTuitionYears1To2}`,
+      );
+      assert.equal(atStandard.calendarYearsToGraduate, atStandard.standardDurationYears);
+      assert.equal(atStandard.semestersToGraduate, atStandard.standardSemesters);
+    }
+
+    // 3-yr track (TUM, 90 cr) and 3.5-yr track (WUT Warsaw Tech, 105 cr)
+    const tumSim = simulateCollegeOption(
+      institutionToCollegeOption(findInstitutionById("tum-munich")!),
+      BASE_PROFILE,
+      { includeLivingCosts: false },
+    );
+    assert.equal(tumSim.standardDurationYears, 3);
+    assert.equal(tumSim.standardSemesters, 6);
+    assert.equal(tumSim.standardCreditsPerSemester, 15);
+    assert.equal(tumSim.calendarYearsToGraduate, 3);
+    assert.equal(tumSim.semestersToGraduate, 6);
+
+    const wutSim = simulateCollegeOption(
+      institutionToCollegeOption(findInstitutionById("wut-warsaw-pl")!),
+      BASE_PROFILE,
+      { includeLivingCosts: false },
+    );
+    assert.equal(wutSim.standardDurationYears, 3.5);
+    assert.equal(wutSim.standardSemesters, 7);
+    assert.equal(wutSim.standardCreditsPerSemester, 15);
+    assert.equal(wutSim.calendarYearsToGraduate, 3.5);
+    assert.equal(wutSim.semestersToGraduate, 7);
+  });
+
+  it("BUG-033 Metadata Distinction: distinguishes 112 catalog program entries from 104 distinct universities and bumps DATASET_VERSION to 2026-12-29.v6", () => {
+    assert.equal(DATASET_VERSION, "2026-12-29.v6");
+    assert.equal(CATALOG_METADATA.datasetVersion, "2026-12-29.v6");
+    assert.equal(CATALOG_METADATA.totalInstitutions, 112);
+    assert.equal(CATALOG_METADATA.totalPrograms, 112);
+    assert.equal(CATALOG_METADATA.distinctUniversities, 104);
+    assert.ok(CATALOG_METADATA.distinctUniversities < CATALOG_METADATA.totalPrograms);
   });
 });
