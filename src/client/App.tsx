@@ -1680,19 +1680,24 @@ export function App() {
             {page === "tuition" && (
               <>
                 <MissionHero
+                  institutions={institutions}
                   totalSchools={institutions.length}
                   totalScholarships={scholarships.length}
-                  selectedCount={options.length}
+                  currency={currency}
                   onStartCompare={() => {
                     document
                       .getElementById("picker-heading")
                       ?.scrollIntoView({ behavior: "smooth", block: "start" });
                   }}
                   onOpenPage={(targetPage) => navigateTo(targetPage)}
-                  onFilterEuropeGermany={() => {
-                    setInlineContinent("EUROPE");
-                    setInlineRegion("DE");
+                  onSelectInstitution={(institutionId, continent, region) => {
+                    setInlineContinent(continent);
+                    setInlineRegion(region);
                     setInlineVnCity("ALL");
+                    const inst = institutions.find((i) => i.id === institutionId);
+                    if (inst && !selectedInstitutionIds.has(inst.id)) {
+                      handleToggleInstitution(inst);
+                    }
                     document
                       .getElementById("picker-heading")
                       ?.scrollIntoView({ behavior: "smooth", block: "start" });
