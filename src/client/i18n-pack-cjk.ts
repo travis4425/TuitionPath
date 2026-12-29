@@ -2,7 +2,7 @@ import type { Dictionary } from "./i18n-dict.js";
 import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const ja: Dictionary = {
-  "brand.subtitle": "UniAtlas · 6大陸35か国・{schools}校の認証済み大学 — 公式学費と奨学金アトラス",
+  "brand.subtitle": "世界の学費・奨学金・.gov留学ルール比較プランナー",
   "hero.badge": "100%独立 · 公式.edu/.gov出典 · 架空のローン前提なし",
   "hero.headline": "公式学費を比較し、認証済み奨学金と35か国の.gov留学規定を一目で把握",
   "hero.subhead": "最大5校の公開学費・GPA/IELTS奨学金要件・法定アルバイト上限・初年度ビザ資金証明を出典付きで横断比較できます。",
@@ -52,7 +52,7 @@ export const ja: Dictionary = {
   "nav.simulator": "試算・アルバイト",
   "tuition.staticNote": "出典透明性ルール：すべての大学に公式学費リンクと検証ステータスを明記しています（21校は.edu直接検証・範囲確認済み、90校は地域別参考ベンチマーク、2025〜2027年度）。生活費推計はシミュレーターで切替可能です。",
   "picker.heading": "比較する大学を選択 ({n} / 5 校)",
-  "picker.subtitle": "6大陸35か国・{total}校の認証済み大学を大陸・国・専攻で絞り込み、最大5校の公式学費を比較できます。",
+  "picker.subtitle": "大陸・国・専攻で絞り込み、最大5校を選んで比較できます。",
   "picker.scholTypes": "奨学金:",
   "stype.merit": "成績優秀",
   "stype.need_based": "経済支援",
@@ -199,7 +199,7 @@ export const ja: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "中東・アフリカ",
   "continent.SOUTH_AMERICA": "南米",
   "scenarios.heading": "大学別・学費比較",
-  "scenarios.subtitle": "各大学の公式出典リンクから学費を確認し、{n}校の認証済み大学から自由に比較できます。",
+  "scenarios.subtitle": "基本学費・検証バッジ・奨学金・.gov規定を並べて比較できます。",
   "scenarios.recalc": "再計算中...",
   "scenario.swap": "大学を変更",
   "scenario.officialSource": "公式出典",
@@ -680,7 +680,7 @@ export const ja: Dictionary = {
 };
 
 export const ko: Dictionary = {
-  "brand.subtitle": "UniAtlas · 6대륙 35개국 {schools}개 검증 대학 — 공식 등록금 및 장학금 아틀라스",
+  "brand.subtitle": "글로벌 등록금·장학금·.gov 유학 규정 비교 플래너",
   "hero.badge": "100% 독립 · 공식 .edu/.gov 출처 · 가상 대출 가정 없음",
   "hero.headline": "실제 등록금 비교, 검증된 장학금 탐색 및 35개국 .gov 유학 규정 확인",
   "hero.subhead": "최대 5개 대학의 공식 등록금, GPA/IELTS 장학금 자격, 법정 근로시간 상한 및 1년 차 비자 재정증명을 한눈에 비교하세요.",
@@ -730,7 +730,7 @@ export const ko: Dictionary = {
   "nav.simulator": "시뮬레이터 & 근로",
   "tuition.staticNote": "출처 투명성 원칙: 모든 대학은 공식 등록금 링크와 검증 상태를 명시합니다(21개교 .edu 직접 검증/범위 확인 · 90개교 지역 참고 벤치마크, 2025–2027). 생활비 추정은 시뮬레이터에서 선택 적용됩니다.",
   "picker.heading": "비교할 대학 선택 ({n} / 5곳)",
-  "picker.subtitle": "6대륙 35개국 {total}개 검증 대학을 대륙·국가·전공별로 필터링하고 최대 5곳을 비교하세요.",
+  "picker.subtitle": "대륙·국가·전공별로 필터링하고 최대 5개 대학을 선택해 비교하세요.",
   "picker.scholTypes": "장학금:",
   "stype.merit": "성적 우수",
   "stype.need_based": "가계 지원",
@@ -877,7 +877,7 @@ export const ko: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "중동 및 아프리카",
   "continent.SOUTH_AMERICA": "남미",
   "scenarios.heading": "대학별 등록금 나란히 비교",
-  "scenarios.subtitle": "각 대학 공식 출처 링크로 등록금을 검증하고 {n}개 대학 중 자유롭게 비교하세요.",
+  "scenarios.subtitle": "기본 등록금, 검증 배지, 장학금, .gov 규정을 나란히 비교하세요.",
   "scenarios.recalc": "다시 계산 중...",
   "scenario.swap": "대학 변경",
   "scenario.officialSource": "공식 출처",
@@ -1358,7 +1358,7 @@ export const ko: Dictionary = {
 };
 
 export const zhCN: Dictionary = {
-  "brand.subtitle": "UniAtlas · 覆盖6大洲35国 {schools} 所认证大学 — 官方学费与奖学金图谱",
+  "brand.subtitle": "全球学费、奖学金与 .gov 留学法规规划器",
   "hero.badge": "100% 独立中立 · 官方 .edu/.gov 数据源 · 零虚构贷款假设",
   "hero.headline": "核对真实学费、解锁官方奖学金，一站掌握 35 国 .gov 留学法规",
   "hero.subhead": "并排对比最多 5 所大学的官方收费模式、GPA/雅思奖学金门槛、合法打工时限与首年签证资金证明，让每一步决策都有据可查。",
@@ -1408,7 +1408,7 @@ export const zhCN: Dictionary = {
   "nav.simulator": "压力测试与兼职",
   "tuition.staticNote": "来源透明原则：每所高校均附官方学费链接与明确核验标签（21 所 .edu 直接核验/区间核验 · 90 所区域估算基准，2025–2027）。生活费估算可在模拟器中按需开关。",
   "picker.heading": "选择要对比的大学 ({n} / 5 所)",
-  "picker.subtitle": "在覆盖6大洲35国的 {total} 所认证大学中按地区与专业筛选，最多选择 5 所进行并排对比。",
+  "picker.subtitle": "按大洲、国家或专业筛选，最多选择 5 所高校并排对比。",
   "picker.scholTypes": "奖学金类型:",
   "stype.merit": "学术优秀",
   "stype.need_based": "助学金",
@@ -1555,7 +1555,7 @@ export const zhCN: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "中东与非洲",
   "continent.SOUTH_AMERICA": "南美洲",
   "scenarios.heading": "院校学费并排对比",
-  "scenarios.subtitle": "点击每所学校的官方来源链接核实学费，或在 {n} 所认证大学间自由对比。",
+  "scenarios.subtitle": "并排对比基础学费、数据核验标签、奖学金与 .gov 签证打工规定。",
   "scenarios.recalc": "重新计算中...",
   "scenario.swap": "更换学校",
   "scenario.officialSource": "官方来源",

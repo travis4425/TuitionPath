@@ -2,7 +2,7 @@ import type { Dictionary } from "./i18n-dict.js";
 import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const de: Dictionary = {
-  "brand.subtitle": "UniAtlas · {schools} verifizierte Universitäten auf 6 Kontinenten & 35 Ländern — offizielle Gebühren & Stipendien",
+  "brand.subtitle": "Globaler Studiengebühren-, Stipendien- & .gov-Planer",
   "hero.badge": "100 % unabhängig · Offizielle .edu- & .gov-Quellen · Keine fiktiven Kredite",
   "hero.headline": "Echte Studiengebühren vergleichen, Stipendien prüfen & .gov-Gesetze aus 35 Ländern kennen",
   "hero.subhead": "Vergleiche bis zu 5 Universitäten direkt mit offiziellen Gebührenmodellen, GPA/IELTS-Stipendienprüfung, legalen Arbeitsgrenzen und Visum-Finanzierungsnachweisen vor jeder Zusage.",
@@ -52,7 +52,7 @@ export const de: Dictionary = {
   "nav.simulator": "Stresstest & Nebenjob",
   "tuition.staticNote": "Quellentransparenz: Jede Hochschule verweist auf ihre offizielle Gebührenseite mit klarem Verifizierungsstatus (21 .edu-geprüfte Tarife/Spannen · 90 regionale Richtwerte, 2025–2027). Lebenshaltungskosten sind im Simulator optional.",
   "picker.heading": "Universitäten zum Vergleich wählen ({n} / 5)",
-  "picker.subtitle": "Filtern Sie {total} verifizierte Universitäten auf 6 Kontinenten und 35 Ländern (inkl. West-, Nord-, Süd- & Mitteleuropa) und wählen Sie bis zu 5 Hochschulen.",
+  "picker.subtitle": "Filtern Sie nach Kontinent, Land oder Fachrichtung und wählen Sie bis zu 5 Hochschulen.",
   "picker.scholTypes": "Stipendien:",
   "stype.merit": "Leistung",
   "stype.need_based": "Bedarfsabhängig",
@@ -199,7 +199,7 @@ export const de: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "Naher Osten & Afrika",
   "continent.SOUTH_AMERICA": "Südamerika",
   "scenarios.heading": "Direkter Studiengebühren-Vergleich",
-  "scenarios.subtitle": "Klicken Sie auf den Quellenlink jeder Hochschule, um offizielle Gebühren zu prüfen oder aus {n} verifizierten Universitäten zu wählen.",
+  "scenarios.subtitle": "Vergleichen Sie Basisgebühren, Verifizierungsstatus, Stipendien und .gov-Regeln nebeneinander.",
   "scenarios.recalc": "Wird neu berechnet...",
   "scenario.swap": "Hochschule wechseln",
   "scenario.officialSource": "Offizielle Quelle",
@@ -680,7 +680,7 @@ export const de: Dictionary = {
 };
 
 export const es: Dictionary = {
-  "brand.subtitle": "UniAtlas · {schools} universidades verificadas en 6 continentes y 35 países — matrículas oficiales y becas",
+  "brand.subtitle": "Planificador global de matrículas, becas y reglas .gov",
   "hero.badge": "100 % independiente · Fuentes oficiales .edu y .gov · Sin préstamos inventados",
   "hero.headline": "Compara matrículas reales, desbloquea becas verificadas y revisa leyes .gov de 35 países",
   "hero.subhead": "Compara hasta 5 universidades en paralelo con tarifas reales, elegibilidad por GPA/IELTS, límites legales de trabajo estudiantil y fondos de visa del año 1 antes de comprometer tu presupuesto.",
@@ -730,7 +730,7 @@ export const es: Dictionary = {
   "nav.simulator": "Simulador y Trabajo",
   "tuition.staticNote": "Regla de transparencia: cada universidad incluye su enlace oficial y estado de verificación explícito (21 tarifas/rangos verificados .edu · 90 referencias regionales estimadas, 2025–2027). El costo de vida es opcional en el simulador.",
   "picker.heading": "Elige universidades para comparar ({n} / 5)",
-  "picker.subtitle": "Filtra {total} universidades verificadas en 6 continentes y 35 países y selecciona hasta 5 para comparar sus matrículas oficiales.",
+  "picker.subtitle": "Filtra por continente, país o carrera y selecciona hasta 5 universidades para comparar.",
   "picker.scholTypes": "Becas:",
   "stype.merit": "Mérito",
   "stype.need_based": "Necesidad",
@@ -877,7 +877,7 @@ export const es: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "Oriente Medio y África",
   "continent.SOUTH_AMERICA": "Sudamérica",
   "scenarios.heading": "Comparación de matrícula lado a lado",
-  "scenarios.subtitle": "Abre la fuente oficial de cada universidad para verificar su matrícula o elige entre {n} instituciones verificadas.",
+  "scenarios.subtitle": "Compara costos base, insignias de verificación, becas y reglas .gov lado a lado.",
   "scenarios.recalc": "Recalculando...",
   "scenario.swap": "Cambiar universidad",
   "scenario.officialSource": "Fuente oficial",

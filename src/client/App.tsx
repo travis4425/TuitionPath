@@ -811,19 +811,6 @@ export function App() {
     );
   }, [whatIf]);
 
-  const tuitionStats = useMemo(() => {
-    if (!summary || summary.results.length === 0) return null;
-    const totals = summary.results.map((r) => ({
-      res: r,
-      totalTuition: r.years.reduce((sum, y) => sum + y.tuition, 0),
-    }));
-    const sorted = [...totals].sort((a, b) => a.totalTuition - b.totalTuition);
-    return {
-      lowest: sorted[0],
-      highest: sorted[sorted.length - 1],
-    };
-  }, [summary]);
-
   const lowestDebtResult = summary?.results.find((r) => r.optionId === summary.lowestDebtOptionId);
   const bestEconomicResult = summary?.results.find((r) => r.optionId === summary.bestEconomicOptionId);
   const fastestGradResult = summary?.results.find((r) => r.optionId === summary.fastestGradOptionId);
@@ -1619,148 +1606,6 @@ export function App() {
               </button>
             </form>
           )}
-
-          {summary && options.length > 0 && page !== "simulator" && tuitionStats && (
-            <div className="hero-kpi-strip" aria-label={t("kpi.aria")}>
-              <div className="hero-kpi">
-                <div className="hero-kpi-label">{t("kpi.lowestTuition")}</div>
-                <div className="hero-kpi-value mono kpi-emerald">
-                  <AnimatedNumber value={tuitionStats.lowest.totalTuition} format={money} />
-                </div>
-                <div className="hero-kpi-sub">{tuitionStats.lowest.res.optionName}</div>
-              </div>
-
-              <div className="hero-kpi">
-                <div className="hero-kpi-label">{t("kpi.highestTuition")}</div>
-                <div className="hero-kpi-value mono">
-                  <AnimatedNumber value={tuitionStats.highest.totalTuition} format={money} />
-                </div>
-                <div className="hero-kpi-sub">{tuitionStats.highest.res.optionName}</div>
-              </div>
-
-              <div className="hero-kpi">
-                <div className="hero-kpi-label">{t("kpi.fastest")}</div>
-                <div className="hero-kpi-value mono kpi-gold">
-                  <AnimatedNumber
-                    value={fastestGradResult?.calendarYearsToGraduate ?? 4}
-                    format={(v) => t("unit.yrs", { n: v.toFixed(1) })}
-                  />
-                </div>
-                <div className="hero-kpi-sub">
-                  {fastestGradResult?.optionName} ·{" "}
-                  {t("kpi.studyTerms", { n: fastestGradResult?.studySemestersCount ?? 8 })}
-                </div>
-              </div>
-
-              <div className="hero-kpi">
-                <div className="hero-kpi-label">{t("kpi.selectedCount")}</div>
-                <div className="hero-kpi-value mono">
-                  {options.length} / {MAX_COMPARE_SCHOOLS}
-                </div>
-                <div className="hero-kpi-sub">
-                  {t("kpi.selectedSub", { n: options.length })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {summary && options.length > 0 && page === "simulator" && (() => {
-            const getBaseGap = (r: SimulationResult) =>
-              r.baselineFundingGapUsd ?? r.totalFundingGapUsd;
-            const hasAnyHypothetical = summary.results.some(
-              (r) => r.fundingCertainty === "hypothetical",
-            );
-            const baselineLowest = summary.results.reduce((a, b) =>
-              getBaseGap(b) < getBaseGap(a) ? b : a,
-            );
-            const baselineHighest = summary.results.reduce((a, b) =>
-              getBaseGap(b) > getBaseGap(a) ? b : a,
-            );
-            const baselineLowestTotal = getBaseGap(baselineLowest);
-            const baselineLowestAnnual = Math.round(
-              baselineLowestTotal / Math.max(1, baselineLowest.calendarYearsToGraduate || 1),
-            );
-            const baselineMaxSavings = Math.max(
-              0,
-              Math.round(getBaseGap(baselineHighest) - baselineLowestTotal),
-            );
-            return (
-            <div className="hero-kpi-strip" aria-label={t("kpi.aria")}>
-              <div className="hero-kpi">
-                <div className="hero-kpi-label">
-                  {hasAnyHypothetical
-                    ? language === "vi"
-                      ? "Thiếu hụt cơ sở thấp nhất (Chưa có HB)"
-                      : "Lowest Baseline Gap (No Confirmed Aid)"
-                    : t("kpi.lowestDebt")}
-                </div>
-                <div className="hero-kpi-value mono kpi-emerald">
-                  <AnimatedNumber value={baselineLowestTotal} format={money} />
-                </div>
-                <div className="hero-kpi-sub">
-                  {baselineLowest.optionName} · {t("unit.perYear", { v: money(baselineLowestAnnual) })}
-                  {hasAnyHypothetical && lowestDebtResult?.fundingCertainty === "hypothetical"
-                    ? lowestDebtResult.optionId === baselineLowest.optionId
-                      ? language === "vi"
-                        ? ` · Nếu trúng HB (giả định): ${money(lowestDebtResult.totalFundingGapUsd)}`
-                        : ` · Same school if awarded (hypothetical): ${money(lowestDebtResult.totalFundingGapUsd)}`
-                      : language === "vi"
-                        ? ` · Giả định thấp nhất: ${lowestDebtResult.optionName} (${money(lowestDebtResult.totalFundingGapUsd)})`
-                        : ` · Hypothetical best: ${lowestDebtResult.optionName} (${money(lowestDebtResult.totalFundingGapUsd)})`
-                    : ""}
-                </div>
-              </div>
-
-              <div className="hero-kpi">
-                <div className="hero-kpi-label">{t("kpi.bestEcon")}</div>
-                <div className="hero-kpi-value mono">
-                  <AnimatedNumber value={bestEconomicResult?.trueNetEconomicCostUsd ?? 0} format={money} />
-                </div>
-                <div className="hero-kpi-sub">
-                  {bestEconomicResult?.optionName}
-                  {bestEconomicResult?.fundingCertainty === "hypothetical"
-                    ? language === "vi"
-                      ? " (kịch bản giả định)"
-                      : " (hypothetical)"
-                    : ""}
-                </div>
-              </div>
-
-              <div className="hero-kpi">
-                <div className="hero-kpi-label">{t("kpi.fastest")}</div>
-                <div className="hero-kpi-value mono kpi-gold">
-                  <AnimatedNumber
-                    value={fastestGradResult?.calendarYearsToGraduate ?? 4}
-                    format={(v) => t("unit.yrs", { n: v.toFixed(1) })}
-                  />
-                </div>
-                <div className="hero-kpi-sub">
-                  {t("kpi.studyTerms", { n: fastestGradResult?.studySemestersCount ?? 8 })}
-                </div>
-              </div>
-
-              <div className="hero-kpi">
-                <div className="hero-kpi-label">
-                  {hasAnyHypothetical
-                    ? language === "vi"
-                      ? "Tiết kiệm cơ sở tối đa (Chưa có HB)"
-                      : "Max Baseline Savings (No Confirmed Aid)"
-                    : t("kpi.maxSavings")}
-                </div>
-                <div className="hero-kpi-value mono">
-                  <AnimatedNumber value={baselineMaxSavings} format={money} />
-                </div>
-                <div className="hero-kpi-sub">
-                  {hasAnyHypothetical && summary.maxDebtSavingsUsd > baselineMaxSavings
-                    ? language === "vi"
-                      ? `Giả định kèm HB: lên đến ${money(summary.maxDebtSavingsUsd)}`
-                      : `With hypothetical aid: up to ${money(summary.maxDebtSavingsUsd)}`
-                    : t("kpi.maxSavingsSub")}
-                </div>
-              </div>
-            </div>
-            );
-          })()}
         </div>
       </header>
 
@@ -2506,6 +2351,126 @@ export function App() {
                   </div>
                 ) : (
                   <>
+                    {/* Inline Simulator Summary KPIs (ISSUE-028: strictly baseline-first across ALL 4 cards + keeps Header slim <145px) */}
+                    {(() => {
+                      const getBaseGap = (r: SimulationResult) =>
+                        r.baselineFundingGapUsd ?? r.totalFundingGapUsd;
+                      const getBaseEcon = (r: SimulationResult) =>
+                        r.baselineTrueNetEconomicCostUsd ?? r.trueNetEconomicCostUsd;
+                      const hasAnyHypothetical = summary.results.some(
+                        (r) => r.fundingCertainty === "hypothetical",
+                      );
+                      const baselineLowest = summary.results.reduce((a, b) =>
+                        getBaseGap(b) < getBaseGap(a) ? b : a,
+                      );
+                      const baselineHighest = summary.results.reduce((a, b) =>
+                        getBaseGap(b) > getBaseGap(a) ? b : a,
+                      );
+                      const baselineBestEcon = summary.results.reduce((a, b) =>
+                        getBaseEcon(b) < getBaseEcon(a) ? b : a,
+                      );
+                      const baselineLowestTotal = getBaseGap(baselineLowest);
+                      const baselineLowestAnnual = Math.round(
+                        baselineLowestTotal / Math.max(1, baselineLowest.calendarYearsToGraduate || 1),
+                      );
+                      const baselineBestEconVal = getBaseEcon(baselineBestEcon);
+                      const baselineMaxSavings = Math.max(
+                        0,
+                        Math.round(getBaseGap(baselineHighest) - baselineLowestTotal),
+                      );
+                      return (
+                        <div className="inline-kpi-strip" aria-label={t("kpi.aria")}>
+                          <div className="inline-kpi-card">
+                            <div className="inline-kpi-label">
+                              {hasAnyHypothetical
+                                ? language === "vi"
+                                  ? "Thiếu hụt cơ sở thấp nhất (Chưa có HB)"
+                                  : "Lowest Baseline Gap (No Confirmed Aid)"
+                                : t("kpi.lowestDebt")}
+                            </div>
+                            <div className="inline-kpi-value mono kpi-emerald">
+                              <AnimatedNumber value={baselineLowestTotal} format={money} />
+                            </div>
+                            <div className="inline-kpi-sub">
+                              {baselineLowest.optionName} ·{" "}
+                              {t("unit.perYear", { v: money(baselineLowestAnnual) })}
+                              {hasAnyHypothetical &&
+                              lowestDebtResult?.fundingCertainty === "hypothetical"
+                                ? lowestDebtResult.optionId === baselineLowest.optionId
+                                  ? language === "vi"
+                                    ? ` · Nếu trúng HB (giả định): ${money(lowestDebtResult.totalFundingGapUsd)}`
+                                    : ` · Same school if awarded (hypothetical): ${money(lowestDebtResult.totalFundingGapUsd)}`
+                                  : language === "vi"
+                                    ? ` · Giả định thấp nhất: ${lowestDebtResult.optionName} (${money(lowestDebtResult.totalFundingGapUsd)})`
+                                    : ` · Hypothetical best: ${lowestDebtResult.optionName} (${money(lowestDebtResult.totalFundingGapUsd)})`
+                                : ""}
+                            </div>
+                          </div>
+
+                          <div className="inline-kpi-card">
+                            <div className="inline-kpi-label">
+                              {hasAnyHypothetical
+                                ? language === "vi"
+                                  ? "Chi phí kinh tế cơ sở tốt nhất (Chưa có HB)"
+                                  : "Best Baseline Economic Cost (No Confirmed Aid)"
+                                : t("kpi.bestEcon")}
+                            </div>
+                            <div className="inline-kpi-value mono">
+                              <AnimatedNumber value={baselineBestEconVal} format={money} />
+                            </div>
+                            <div className="inline-kpi-sub">
+                              {baselineBestEcon.optionName}
+                              {hasAnyHypothetical &&
+                              bestEconomicResult?.fundingCertainty === "hypothetical" &&
+                              bestEconomicResult.trueNetEconomicCostUsd < baselineBestEconVal
+                                ? bestEconomicResult.optionId === baselineBestEcon.optionId
+                                  ? language === "vi"
+                                    ? ` · Nếu trúng HB (giả định): ${money(bestEconomicResult.trueNetEconomicCostUsd)}`
+                                    : ` · Same school if awarded (hypothetical): ${money(bestEconomicResult.trueNetEconomicCostUsd)}`
+                                  : language === "vi"
+                                    ? ` · Giả định thấp nhất: ${bestEconomicResult.optionName} (${money(bestEconomicResult.trueNetEconomicCostUsd)})`
+                                    : ` · Hypothetical best: ${bestEconomicResult.optionName} (${money(bestEconomicResult.trueNetEconomicCostUsd)})`
+                                : ""}
+                            </div>
+                          </div>
+
+                          <div className="inline-kpi-card">
+                            <div className="inline-kpi-label">{t("kpi.fastest")}</div>
+                            <div className="inline-kpi-value mono kpi-gold">
+                              <AnimatedNumber
+                                value={fastestGradResult?.calendarYearsToGraduate ?? 4}
+                                format={(v) => t("unit.yrs", { n: v.toFixed(1) })}
+                              />
+                            </div>
+                            <div className="inline-kpi-sub">
+                              {fastestGradResult?.optionName} ·{" "}
+                              {t("kpi.studyTerms", { n: fastestGradResult?.studySemestersCount ?? 8 })}
+                            </div>
+                          </div>
+
+                          <div className="inline-kpi-card">
+                            <div className="inline-kpi-label">
+                              {hasAnyHypothetical
+                                ? language === "vi"
+                                  ? "Tiết kiệm cơ sở tối đa (Chưa có HB)"
+                                  : "Max Baseline Savings (No Confirmed Aid)"
+                                : t("kpi.maxSavings")}
+                            </div>
+                            <div className="inline-kpi-value mono">
+                              <AnimatedNumber value={baselineMaxSavings} format={money} />
+                            </div>
+                            <div className="inline-kpi-sub">
+                              {hasAnyHypothetical && summary.maxDebtSavingsUsd > baselineMaxSavings
+                                ? language === "vi"
+                                  ? `Giả định kèm HB: lên đến ${money(summary.maxDebtSavingsUsd)}`
+                                  : `With hypothetical aid: up to ${money(summary.maxDebtSavingsUsd)}`
+                                : t("kpi.maxSavingsSub")}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
                     {/* 5-Tab Simulator Workspace Navigation (reduces page height from 5,666px -> ~1,800px) */}
                     <div
                       className="sim-tabs-bar"

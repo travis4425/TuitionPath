@@ -8414,3 +8414,126 @@ a:focus-visible {
     position: static;
   }
 }
+
+/* ==================== V8 AUDIT POLISH: SLIM HEADER, INLINE SIMULATOR KPI STRIP & 5-SCHOOL COMPACT MATRIX ==================== */
+.inline-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.inline-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 13px;
+  box-shadow: var(--shadow-sm);
+}
+
+.inline-kpi-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+
+.inline-kpi-value {
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.inline-kpi-value.kpi-emerald {
+  color: #059669;
+}
+
+.inline-kpi-value.kpi-gold {
+  color: #d97706;
+}
+
+[data-theme="dark"] .inline-kpi-value.kpi-emerald {
+  color: #34d399;
+}
+
+[data-theme="dark"] .inline-kpi-value.kpi-gold {
+  color: #fbbf24;
+}
+
+.inline-kpi-sub {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.matrix-details {
+  margin-top: 4px;
+}
+
+.matrix-details-summary {
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent, #4f46e5);
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.matrix-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.matrix-details-summary::before {
+  content: "▸";
+  font-size: 0.72rem;
+  transition: transform 140ms ease;
+}
+
+.matrix-details[open] > .matrix-details-summary::before {
+  transform: rotate(90deg);
+}
+
+.matrix-details[open] > .matrix-muted-sub {
+  display: block;
+  margin-top: 4px;
+}
+
+.matrix-table.cols-4 .matrix-sticky-col,
+.matrix-table.cols-5 .matrix-sticky-col {
+  width: 152px;
+  min-width: 146px;
+  max-width: 162px;
+  padding: 10px 10px;
+  font-size: 0.78rem;
+}
+
+.matrix-table.cols-5 .matrix-school-th,
+.matrix-table.cols-5 .matrix-data-td {
+  min-width: 176px;
+  padding: 10px 10px;
+}
+
+.matrix-table.cols-5 .matrix-hero-val {
+  font-size: 1rem;
+}
+
+.matrix-table.cols-5 .matrix-school-name {
+  font-size: 0.84rem;
+}
+
+@media (max-width: 960px) {
+  .inline-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .inline-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+}

@@ -798,6 +798,25 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     assert.equal(tumFinal.activeScholarshipId, undefined);
   });
 
+  it("ISSUE-028: baselineTrueNetEconomicCostUsd remains strictly invariant under hypothetical scholarship simulation", () => {
+    const kaistBase = institutionToCollegeOption(findInstitutionById("kaist-korea")!);
+    const kaistWithHyp = applyScholarshipToOption(
+      kaistBase,
+      INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "kaist-intl-full")!,
+    );
+
+    const baseSim = simulateCollegeOption(kaistBase, BASE_PROFILE, { includeLivingCosts: false });
+    const hypSim = simulateCollegeOption(kaistWithHyp, BASE_PROFILE, { includeLivingCosts: false });
+
+    assert.equal(hypSim.fundingCertainty, "hypothetical");
+    assert.ok(hypSim.trueNetEconomicCostUsd < baseSim.trueNetEconomicCostUsd);
+    assert.equal(
+      hypSim.baselineTrueNetEconomicCostUsd,
+      baseSim.trueNetEconomicCostUsd,
+      "Hypothetical scholarship MUST NOT distort baselineTrueNetEconomicCostUsd",
+    );
+  });
+
   it("BUG-018: Optimizer stops immediately with 0 items and 0 work hours when Funding Gap is already $0", () => {
     const kaistOpt = institutionToCollegeOption(findInstitutionById("kaist-korea")!);
     const catalog = buildVerifiedAidCatalog(kaistOpt, INSTITUTION_SCHOLARSHIPS, {

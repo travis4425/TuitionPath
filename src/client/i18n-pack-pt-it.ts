@@ -2,7 +2,7 @@ import type { Dictionary } from "./i18n-dict.js";
 import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const pt: Dictionary = {
-  "brand.subtitle": "UniAtlas · {schools} universidades verificadas em 6 continentes e 35 países — anuidades oficiais e bolsas",
+  "brand.subtitle": "Planejador global de anuidades, bolsas e regras .gov",
   "hero.badge": "100% independente · Fontes oficiais .edu e .gov · Sem empréstimos fictícios",
   "hero.headline": "Compare anuidades reais, desbloqueie bolsas verificadas e confira leis .gov de 35 países",
   "hero.subhead": "Compare até 5 universidades lado a lado com regras reais de cobrança, elegibilidade GPA/IELTS, limites legais de trabalho estudantil e comprovação financeira de visto.",
@@ -52,7 +52,7 @@ export const pt: Dictionary = {
   "nav.simulator": "Teste de Estresse e Trabalho",
   "tuition.staticNote": "Regra de transparência: cada universidade traz link oficial e status explícito de verificação (21 tabelas/faixas verificadas .edu · 90 referências regionais estimadas, 2025–2027). O custo de vida é opcional no simulador.",
   "picker.heading": "Escolha universidades para comparar ({n} / 5 selecionadas)",
-  "picker.subtitle": "Filtre {total} universidades verificadas em 6 continentes e 35 países (incluindo Europa Ocidental, do Norte, do Sul e Central) e escolha até 5 instituições para comparar.",
+  "picker.subtitle": "Filtre por continente, país ou curso e escolha até 5 universidades para comparar.",
   "picker.scholTypes": "Bolsas:",
   "stype.merit": "Mérito",
   "stype.need_based": "Socioeconômica",
@@ -199,7 +199,7 @@ export const pt: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "Oriente Médio e África",
   "continent.SOUTH_AMERICA": "América do Sul",
   "scenarios.heading": "Comparação lado a lado de universidades",
-  "scenarios.subtitle": "Clique no link oficial de cada instituição para verificar a anuidade publicada, aplicar bolsas ou trocar por qualquer uma das {n} universidades verificadas.",
+  "scenarios.subtitle": "Compare custos base, selos de verificação, bolsas e regras .gov lado a lado.",
   "scenarios.recalc": "Recalculando...",
   "scenario.swap": "Trocar universidade",
   "scenario.officialSource": "Fonte oficial",
@@ -680,7 +680,7 @@ export const pt: Dictionary = {
 };
 
 export const it: Dictionary = {
-  "brand.subtitle": "UniAtlas · {schools} università verificate in 6 continenti e 35 paesi — tasse ufficiali e borse di studio",
+  "brand.subtitle": "Pianificatore globale di tasse, borse e regole .gov",
   "hero.badge": "100% indipendente · Fonti ufficiali .edu e .gov · Nessun prestito inventato",
   "hero.headline": "Confronta tasse reali, sblocca borse verificate e controlla le leggi .gov di 35 paesi",
   "hero.subhead": "Confronta fino a 5 università affiancate con tariffe ufficiali, requisiti GPA/IELTS, limiti legali di lavoro studentesco e fondi per il visto prima di decidere.",
@@ -730,7 +730,7 @@ export const it: Dictionary = {
   "nav.simulator": "Stress Test e Lavoro",
   "tuition.staticNote": "Regola di trasparenza: ogni università riporta il link ufficiale e lo stato di verifica esplicito (21 tariffe/fasce verificate .edu · 90 riferimenti regionali stimati, 2025–2027). Il costo della vita è opzionale nel simulatore.",
   "picker.heading": "Scegli le università da confrontare ({n} / 5 selezionate)",
-  "picker.subtitle": "Filtra {total} università verificate in 6 continenti e 35 paesi (inclusa Europa Occidentale, Settentrionale, Meridionale e Centrale), poi seleziona fino a 5 atenei.",
+  "picker.subtitle": "Filtra per continente, paese o facoltà e seleziona fino a 5 università da confrontare.",
   "picker.scholTypes": "Borse:",
   "stype.merit": "Merito",
   "stype.need_based": "Reddito / ISEE",
@@ -877,7 +877,7 @@ export const it: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "Medio Oriente e Africa",
   "continent.SOUTH_AMERICA": "Sud America",
   "scenarios.heading": "Confronto universitario fianco a fianco",
-  "scenarios.subtitle": "Clicca sul link ufficiale di ogni ateneo per verificare le tasse pubblicate, applicare borse o sostituirlo con una delle {n} università verificate.",
+  "scenarios.subtitle": "Confronta costi base, badge di verifica, borse e norme .gov fianco a fianco.",
   "scenarios.recalc": "Ricalcolo in corso...",
   "scenario.swap": "Cambia ateneo",
   "scenario.officialSource": "Fonte ufficiale",

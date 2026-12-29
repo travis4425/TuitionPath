@@ -615,6 +615,8 @@ export interface SimulationResult {
   baselineFundingGapUsd?: number;
   /** Baseline total net cost WITHOUT any unconfirmed/hypothetical scholarship applied (BUG-019). */
   baselineTotalNetCostUsd?: number;
+  /** Baseline true net economic cost WITHOUT any unconfirmed/hypothetical scholarship applied (ISSUE-028). */
+  baselineTrueNetEconomicCostUsd?: number;
   /** Official Year-1 Visa Proof-of-Funds readiness check (excludes future part-time wages). */
   visaPof: VisaPofEvaluation;
   /** Actual weekly work hours applied after host-country legal cap clamping. */

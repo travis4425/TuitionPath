@@ -2,7 +2,7 @@ import type { Dictionary } from "./i18n-dict.js";
 import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const ar: Dictionary = {
-  "brand.subtitle": "UniAtlas · {schools} جامعة موثّقة عبر 6 قارات و35 دولة — الرسوم الدراسية الرسمية والمنح",
+  "brand.subtitle": "مخطط الرسوم الجامعية والمنح وقوانين الدراسة بالخارج (.gov)",
   "hero.badge": "مستقل 100% · مصادر رسمية .edu و.gov · دون افتراض قروض وهمية",
   "hero.headline": "قارن الرسوم الحقيقية، اكتشف المنح الموثّقة وتحقق من قوانين 35 دولة عبر .gov",
   "hero.subhead": "قارن حتى 5 جامعات جنبًا إلى جنب وفق الرسوم الرسمية، شروط المعدل وIELTS للمنح، حدود العمل القانوني للطلاب وإثبات القدرة المالية للتأشيرة.",
@@ -52,7 +52,7 @@ export const ar: Dictionary = {
   "nav.simulator": "اختبار الضغط والعمل",
   "tuition.staticNote": "قاعدة شفافية المصادر: يرتبط كل جامعة بصفحة الرسوم الرسمية مع شارة تحقق واضحة (21 جدولاً/نطاقاً موثقاً من .edu · 90 مرجعاً إقليمياً تقديرياً، 2025–2027). تقديرات المعيشة اختيارية في المحاكي.",
   "picker.heading": "اختر الجامعات للمقارنة ({n} / 5 مختارة)",
-  "picker.subtitle": "صفِّ {total} جامعة موثّقة عبر 6 قارات و35 دولة (بما في ذلك أوروبا الغربية والشمالية والجنوبية والوسطى)، ثم اختر حتى 5 جامعات للمقارنة.",
+  "picker.subtitle": "صفِّ الجامعات حسب القارة أو الدولة أو التخصص واختر حتى 5 جامعات للمقارنة.",
   "picker.scholTypes": "المنح:",
   "stype.merit": "تفوق أكاديمي",
   "stype.need_based": "حسب الحاجة",
@@ -199,7 +199,7 @@ export const ar: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "الشرق الأوسط وأفريقيا",
   "continent.SOUTH_AMERICA": "أمريكا الجنوبية",
   "scenarios.heading": "مقارنة الجامعات جنباً إلى جنب",
-  "scenarios.subtitle": "انقر على رابط المصدر الرسمي لكل جامعة للتحقق من الرسوم، أو تطبيق المنح، أو التبديل بين {n} جامعة موثّقة.",
+  "scenarios.subtitle": "قارن التكاليف الأساسية وشارات التحقق والمنح وقوانين .gov جنباً إلى جنب.",
   "scenarios.recalc": "جارٍ إعادة الحساب...",
   "scenario.swap": "تبديل الجامعة",
   "scenario.officialSource": "المصدر الرسمي",
@@ -680,7 +680,7 @@ export const ar: Dictionary = {
 };
 
 export const id: Dictionary = {
-  "brand.subtitle": "UniAtlas · {schools} universitas terverifikasi di 6 benua & 35 negara — biaya kuliah resmi & beasiswa",
+  "brand.subtitle": "Perencana Biaya Kuliah, Beasiswa & Aturan Studi .gov Global",
   "hero.badge": "100% Independen · Sumber Resmi .edu & .gov · Tanpa Asumsi Pinjaman Palsu",
   "hero.headline": "Bandingkan biaya kuliah asli, buka beasiswa resmi & cek aturan .gov 35 negara",
   "hero.subhead": "Bandingkan hingga 5 universitas berdampingan dengan tarif resmi, syarat GPA/IELTS beasiswa, batas jam kerja legal mahasiswa, dan bukti dana visa tahun pertama.",
@@ -730,7 +730,7 @@ export const id: Dictionary = {
   "nav.simulator": "Uji Stres & Kerja",
   "tuition.staticNote": "Aturan transparansi sumber: Setiap universitas terhubung ke halaman biaya resmi dengan status verifikasi jelas (21 jadwal/rentang terverifikasi .edu · 90 patokan regional estimasi, 2025–2027). Estimasi biaya hidup bersifat opsional di simulator.",
   "picker.heading": "Pilih universitas untuk dibandingkan ({n} / 5 dipilih)",
-  "picker.subtitle": "Filter {total} universitas terverifikasi di 6 benua dan 35 negara (termasuk Eropa Barat, Utara, Selatan & Tengah), lalu pilih hingga 5 kampus untuk dibandingkan.",
+  "picker.subtitle": "Filter berdasarkan benua, negara, atau jurusan lalu pilih hingga 5 universitas untuk dibandingkan.",
   "picker.scholTypes": "Beasiswa:",
   "stype.merit": "Prestasi",
   "stype.need_based": "Kebutuhan Finansial",
@@ -877,7 +877,7 @@ export const id: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "Timur Tengah & Afrika",
   "continent.SOUTH_AMERICA": "Amerika Selatan",
   "scenarios.heading": "Perbandingan universitas berdampingan",
-  "scenarios.subtitle": "Klik tautan sumber resmi tiap kampus untuk memverifikasi biaya kuliah, menerapkan beasiswa, atau menukar dengan {n} universitas terverifikasi.",
+  "scenarios.subtitle": "Bandingkan biaya dasar, lencana verifikasi, beasiswa, dan aturan .gov secara berdampingan.",
   "scenarios.recalc": "Menghitung ulang...",
   "scenario.swap": "Ganti kampus",
   "scenario.officialSource": "Sumber resmi",

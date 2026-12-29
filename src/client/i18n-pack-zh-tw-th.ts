@@ -2,7 +2,7 @@ import type { Dictionary } from "./i18n-dict.js";
 import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const zhTW: Dictionary = {
-  "brand.subtitle": "UniAtlas · 涵蓋 6 大洲、35 國 {schools} 所經驗證大學 — 官方學費與獎學金資料",
+  "brand.subtitle": "全球學費、獎學金與 .gov 留學法規規劃器",
   "hero.badge": "100% 獨立客觀 · 官方 .edu/.gov 來源 · 絕無虛構貸款假設",
   "hero.headline": "對比真實學費、解鎖官方獎學金，一次掌握 35 國 .gov 留學法規",
   "hero.subhead": "並排比較最多 5 所大學的官方收費規則、GPA/雅思獎學金資格、合法打工上限與首年簽證財力證明，決策前先看清完整數據。",
@@ -52,7 +52,7 @@ export const zhTW: Dictionary = {
   "nav.simulator": "壓力測試與打工",
   "tuition.staticNote": "來源透明原則：每所大學皆附官方學費連結與明確核驗狀態（21 所 .edu 直接核驗/區間核驗 · 90 所區域參考基準，2025–2027）。生活費估算可在模擬器中自由開關。",
   "picker.heading": "選擇要比較的大學（已選 {n} / 5 所）",
-  "picker.subtitle": "篩選涵蓋 6 大洲、35 國（含西歐、北歐、南歐與中歐）共 {total} 所經驗證大學，最多選擇 5 所進行比較。",
+  "picker.subtitle": "依大洲、國家或科系篩選，最多選擇 5 所大學並列比較。",
   "picker.scholTypes": "獎學金類型：",
   "stype.merit": "優秀獎學金",
   "stype.need_based": "助學金",
@@ -199,7 +199,7 @@ export const zhTW: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "中東與非洲",
   "continent.SOUTH_AMERICA": "南美洲",
   "scenarios.heading": "大學學費並排比較",
-  "scenarios.subtitle": "點擊任一校的官方來源連結核對公告學費、套用獎學金，或從 {n} 所驗證大學中自由替換。",
+  "scenarios.subtitle": "並列比較基礎學費、核驗狀態標籤、獎學金與 .gov 簽證打工規定。",
   "scenarios.recalc": "重新計算中...",
   "scenario.swap": "更換學校",
   "scenario.officialSource": "官方來源",
@@ -680,7 +680,7 @@ export const zhTW: Dictionary = {
 };
 
 export const th: Dictionary = {
-  "brand.subtitle": "UniAtlas · มหาวิทยาลัยที่ตรวจสอบแล้ว {schools} แห่งใน 6 ทวีป 35 ประเทศ — ค่าเล่าเรียนและทุนการศึกษาอย่างเป็นทางการ",
+  "brand.subtitle": "เครื่องมือวางแผนค่าเล่าเรียน ทุนการศึกษา และกฎหมาย .gov ทั่วโลก",
   "hero.badge": "เป็นอิสระ 100% · แหล่งข้อมูล .edu และ .gov ทางการ · ไม่สมมติเงินกู้",
   "hero.headline": "เปรียบเทียบค่าเล่าเรียนจริง ค้นหาทุนที่ผ่านเกณฑ์ และตรวจกฎหมาย .gov 35 ประเทศ",
   "hero.subhead": "เทียบได้สูงสุด 5 มหาวิทยาลัยพร้อมเกณฑ์ GPA/IELTS สำหรับทุนการศึกษา ชั่วโมงทำงานที่ถูกกฎหมาย และหลักฐานการเงินวีซ่าปีแรกก่อนตัดสินใจ",
@@ -730,7 +730,7 @@ export const th: Dictionary = {
   "nav.simulator": "ทดสอบแผนและทำงาน",
   "tuition.staticNote": "หลักความโปร่งใสของแหล่งข้อมูล: ทุกมหาวิทยาลัยแนบลิงก์ค่าเล่าเรียนทางการพร้อมสถานะการตรวจสอบชัดเจน (21 แห่งตรวจสอบตรงจาก .edu/ช่วงราคาทางการ · 90 แห่งเป็นเกณฑ์อ้างอิงภูมิภาค ปี 2025–2027) ค่าครองชีพเลือกเปิด/ปิดได้ในหน้าจำลอง",
   "picker.heading": "เลือกมหาวิทยาลัยเพื่อเปรียบเทียบ (เลือกแล้ว {n} / 5 แห่ง)",
-  "picker.subtitle": "กรองมหาวิทยาลัยที่ตรวจสอบแล้ว {total} แห่งใน 6 ทวีปและ 35 ประเทศ (รวมยุโรปตะวันตก เหนือ ใต้ และกลาง) แล้วเลือกสูงสุด 5 แห่งเพื่อเปรียบเทียบ",
+  "picker.subtitle": "กรองตามทวีป ประเทศ หรือสาขา แล้วเลือกสูงสุด 5 มหาวิทยาลัยเพื่อเปรียบเทียบ",
   "picker.scholTypes": "ประเภททุน:",
   "stype.merit": "ทุนเรียนดี",
   "stype.need_based": "ทุนตามความจำเป็น",
@@ -877,7 +877,7 @@ export const th: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "ตะวันออกกลางและแอฟริกา",
   "continent.SOUTH_AMERICA": "อเมริกาใต้",
   "scenarios.heading": "เปรียบเทียบมหาวิทยาลัยแบบเคียงข้างกัน",
-  "scenarios.subtitle": "คลิกลิงก์แหล่งข้อมูลของแต่ละสถาบันเพื่อตรวจสอบค่าเล่าเรียนทางการ ทดลองใช้ทุน หรือสลับเป็นมหาวิทยาลัยอื่นจากทั้งหมด {n} แห่ง",
+  "scenarios.subtitle": "เปรียบเทียบค่าเล่าเรียนพื้นฐาน ป้ายสถานะการตรวจสอบ ทุน และกฎ .gov แบบเคียงข้างกัน",
   "scenarios.recalc": "กำลังคำนวณใหม่...",
   "scenario.swap": "สลับมหาวิทยาลัย",
   "scenario.officialSource": "แหล่งข้อมูลทางการ",

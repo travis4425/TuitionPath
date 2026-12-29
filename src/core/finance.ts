@@ -781,10 +781,11 @@ export function simulateCollegeOption(
     ? "hypothetical"
     : "guaranteed";
 
-  // BUG-019 & BUG-023: Always compute exact baseline figures WITHOUT ANY unconfirmed/hypothetical aid
+  // BUG-019, BUG-023 & ISSUE-028: Always compute exact baseline figures WITHOUT ANY unconfirmed/hypothetical aid
   // (including merit scholarships, tuition waivers, entry grants, AND Knapsack-applied unconfirmed grants).
   let baselineFundingGapUsd = totalFundingGapUsd;
   let baselineTotalNetCostUsd = round2(Math.max(0, totalGrossCost - totalAid));
+  let baselineTrueNetEconomicCostUsd = trueNetEconomicCostUsd;
   if (hasUnconfirmedAid) {
     const baselineOption: CollegeOption = {
       ...option,
@@ -798,6 +799,7 @@ export function simulateCollegeOption(
     const baselineSim = simulateCollegeOption(baselineOption, profile, whatIf);
     baselineFundingGapUsd = baselineSim.totalFundingGapUsd;
     baselineTotalNetCostUsd = round2(Math.max(0, baselineSim.totalGrossCost - baselineSim.totalAid));
+    baselineTrueNetEconomicCostUsd = baselineSim.trueNetEconomicCostUsd;
   }
 
   return {
@@ -857,6 +859,7 @@ export function simulateCollegeOption(
     fundingCertainty,
     baselineFundingGapUsd,
     baselineTotalNetCostUsd,
+    baselineTrueNetEconomicCostUsd,
     visaPof,
     effectiveWorkHoursPerWeek,
     legalWorkHourCap,

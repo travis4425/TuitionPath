@@ -153,6 +153,11 @@ export function ComparisonMatrix({
                       ? "~ Ước tính tham khảo"
                       : "~ Estimated";
             const r = col.result;
+            const hasExtraFees =
+              r.totalAdmissionFeesUsd > 0 ||
+              r.totalMandatoryFeesUsd > 0 ||
+              r.totalLivingCostUsd > 0;
+            const compactMode = columns.length >= 4;
             return (
               <div className="matrix-tuition-cell">
                 <div className="matrix-hero-row">
@@ -174,45 +179,77 @@ export function ComparisonMatrix({
                   >
                     {provLabel}
                   </span>
-                  {cohort && (
+                  {cohort && !compactMode && (
                     <span className="matrix-muted-sub mono">
                       {cohort}
                       {verifiedDate ? ` · ${verifiedDate}` : ""}
                     </span>
                   )}
                 </div>
-                <dl className="matrix-cost-breakdown mono">
-                  {r.totalAdmissionFeesUsd > 0 && (
-                    <div>
-                      <dt>{language === "vi" ? "Phí nhập học (1 lần)" : "Admission fee"}</dt>
-                      <dd>{money(r.totalAdmissionFeesUsd)}</dd>
-                    </div>
-                  )}
-                  {r.totalMandatoryFeesUsd > 0 && (
-                    <div>
-                      <dt>{language === "vi" ? "Phí bắt buộc học kỳ" : "Mandatory fees"}</dt>
-                      <dd>{money(r.totalMandatoryFeesUsd)}</dd>
-                    </div>
-                  )}
-                  {r.totalLivingCostUsd > 0 && (
-                    <div>
-                      <dt>{language === "vi" ? "Sinh hoạt phí (ước tính)" : "Living (est.)"}</dt>
-                      <dd>{money(r.totalLivingCostUsd)}</dd>
-                    </div>
-                  )}
-                  <div className="is-coa-total">
-                    <dt>
-                      {r.totalLivingCostUsd > 0
-                        ? language === "vi"
-                          ? "Tổng chi phí (COA)"
-                          : "Total COA"
-                        : language === "vi"
-                          ? "Tổng học phí & phí (chưa gồm sinh hoạt)"
-                          : "Total Academic Cost (Excl. Living)"}
-                    </dt>
-                    <dd>{money(r.totalGrossCost)}</dd>
-                  </div>
-                </dl>
+                {hasExtraFees ? (
+                  compactMode ? (
+                    <details className="matrix-details">
+                      <summary className="matrix-details-summary mono">
+                        {r.totalLivingCostUsd > 0
+                          ? `${language === "vi" ? "Tổng COA" : "Total COA"}: ${money(r.totalGrossCost)}`
+                          : `${language === "vi" ? "Tổng HP & phí" : "Academic total"}: ${money(r.totalGrossCost)}`}
+                      </summary>
+                      <dl className="matrix-cost-breakdown mono">
+                        {r.totalAdmissionFeesUsd > 0 && (
+                          <div>
+                            <dt>{language === "vi" ? "Phí nhập học" : "Admission fee"}</dt>
+                            <dd>{money(r.totalAdmissionFeesUsd)}</dd>
+                          </div>
+                        )}
+                        {r.totalMandatoryFeesUsd > 0 && (
+                          <div>
+                            <dt>{language === "vi" ? "Phí bắt buộc" : "Mandatory fees"}</dt>
+                            <dd>{money(r.totalMandatoryFeesUsd)}</dd>
+                          </div>
+                        )}
+                        {r.totalLivingCostUsd > 0 && (
+                          <div>
+                            <dt>{language === "vi" ? "Sinh hoạt (ước tính)" : "Living (est.)"}</dt>
+                            <dd>{money(r.totalLivingCostUsd)}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </details>
+                  ) : (
+                    <dl className="matrix-cost-breakdown mono">
+                      {r.totalAdmissionFeesUsd > 0 && (
+                        <div>
+                          <dt>{language === "vi" ? "Phí nhập học (1 lần)" : "Admission fee"}</dt>
+                          <dd>{money(r.totalAdmissionFeesUsd)}</dd>
+                        </div>
+                      )}
+                      {r.totalMandatoryFeesUsd > 0 && (
+                        <div>
+                          <dt>{language === "vi" ? "Phí bắt buộc học kỳ" : "Mandatory fees"}</dt>
+                          <dd>{money(r.totalMandatoryFeesUsd)}</dd>
+                        </div>
+                      )}
+                      {r.totalLivingCostUsd > 0 && (
+                        <div>
+                          <dt>{language === "vi" ? "Sinh hoạt phí (ước tính)" : "Living (est.)"}</dt>
+                          <dd>{money(r.totalLivingCostUsd)}</dd>
+                        </div>
+                      )}
+                      <div className="is-coa-total">
+                        <dt>
+                          {r.totalLivingCostUsd > 0
+                            ? language === "vi"
+                              ? "Tổng chi phí (COA)"
+                              : "Total COA"
+                            : language === "vi"
+                              ? "Tổng học phí & phí (chưa gồm sinh hoạt)"
+                              : "Total Academic Cost (Excl. Living)"}
+                        </dt>
+                        <dd>{money(r.totalGrossCost)}</dd>
+                      </div>
+                    </dl>
+                  )
+                ) : null}
                 {r.fundingCertainty === "hypothetical" && (
                   <div className="matrix-hypothetical-tag">
                     ⓘ{" "}
@@ -659,7 +696,14 @@ export function ComparisonMatrix({
                     <span className="wl-pill wl-pill-neutral">{t("worklaw.priorPermit")}</span>
                   )}
                 </div>
-                <span className="matrix-muted-sub">{law.termCapDetail}</span>
+                {law.termCapDetail && (
+                  <details className="matrix-details">
+                    <summary className="matrix-details-summary">
+                      {language === "vi" ? "Chi tiết quy định" : "Rule details"}
+                    </summary>
+                    <span className="matrix-muted-sub">{law.termCapDetail}</span>
+                  </details>
+                )}
                 <a
                   href={law.immigrationUrl}
                   target="_blank"
@@ -726,7 +770,14 @@ export function ComparisonMatrix({
                 ) : (
                   <span className="matrix-muted-sub">{t("matrix.pofCaseByCase")}</span>
                 )}
-                <span className="matrix-muted-sub">{pof.holdingRule}</span>
+                {pof.holdingRule && (
+                  <details className="matrix-details">
+                    <summary className="matrix-details-summary">
+                      {language === "vi" ? "Quy định chứng minh" : "Holding rule"}
+                    </summary>
+                    <span className="matrix-muted-sub">{pof.holdingRule}</span>
+                  </details>
+                )}
                 <a
                   href={pof.pofUrl}
                   target="_blank"

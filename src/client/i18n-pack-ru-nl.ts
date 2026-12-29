@@ -2,7 +2,7 @@ import type { Dictionary } from "./i18n-dict.js";
 import type { HuntingRoadmapStage } from "../core/types.js";
 
 export const ru: Dictionary = {
-  "brand.subtitle": "UniAtlas · {schools} проверенных вузов на 6 континентах и в 35 странах — официальная стоимость обучения и стипендии",
+  "brand.subtitle": "Глобальный планировщик стоимости обучения, стипендий и правил .gov",
   "hero.badge": "100% независимо · Официальные источники .edu и .gov · Без выдуманных кредитов",
   "hero.headline": "Сравнивайте реальную стоимость обучения, стипендии и законы .gov 35 стран",
   "hero.subhead": "Сопоставляйте до 5 вузов по официальным тарифам, требованиям GPA/IELTS к стипендиям, лимитам студенческой подработки и финансовым гарантиям для визы.",
@@ -52,7 +52,7 @@ export const ru: Dictionary = {
   "nav.simulator": "Стресс-тест и работа",
   "tuition.staticNote": "Правило прозрачности источников: у каждого вуза указана официальная ссылка и статус проверки (21 проверенный по .edu тариф/диапазон · 90 региональных ориентиров, 2025–2027). Оценка проживания опциональна в симуляторе.",
   "picker.heading": "Выберите вузы для сравнения (выбрано {n} / 5)",
-  "picker.subtitle": "Отфильтруйте {total} проверенных вузов на 6 континентах и в 35 странах (включая Западную, Северную, Южную и Центральную Европу) и выберите до 5 вузов для сравнения.",
+  "picker.subtitle": "Отфильтруйте вузы по континенту, стране или направлению и выберите до 5 для сравнения.",
   "picker.scholTypes": "Стипендии:",
   "stype.merit": "За успеваемость",
   "stype.need_based": "По потребности",
@@ -199,7 +199,7 @@ export const ru: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "Ближний Восток и Африка",
   "continent.SOUTH_AMERICA": "Южная Америка",
   "scenarios.heading": "Сравнение университетов",
-  "scenarios.subtitle": "Откройте ссылку на источник любого вуза, чтобы проверить опубликованную стоимость, применить стипендии или выбрать из {n} проверенных вузов.",
+  "scenarios.subtitle": "Сравните базовую стоимость, статус проверки, стипендии и правила .gov бок о бок.",
   "scenarios.recalc": "Пересчёт...",
   "scenario.swap": "Сменить вуз",
   "scenario.officialSource": "Официальный источник",
@@ -680,7 +680,7 @@ export const ru: Dictionary = {
 };
 
 export const nl: Dictionary = {
-  "brand.subtitle": "UniAtlas · {schools} geverifieerde universiteiten op 6 continenten & 35 landen — officieel collegegeld & beurzen",
+  "brand.subtitle": "Wereldwijde planner voor collegegeld, beurzen & .gov-regels",
   "hero.badge": "100% onafhankelijk · Officiële .edu- & .gov-bronnen · Geen verzonnen leningen",
   "hero.headline": "Vergelijk echt collegegeld, ontgrendel beurzen en check .gov-regels van 35 landen",
   "hero.subhead": "Vergelijk tot 5 universiteiten naast elkaar op officiële tarieven, GPA/IELTS-beursvereisten, wettelijke werkuren en visum-financiën voordat je kiest.",
@@ -730,7 +730,7 @@ export const nl: Dictionary = {
   "nav.simulator": "Stresstest & Bijbaan",
   "tuition.staticNote": "Bron-transparantie: elke universiteit toont een officiële link en duidelijke verificatiestatus (21 .edu-geverifieerde tarieven/bandbreedtes · 90 regionale schattingen, 2025–2027). Levensonderhoud is optioneel in de simulator.",
   "picker.heading": "Kies universiteiten om te vergelijken ({n} / 5 geselecteerd)",
-  "picker.subtitle": "Filter {total} geverifieerde universiteiten op 6 continenten en in 35 landen (incl. West-, Noord-, Zuid- & Centraal-Europa) en kies tot 5 instellingen.",
+  "picker.subtitle": "Filter op continent, land of studierichting en kies tot 5 universiteiten om te vergelijken.",
   "picker.scholTypes": "Beurzen:",
   "stype.merit": "Prestatie",
   "stype.need_based": "Behoeftegericht",
@@ -877,7 +877,7 @@ export const nl: Dictionary = {
   "continent.MIDDLE_EAST_AFRICA": "Midden-Oosten & Afrika",
   "continent.SOUTH_AMERICA": "Zuid-Amerika",
   "scenarios.heading": "Universiteiten naast elkaar vergelijken",
-  "scenarios.subtitle": "Klik op de bronlink van een universiteit om het gepubliceerde collegegeld te verifiëren, beurzen toe te passen of te wisselen uit {n} geverifieerde instellingen.",
+  "scenarios.subtitle": "Vergelijk basiskosten, verificatielabels, beurzen en .gov-regels naast elkaar.",
   "scenarios.recalc": "Herberekenen...",
   "scenario.swap": "Wissel instelling",
   "scenario.officialSource": "Officiële bron",
