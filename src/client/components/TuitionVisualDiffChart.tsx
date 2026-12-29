@@ -83,14 +83,21 @@ export function TuitionVisualDiffChart({
   );
   const { max: annualYMax, ticks: annualTicks } = computeNiceScale(maxAnnual);
 
+  // Chart 1: Horizontal Grouped Bar Chart — Base Tuition vs Potential Net Tuition (BUG-029: zero X-axis label overlap even with 5 schools)
+  const hSvgW = 540;
+  const hMargin = { top: 14, right: 62, bottom: 28, left: 132 };
+  const hRowH = 44;
+  const hSvgH = Math.max(210, hMargin.top + hMargin.bottom + columns.length * hRowH);
+  const hPlotW = hSvgW - hMargin.left - hMargin.right;
+  const hPlotH = hSvgH - hMargin.top - hMargin.bottom;
+  const hBarH = 12;
+
+  // Chart 2: Year 1 -> Year N Annual Tuition Trajectory
   const svgW = 540;
   const svgH = 240;
   const margin = { top: 28, right: 34, bottom: 44, left: 64 };
   const plotW = svgW - margin.left - margin.right;
   const plotH = svgH - margin.top - margin.bottom;
-
-  const colSlotW = plotW / Math.max(columns.length, 1);
-  const pairBarW = Math.max(14, Math.min(34, (colSlotW * 0.68 - 6) / 2));
 
   const yearStepX = years.length > 1 ? plotW / (years.length - 1) : 0;
 
@@ -136,26 +143,26 @@ export function TuitionVisualDiffChart({
 
           <div className="svg-wrap">
             <svg
-              viewBox={`0 0 ${svgW} ${svgH}`}
+              viewBox={`0 0 ${hSvgW} ${hSvgH}`}
               role="img"
               aria-label={t("vdiff.stickerVsNet")}
               className="debt-svg"
             >
               {totalTicks.map((tick) => {
-                const y = margin.top + plotH - (tick / totalYMax) * plotH;
+                const x = hMargin.left + (tick / totalYMax) * hPlotW;
                 return (
                   <g key={tick}>
                     <line
-                      x1={margin.left}
-                      y1={y}
-                      x2={svgW - margin.right}
-                      y2={y}
+                      x1={x}
+                      y1={hMargin.top}
+                      x2={x}
+                      y2={hMargin.top + hPlotH}
                       className={tick === 0 ? "chart-axis-line" : "chart-grid-line"}
                     />
                     <text
-                      x={margin.left - 8}
-                      y={y + 4}
-                      textAnchor="end"
+                      x={x}
+                      y={hSvgH - 8}
+                      textAnchor="middle"
                       className="chart-tick-label"
                     >
                       {compact(tick)}
@@ -165,36 +172,38 @@ export function TuitionVisualDiffChart({
               })}
 
               {columns.map((col, idx) => {
-                const centerX = margin.left + colSlotW * idx + colSlotW / 2;
-                const x1 = centerX - pairBarW - 3;
-                const x2 = centerX + 3;
-                const hPub = Math.max(0, (col.totalPublishedTuitionUsd / totalYMax) * plotH);
-                const hNet = Math.max(0, (col.potentialNetTuitionUsd / totalYMax) * plotH);
+                const rowY = hMargin.top + idx * hRowH;
+                const yBase = rowY + 6;
+                const yNet = rowY + 6 + hBarH + 4;
+                const wBase = Math.max(2, (col.totalPublishedTuitionUsd / totalYMax) * hPlotW);
+                const wNet = Math.max(2, (col.potentialNetTuitionUsd / totalYMax) * hPlotW);
                 const color =
                   colorByOptionId[col.option.id] ?? FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
-                const label = (col.institution?.shortName ?? col.option.name).slice(0, 14);
-
+                const rawLabel = col.institution?.shortName ?? col.option.name;
+                const label = rawLabel.length > 18 ? `${rawLabel.slice(0, 17)}…` : rawLabel;
                 const sameValue =
                   Math.abs(col.totalPublishedTuitionUsd - col.potentialNetTuitionUsd) < 1;
-                const yPubLabel = Math.max(13, margin.top + plotH - hPub - 6);
-                const yNetLabel = Math.max(13, margin.top + plotH - hNet - 6);
-                const staggerPub = !sameValue && Math.abs(yPubLabel - yNetLabel) < 14;
 
                 return (
                   <g key={col.option.id} className="vdiff-col-group">
+                    <text
+                      x={hMargin.left - 8}
+                      y={rowY + hRowH / 2 + 1}
+                      textAnchor="end"
+                      className="chart-axis-label"
+                    >
+                      <title>{col.option.name}</title>
+                      {label}
+                    </text>
                     <rect
-                      x={x1}
-                      y={margin.top + plotH - Math.max(hPub, 2)}
-                      width={pairBarW}
-                      height={Math.max(hPub, 2)}
-                      rx={5}
+                      x={hMargin.left}
+                      y={yBase}
+                      width={wBase}
+                      height={hBarH}
+                      rx={4}
                       fill={color}
-                      opacity={0.32}
+                      opacity={0.34}
                       className="vdiff-bar"
-                      style={{
-                        transformOrigin: `${x1 + pairBarW / 2}px ${margin.top + plotH}px`,
-                        animationDelay: `${idx * 65}ms`,
-                      }}
                     >
                       <title>
                         {col.option.name} — {t("vdiff.publishedLegend")}:{" "}
@@ -202,18 +211,14 @@ export function TuitionVisualDiffChart({
                       </title>
                     </rect>
                     <rect
-                      x={x2}
-                      y={margin.top + plotH - Math.max(hNet, 2)}
-                      width={pairBarW}
-                      height={Math.max(hNet, 2)}
-                      rx={5}
+                      x={hMargin.left}
+                      y={yNet}
+                      width={wNet}
+                      height={hBarH}
+                      rx={4}
                       fill={color}
                       opacity={0.95}
                       className="vdiff-bar"
-                      style={{
-                        transformOrigin: `${x2 + pairBarW / 2}px ${margin.top + plotH}px`,
-                        animationDelay: `${idx * 65 + 90}ms`,
-                      }}
                     >
                       <title>
                         {col.option.name} — {t("vdiff.netLegend")}:{" "}
@@ -222,9 +227,9 @@ export function TuitionVisualDiffChart({
                     </rect>
                     {sameValue ? (
                       <text
-                        x={centerX}
-                        y={yPubLabel}
-                        textAnchor="middle"
+                        x={hMargin.left + wBase + 6}
+                        y={rowY + hRowH / 2 + 2}
+                        textAnchor="start"
                         className="chart-bar-value"
                       >
                         {compact(col.totalPublishedTuitionUsd)}
@@ -232,31 +237,23 @@ export function TuitionVisualDiffChart({
                     ) : (
                       <>
                         <text
-                          x={x1 + pairBarW / 2 - 2}
-                          y={staggerPub ? Math.max(11, yPubLabel - 12) : yPubLabel}
-                          textAnchor="middle"
+                          x={hMargin.left + wBase + 6}
+                          y={yBase + hBarH - 2}
+                          textAnchor="start"
                           className="chart-bar-value"
                         >
                           {compact(col.totalPublishedTuitionUsd)}
                         </text>
                         <text
-                          x={x2 + pairBarW / 2 + 2}
-                          y={yNetLabel}
-                          textAnchor="middle"
+                          x={hMargin.left + wNet + 6}
+                          y={yNet + hBarH - 2}
+                          textAnchor="start"
                           className="chart-bar-value"
                         >
                           {compact(col.potentialNetTuitionUsd)}
                         </text>
                       </>
                     )}
-                    <text
-                      x={centerX}
-                      y={svgH - 14}
-                      textAnchor="middle"
-                      className="chart-axis-label"
-                    >
-                      {label}
-                    </text>
                   </g>
                 );
               })}

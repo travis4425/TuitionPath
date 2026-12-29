@@ -244,13 +244,31 @@ export function KnapsackPanel({
           </div>
         </div>
 
+        {(() => {
+          const hasUnconfirmedSelected =
+            (optimization?.selectedItems ?? []).some(
+              (item) => item.weeklyHours === 0 && item.certainty !== "guaranteed",
+            );
+          return (
         <div className="knapsack-stats">
           <div className="stat-box accent-emerald">
-            <span className="stat-label">{t("knap.gapCovered")}</span>
+            <span className="stat-label">
+              {hasUnconfirmedSelected
+                ? language === "vi"
+                  ? "Độ phủ dự kiến (nếu trúng HB)"
+                  : "Projected gap coverage (if awarded)"
+                : t("knap.gapCovered")}
+            </span>
             <span className="stat-value tabular">{coveredPct.toFixed(1)}%</span>
           </div>
           <div className="stat-box">
-            <span className="stat-label">{t("knap.selectedAid")}</span>
+            <span className="stat-label">
+              {hasUnconfirmedSelected
+                ? language === "vi"
+                  ? "Tài trợ dự kiến/năm (chưa xác nhận)"
+                  : "Projected annual aid (unconfirmed)"
+                : t("knap.selectedAid")}
+            </span>
             <span className="stat-value tabular">
               {formatUsd(optimization?.totalAnnualValueUsd ?? 0)}
             </span>
@@ -265,12 +283,20 @@ export function KnapsackPanel({
             </span>
           </div>
           <div className="stat-box">
-            <span className="stat-label">{t("knap.remaining")}</span>
+            <span className="stat-label">
+              {hasUnconfirmedSelected
+                ? language === "vi"
+                  ? "Thiếu hụt dự kiến còn lại (nếu trúng HB)"
+                  : "Projected remaining gap (if awarded)"
+                : t("knap.remaining")}
+            </span>
             <span className="stat-value tabular">
               {formatUsd(optimization?.remainingGapUsd ?? targetGapUsd)}
             </span>
           </div>
         </div>
+          );
+        })()}
       </div>
 
       <div className="progress-wrap">
@@ -279,10 +305,16 @@ export function KnapsackPanel({
             {t("knap.gapTarget")} <strong>{t("unit.perYear", { v: formatUsd(targetGapUsd) })}</strong>
           </span>
           <span>
-            {t("knap.covered", {
-              v: formatUsd(optimization?.totalAnnualValueUsd ?? 0),
-              pct: coveredPct.toFixed(1),
-            })}
+            {(optimization?.selectedItems ?? []).some(
+              (item) => item.weeklyHours === 0 && item.certainty !== "guaranteed",
+            )
+              ? language === "vi"
+                ? `Dự kiến bù ${formatUsd(optimization?.totalAnnualValueUsd ?? 0)} (${coveredPct.toFixed(1)}% · nếu trúng HB)`
+                : `${formatUsd(optimization?.totalAnnualValueUsd ?? 0)} projected (${coveredPct.toFixed(1)}% · if awarded)`
+              : t("knap.covered", {
+                  v: formatUsd(optimization?.totalAnnualValueUsd ?? 0),
+                  pct: coveredPct.toFixed(1),
+                })}
           </span>
         </div>
         <div
