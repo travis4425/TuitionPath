@@ -15,6 +15,11 @@ interface KnapsackPanelProps {
   results: SimulationResult[];
   targetOptionId: string;
   targetGapUsd: number;
+  baselineAnnualGapUsd?: number;
+  hypotheticalAnnualGapUsd?: number;
+  hasHypotheticalAid?: boolean;
+  includeHypotheticalAid?: boolean;
+  onToggleIncludeHypotheticalAid?: (include: boolean) => void;
   maxWeeklyHours: number;
   weeksPerYear: number;
   optimization: OptimizationResult | null;
@@ -43,6 +48,11 @@ export function KnapsackPanel({
   results,
   targetOptionId,
   targetGapUsd,
+  baselineAnnualGapUsd,
+  hypotheticalAnnualGapUsd,
+  hasHypotheticalAid = false,
+  includeHypotheticalAid = false,
+  onToggleIncludeHypotheticalAid,
   maxWeeklyHours,
   weeksPerYear,
   optimization,
@@ -123,11 +133,21 @@ export function KnapsackPanel({
             value={targetOptionId}
             onChange={(e) => onTargetOptionChange(e.target.value)}
           >
-            {results.map((r) => (
-              <option key={r.optionId} value={r.optionId}>
-                {r.optionName} ({t("unit.perYear", { v: formatUsd(Math.round(r.annualFundingGapUsd)) })})
-              </option>
-            ))}
+            {results.map((r) => {
+              const baseTotal = r.baselineFundingGapUsd ?? r.totalFundingGapUsd;
+              const baseAnn = Math.round(baseTotal / Math.max(1, r.calendarYearsToGraduate || 1));
+              const hypAnn = Math.round(r.annualFundingGapUsd);
+              const isHyp = r.fundingCertainty === "hypothetical" && hypAnn !== baseAnn;
+              return (
+                <option key={r.optionId} value={r.optionId}>
+                  {r.optionName} (
+                  {isHyp
+                    ? `${language === "vi" ? "Cơ sở" : "Baseline"} ${t("unit.perYear", { v: formatUsd(baseAnn) })} · ${language === "vi" ? "Giả định" : "Hyp."} ${t("unit.perYear", { v: formatUsd(hypAnn) })}`
+                    : t("unit.perYear", { v: formatUsd(baseAnn) })}
+                  )
+                </option>
+              );
+            })}
           </select>
           {loading && (
             <span className="loading-pill" aria-live="polite">
@@ -150,6 +170,45 @@ export function KnapsackPanel({
             >
               {t("knap.dismiss")}
             </button>
+          )}
+        </div>
+      )}
+
+      {hasHypotheticalAid && (
+        <div className="knapsack-scenario-banner" role="note">
+          <div className="knapsack-scenario-copy">
+            <strong>
+              {includeHypotheticalAid
+                ? language === "vi"
+                  ? `Đang tối ưu theo kịch bản giả định (${t("unit.perYear", { v: formatUsd(hypotheticalAnnualGapUsd ?? 0) })})`
+                  : `Optimizing against Hypothetical Gap (${t("unit.perYear", { v: formatUsd(hypotheticalAnnualGapUsd ?? 0) })})`
+                : language === "vi"
+                  ? `Đang tối ưu theo thiếu hụt cơ sở chưa có học bổng (${t("unit.perYear", { v: formatUsd(baselineAnnualGapUsd ?? targetGapUsd) })})`
+                  : `Optimizing against Baseline Gap without confirmed aid (${t("unit.perYear", { v: formatUsd(baselineAnnualGapUsd ?? targetGapUsd) })})`}
+            </strong>
+            <span>
+              {includeHypotheticalAid
+                ? language === "vi"
+                  ? `Cảnh báo: giả định bạn đã trúng ${targetRes?.activeScholarshipName ?? "học bổng đang mô phỏng"} (chưa xác nhận). Nếu trượt học bổng, thiếu hụt cơ sở là ${t("unit.perYear", { v: formatUsd(baselineAnnualGapUsd ?? 0) })}.`
+                  : `Warning: assumes ${targetRes?.activeScholarshipName ?? "simulated scholarship"} is already awarded (unconfirmed). Without it, baseline gap is ${t("unit.perYear", { v: formatUsd(baselineAnnualGapUsd ?? 0) })}.`
+                : language === "vi"
+                  ? `Học bổng giả định (${targetRes?.activeScholarshipName ?? "chờ xét"}) chưa được xác nhận nên không dùng để báo thiếu hụt $0.`
+                  : `Pending award (${targetRes?.activeScholarshipName ?? "unconfirmed"}) is NOT treated as guaranteed $0 funding gap.`}
+            </span>
+          </div>
+          {onToggleIncludeHypotheticalAid && (
+            <label className="check-pill knapsack-hyp-toggle">
+              <input
+                type="checkbox"
+                checked={includeHypotheticalAid}
+                onChange={(e) => onToggleIncludeHypotheticalAid(e.target.checked)}
+              />
+              <span>
+                {language === "vi"
+                  ? "Giả định đã trúng HB (không khuyến nghị)"
+                  : "Assume pending award won (hypothetical)"}
+              </span>
+            </label>
           )}
         </div>
       )}

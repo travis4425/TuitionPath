@@ -145,10 +145,16 @@ export function ScholarshipHubPanel({
   const [searchQuery, setSearchQuery] = useState("");
   const [fullRideOnly, setFullRideOnly] = useState(false);
   const [strongOnly, setStrongOnly] = useState(false);
+  const [finderPage, setFinderPage] = useState(1);
+  const FINDER_PAGE_SIZE = 9;
+  const [tipsModalSchol, setTipsModalSchol] = useState<InstitutionScholarship | null>(null);
   const [targetSlot, setTargetSlot] = useState<number>(options.length > 0 ? options.length - 1 : 0);
-  const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
   const [previewUpgradeId, setPreviewUpgradeId] = useState<ProfileUpgradeId | null>(null);
   const safeTargetSlot = options.length > 0 ? Math.min(targetSlot, options.length - 1) : 0;
+
+  useEffect(() => {
+    setFinderPage(1);
+  }, [continentFilter, countryFilter, majorFilter, searchQuery, fullRideOnly, strongOnly]);
 
   useEffect(() => {
     if (options.length === 0 && targetSlot !== 0) {
@@ -517,7 +523,11 @@ export function ScholarshipHubPanel({
                     ? evaluateScholarshipReadiness(rawS, effectiveHunter)
                     : realMatch;
                   const isActive = opt.activeScholarshipId === s.id;
-                  const tipsOpen = Boolean(expandedTips[`${opt.id}-${s.id}`]);
+                  const isClaimVerified =
+                    rawS.minGpaIsOfficialCutoff !== undefined ||
+                    rawS.requiresAdmissionOffer !== undefined ||
+                    Boolean(rawS.requiredExams?.length) ||
+                    Boolean(rawS.renewalGpaScale);
                   const badge = getBadgeVisual(displayMatch, t, language);
                   const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
                   const localizedReasons = displayMatch.blockingReasons.map((r) =>
@@ -569,6 +579,17 @@ export function ScholarshipHubPanel({
                         <span className="schol-type-pill">
                           {t(`stype.${getScholarshipType(s)}` as TKey)}
                           {s.tuitionPercentWaiver > 0 ? ` · ${s.tuitionPercentWaiver}%` : ""}
+                        </span>
+                        <span
+                          className={`provenance-pill ${isClaimVerified ? "is-verified" : "is-estimated"}`}
+                        >
+                          {isClaimVerified
+                            ? language === "vi"
+                              ? "✓ Xác minh từng tiêu chí"
+                              : "✓ Claim-verified"
+                            : language === "vi"
+                              ? "🔗 Có link nguồn chính thức"
+                              : "🔗 Official source linked"}
                         </span>
                       </div>
                       <h4 className="schol-name">{s.name}</h4>
@@ -642,15 +663,9 @@ export function ScholarshipHubPanel({
                         <button
                           type="button"
                           className="btn-link"
-                          aria-expanded={tipsOpen}
-                          onClick={() =>
-                            setExpandedTips((prev) => ({
-                              ...prev,
-                              [`${opt.id}-${s.id}`]: !prev[`${opt.id}-${s.id}`],
-                            }))
-                          }
+                          onClick={() => setTipsModalSchol(s)}
                         >
-                          {tipsOpen ? t("hub.hideTactics") : t("hub.showTactics")}
+                          {t("hub.showTactics")}
                         </button>
                         <a
                           href={
@@ -665,14 +680,6 @@ export function ScholarshipHubPanel({
                           {t("hub.official")}
                         </a>
                       </div>
-
-                      {tipsOpen && (
-                        <ul className="schol-tips-list">
-                          {s.huntingTips.map((tip, idx) => (
-                            <li key={idx}>{tip}</li>
-                          ))}
-                        </ul>
-                      )}
                     </article>
                   );
                 })}
@@ -686,7 +693,7 @@ export function ScholarshipHubPanel({
 
       {tab === "finder" && (
         <div id="hub-panel-finder" role="tabpanel" aria-labelledby="hub-tab-finder" className="finder-wrap">
-          <div className="finder-filters">
+          <div className="finder-filters schol-sticky-filters">
             <div className="region-pills" role="group" aria-label={t("hub.continentAria")}>
               <button
                 type="button"
@@ -802,7 +809,9 @@ export function ScholarshipHubPanel({
 
             <div className="finder-toggles">
               <span className="finder-count-summary">
-                {t("hub.countSummary", { n: finderMatches.length })}
+                {language === "vi"
+                  ? `Tìm thấy ${finderMatches.length} học bổng có nguồn chính thức (6 xác minh từng tiêu chí · ${Math.max(0, scholarships.length - 6)} gắn link nguồn)`
+                  : `Showing ${finderMatches.length} source-linked scholarships (6 claim-verified · ${Math.max(0, scholarships.length - 6)} official source linked)`}
               </span>
               <label className="check-pill">
                 <input
@@ -838,13 +847,27 @@ export function ScholarshipHubPanel({
             </div>
           </div>
 
+          {(() => {
+            const totalPages = Math.max(1, Math.ceil(finderMatches.length / FINDER_PAGE_SIZE));
+            const safePage = Math.min(finderPage, totalPages);
+            const startIdx = (safePage - 1) * FINDER_PAGE_SIZE;
+            const pageMatches = finderMatches.slice(startIdx, startIdx + FINDER_PAGE_SIZE);
+            const fromN = finderMatches.length === 0 ? 0 : startIdx + 1;
+            const toN = Math.min(safePage * FINDER_PAGE_SIZE, finderMatches.length);
+
+            return (
+              <>
           <div className="finder-grid">
-            {finderMatches.map(({ realMatch, displayMatch }) => {
+            {pageMatches.map(({ realMatch, displayMatch }) => {
               const rawS = displayMatch.scholarship;
               const s = localizeScholarship(rawS);
               const badge = getBadgeVisual(displayMatch, t, language);
               const primaryInst = institutions.find((i) => i.id === s.institutionIds[0]);
-              const tipsOpen = Boolean(expandedTips[`finder-${s.id}`]);
+              const isClaimVerified =
+                rawS.minGpaIsOfficialCutoff !== undefined ||
+                rawS.requiresAdmissionOffer !== undefined ||
+                Boolean(rawS.requiredExams?.length) ||
+                Boolean(rawS.renewalGpaScale);
               const stageKey = `hub.stage.${s.eligibleStage ?? "both"}` as TKey;
               const continent = getScholarshipContinent(s);
               const country = getScholarshipCountry(s);
@@ -899,6 +922,17 @@ export function ScholarshipHubPanel({
                     <span className="schol-type-pill">
                       {t(`stype.${getScholarshipType(s)}` as TKey)}
                       {s.tuitionPercentWaiver > 0 ? ` · ${s.tuitionPercentWaiver}%` : ""}
+                    </span>
+                    <span
+                      className={`provenance-pill ${isClaimVerified ? "is-verified" : "is-estimated"}`}
+                    >
+                      {isClaimVerified
+                        ? language === "vi"
+                          ? "✓ Xác minh từng tiêu chí"
+                          : "✓ Claim-verified"
+                        : language === "vi"
+                          ? "🔗 Link nguồn"
+                          : "🔗 Source-linked"}
                     </span>
                     <span>{t(`continent.${continent}` as TKey)}</span>
                     <span>·</span>
@@ -980,15 +1014,9 @@ export function ScholarshipHubPanel({
                     <button
                       type="button"
                       className="btn-link"
-                      aria-expanded={tipsOpen}
-                      onClick={() =>
-                        setExpandedTips((prev) => ({
-                          ...prev,
-                          [`finder-${s.id}`]: !prev[`finder-${s.id}`],
-                        }))
-                      }
+                      onClick={() => setTipsModalSchol(s)}
                     >
-                      {tipsOpen ? t("hub.hideTactics") : t("hub.showTactics")}
+                      {t("hub.showTactics")}
                     </button>
                     <a
                       href={s.officialUrl}
@@ -1000,14 +1028,6 @@ export function ScholarshipHubPanel({
                       {extractHost(s.officialUrl)} ↗
                     </a>
                   </div>
-
-                  {tipsOpen && (
-                    <ul className="schol-tips-list">
-                      {s.huntingTips.map((tip, idx) => (
-                        <li key={idx}>{tip}</li>
-                      ))}
-                    </ul>
-                  )}
                 </article>
               );
             })}
@@ -1016,6 +1036,104 @@ export function ScholarshipHubPanel({
                 {t("hub.empty")}
               </p>
             )}
+          </div>
+
+          {finderMatches.length > FINDER_PAGE_SIZE && (
+            <nav
+              className="selector-pagination schol-pagination"
+              aria-label={language === "vi" ? "Phân trang học bổng" : "Scholarship pagination"}
+            >
+              <span className="selector-page-info mono">
+                {language === "vi"
+                  ? `Hiển thị ${fromN}–${toN} / ${finderMatches.length} học bổng · Trang ${safePage}/${totalPages}`
+                  : `Showing ${fromN}–${toN} of ${finderMatches.length} scholarships · Page ${safePage}/${totalPages}`}
+              </span>
+              <div className="selector-page-btns">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={safePage <= 1}
+                  onClick={() => {
+                    setFinderPage((p) => Math.max(1, p - 1));
+                    document
+                      .getElementById("scholarship-hub")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  {language === "vi" ? "← Trước" : "← Prev"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => {
+                    setFinderPage((p) => Math.min(totalPages, p + 1));
+                    document
+                      .getElementById("scholarship-hub")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  {language === "vi" ? "Sau →" : "Next →"}
+                </button>
+              </div>
+            </nav>
+          )}
+              </>
+            );
+          })()}
+        </div>
+      )}
+
+      {tipsModalSchol && (
+        <div
+          className="tips-drawer-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tips-drawer-title"
+          onClick={() => setTipsModalSchol(null)}
+        >
+          <div className="tips-drawer-card" onClick={(e) => e.stopPropagation()}>
+            <div className="tips-drawer-head">
+              <div>
+                <span className="provenance-pill is-range">
+                  {language === "vi" ? "Chiến thuật săn học bổng" : "Scholarship Hunting Tactics"}
+                </span>
+                <h3 id="tips-drawer-title" className="tips-drawer-title">
+                  {tipsModalSchol.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-label={language === "vi" ? "Đóng" : "Close"}
+                onClick={() => setTipsModalSchol(null)}
+              >
+                ×
+              </button>
+            </div>
+            <p className="tips-drawer-coverage">{tipsModalSchol.coverageSummary}</p>
+            <ul className="schol-tips-list">
+              {tipsModalSchol.huntingTips.map((tip, idx) => (
+                <li key={idx}>{tip}</li>
+              ))}
+            </ul>
+            <div className="tips-drawer-foot">
+              <a
+                href={tipsModalSchol.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-apply-schol btn-sm"
+              >
+                {t("hub.visitOfficial")} ↗
+              </a>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setTipsModalSchol(null)}
+              >
+                {language === "vi" ? "Đóng" : "Close"}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -241,6 +241,10 @@ export function App() {
   const [inlineQuery, setInlineQuery] = useState("");
   const [selectorPage, setSelectorPage] = useState(1);
   const [selectorOpen, setSelectorOpen] = useState(true);
+  const [simTab, setSimTab] = useState<"simulator" | "optimizer" | "playbook" | "timeline" | "work">(
+    "simulator",
+  );
+  const [optIncludeHypothetical, setOptIncludeHypothetical] = useState(false);
   const SELECTOR_PAGE_SIZE = 6;
   const [guideOpen, setGuideOpen] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
@@ -736,10 +740,34 @@ export function App() {
   }, [summary, targetOptionId]);
 
   const hasSummary = summary !== null;
-  const activeTargetGapUsd = useMemo(() => {
+  const activeBaselineAnnualGapUsd = useMemo(() => {
+    if (!activeTargetResult) return 0;
+    const baseTotal =
+      activeTargetResult.baselineFundingGapUsd ?? activeTargetResult.totalFundingGapUsd;
+    const yrs = Math.max(1, activeTargetResult.calendarYearsToGraduate || 1);
+    return Math.round(baseTotal / yrs);
+  }, [activeTargetResult]);
+
+  const activeHypotheticalAnnualGapUsd = useMemo(() => {
     if (!activeTargetResult) return 0;
     return Math.round(activeTargetResult.annualFundingGapUsd);
   }, [activeTargetResult]);
+
+  // P0 fix: Default Knapsack Optimizer target gap to Baseline (Without Confirmed Scholarship)
+  // so an unconfirmed hypothetical award NEVER misleads the optimizer into reporting $0 gap.
+  const activeTargetGapUsd = useMemo(() => {
+    if (!activeTargetResult) return 0;
+    const isHyp = activeTargetResult.fundingCertainty === "hypothetical";
+    if (isHyp && !optIncludeHypothetical) {
+      return activeBaselineAnnualGapUsd;
+    }
+    return activeHypotheticalAnnualGapUsd;
+  }, [
+    activeTargetResult,
+    optIncludeHypothetical,
+    activeBaselineAnnualGapUsd,
+    activeHypotheticalAnnualGapUsd,
+  ]);
 
   const effectiveAidCatalog = useMemo(() => {
     const targetId = activeTargetResult?.optionId ?? targetOptionId;
@@ -1636,16 +1664,46 @@ export function App() {
             </div>
           )}
 
-          {summary && options.length > 0 && page === "simulator" && (
+          {summary && options.length > 0 && page === "simulator" && (() => {
+            const getBaseGap = (r: SimulationResult) =>
+              r.baselineFundingGapUsd ?? r.totalFundingGapUsd;
+            const hasAnyHypothetical = summary.results.some(
+              (r) => r.fundingCertainty === "hypothetical",
+            );
+            const baselineLowest = summary.results.reduce((a, b) =>
+              getBaseGap(b) < getBaseGap(a) ? b : a,
+            );
+            const baselineHighest = summary.results.reduce((a, b) =>
+              getBaseGap(b) > getBaseGap(a) ? b : a,
+            );
+            const baselineLowestTotal = getBaseGap(baselineLowest);
+            const baselineLowestAnnual = Math.round(
+              baselineLowestTotal / Math.max(1, baselineLowest.calendarYearsToGraduate || 1),
+            );
+            const baselineMaxSavings = Math.max(
+              0,
+              Math.round(getBaseGap(baselineHighest) - baselineLowestTotal),
+            );
+            return (
             <div className="hero-kpi-strip" aria-label={t("kpi.aria")}>
               <div className="hero-kpi">
-                <div className="hero-kpi-label">{t("kpi.lowestDebt")}</div>
+                <div className="hero-kpi-label">
+                  {hasAnyHypothetical
+                    ? language === "vi"
+                      ? "Thiếu hụt cơ sở thấp nhất (Chưa có HB)"
+                      : "Lowest Baseline Gap (No Confirmed Aid)"
+                    : t("kpi.lowestDebt")}
+                </div>
                 <div className="hero-kpi-value mono kpi-emerald">
-                  <AnimatedNumber value={lowestDebtResult?.totalFundingGapUsd ?? 0} format={money} />
+                  <AnimatedNumber value={baselineLowestTotal} format={money} />
                 </div>
                 <div className="hero-kpi-sub">
-                  {lowestDebtResult?.optionName} ·{" "}
-                  {t("unit.perYear", { v: money(lowestDebtResult?.annualFundingGapUsd ?? 0) })}
+                  {baselineLowest.optionName} · {t("unit.perYear", { v: money(baselineLowestAnnual) })}
+                  {hasAnyHypothetical && lowestDebtResult?.fundingCertainty === "hypothetical"
+                    ? language === "vi"
+                      ? ` · Giả định nếu trúng HB: ${money(lowestDebtResult.totalFundingGapUsd)}`
+                      : ` · If awarded (hypothetical): ${money(lowestDebtResult.totalFundingGapUsd)}`
+                    : ""}
                 </div>
               </div>
 
@@ -1654,7 +1712,14 @@ export function App() {
                 <div className="hero-kpi-value mono">
                   <AnimatedNumber value={bestEconomicResult?.trueNetEconomicCostUsd ?? 0} format={money} />
                 </div>
-                <div className="hero-kpi-sub">{bestEconomicResult?.optionName}</div>
+                <div className="hero-kpi-sub">
+                  {bestEconomicResult?.optionName}
+                  {bestEconomicResult?.fundingCertainty === "hypothetical"
+                    ? language === "vi"
+                      ? " (kịch bản giả định)"
+                      : " (hypothetical)"
+                    : ""}
+                </div>
               </div>
 
               <div className="hero-kpi">
@@ -1671,14 +1736,27 @@ export function App() {
               </div>
 
               <div className="hero-kpi">
-                <div className="hero-kpi-label">{t("kpi.maxSavings")}</div>
-                <div className="hero-kpi-value mono">
-                  <AnimatedNumber value={summary.maxDebtSavingsUsd} format={money} />
+                <div className="hero-kpi-label">
+                  {hasAnyHypothetical
+                    ? language === "vi"
+                      ? "Tiết kiệm cơ sở tối đa (Chưa có HB)"
+                      : "Max Baseline Savings (No Confirmed Aid)"
+                    : t("kpi.maxSavings")}
                 </div>
-                <div className="hero-kpi-sub">{t("kpi.maxSavingsSub")}</div>
+                <div className="hero-kpi-value mono">
+                  <AnimatedNumber value={baselineMaxSavings} format={money} />
+                </div>
+                <div className="hero-kpi-sub">
+                  {hasAnyHypothetical && summary.maxDebtSavingsUsd > baselineMaxSavings
+                    ? language === "vi"
+                      ? `Giả định kèm HB: lên đến ${money(summary.maxDebtSavingsUsd)}`
+                      : `With hypothetical aid: up to ${money(summary.maxDebtSavingsUsd)}`
+                    : t("kpi.maxSavingsSub")}
+                </div>
               </div>
             </div>
-          )}
+            );
+          })()}
         </div>
       </header>
 
@@ -1854,21 +1932,6 @@ export function App() {
                             ? "Mở chọn thêm trường"
                             : "Open school selector"}
                       </button>
-                      {options.length > 0 && (
-                        <button
-                          type="button"
-                          className="btn btn-apply-schol btn-sm"
-                          onClick={() =>
-                            document
-                              .getElementById("scenarios-heading")
-                              ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                          }
-                        >
-                          {language === "vi"
-                            ? `So sánh ${options.length} trường ↓`
-                            : `Compare ${options.length} schools ↓`}
-                        </button>
-                      )}
                       {options.length > 0 && (
                         <button
                           type="button"
@@ -2431,88 +2494,154 @@ export function App() {
                   </div>
                 ) : (
                   <>
-                    <LegalWorkTimelineCard
-                      options={options}
-                      currency={currency}
-                      currentHourlyWageUsd={profile.hourlyWage}
-                      onApplyMinWageUsd={(hourlyUsd, label) => {
-                        exitSharedMode();
-                        setProfile((prev) => ({ ...prev, hourlyWage: hourlyUsd }));
-                        showNotice(t("worklaw.appliedNotice", { label }));
-                      }}
-                    />
-
-                    <DegreeTimelineRibbon
-                      results={summary.results}
-                      expectedStartingSalary={profile.expectedStartingSalary}
-                      currency={currency}
-                    />
-
-                    <div className="analysis-split">
-                      <WhatIfPanel
-                        profile={profile}
-                        options={options}
-                        whatIf={whatIf}
-                        baselineInflationPercent={baselineInflationPercent}
-                        hasActiveOverrides={hasActiveOverrides}
-                        onChange={(next) => {
-                          exitSharedMode();
-                          setWhatIf(next);
-                        }}
-                        onReset={() => {
-                          exitSharedMode();
-                          setWhatIf({ loseMeritAfterYear1: false });
-                        }}
-                      />
-                      <ComparisonChart results={summary.results} currency={currency} />
+                    {/* 5-Tab Simulator Workspace Navigation (reduces page height from 5,666px -> ~1,800px) */}
+                    <div
+                      className="sim-tabs-bar"
+                      role="tablist"
+                      aria-label={language === "vi" ? "Phân khu mô phỏng tài chính" : "Financial simulator workspace tabs"}
+                    >
+                      {(
+                        [
+                          {
+                            id: "simulator",
+                            vi: "Mô phỏng Tài chính",
+                            en: "Financial Simulator",
+                          },
+                          {
+                            id: "optimizer",
+                            vi: "Tối ưu Quỹ & Làm thêm",
+                            en: "Funding Optimizer",
+                          },
+                          {
+                            id: "playbook",
+                            vi: `Kế hoạch hành động (${summary.playbook.length})`,
+                            en: `Decision Playbook (${summary.playbook.length})`,
+                          },
+                          {
+                            id: "timeline",
+                            vi: "Lộ trình Học kỳ",
+                            en: "Degree Timeline",
+                          },
+                          {
+                            id: "work",
+                            vi: `Visa & Quyền làm thêm (${options.length})`,
+                            en: `Visa & Work Rights (${options.length})`,
+                          },
+                        ] as const
+                      ).map((tabItem) => (
+                        <button
+                          key={tabItem.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={simTab === tabItem.id}
+                          className={`matrix-tab-pill ${simTab === tabItem.id ? "is-active" : ""}`}
+                          onClick={() => setSimTab(tabItem.id)}
+                        >
+                          {language === "vi" ? tabItem.vi : tabItem.en}
+                        </button>
+                      ))}
                     </div>
 
-                    <FundingGapReadinessPanel
-                      results={summary.results}
-                      expectedStartingSalary={profile.expectedStartingSalary}
-                      currency={currency}
-                      colorByOptionId={colorByOptionId}
-                    />
+                    {simTab === "simulator" && (
+                      <>
+                        <div className="analysis-split">
+                          <WhatIfPanel
+                            profile={profile}
+                            options={options}
+                            whatIf={whatIf}
+                            baselineInflationPercent={baselineInflationPercent}
+                            hasActiveOverrides={hasActiveOverrides}
+                            onChange={(next) => {
+                              exitSharedMode();
+                              setWhatIf(next);
+                            }}
+                            onReset={() => {
+                              exitSharedMode();
+                              setWhatIf({ loseMeritAfterYear1: false });
+                            }}
+                          />
+                          <ComparisonChart results={summary.results} currency={currency} />
+                        </div>
 
-                    <PlaybookPanel actions={summary.playbook} currency={currency} />
+                        <FundingGapReadinessPanel
+                          results={summary.results}
+                          expectedStartingSalary={profile.expectedStartingSalary}
+                          currency={currency}
+                          colorByOptionId={colorByOptionId}
+                        />
+                      </>
+                    )}
 
-                    <KnapsackPanel
-                      items={effectiveAidCatalog}
-                      results={summary.results}
-                      targetOptionId={activeTargetResult?.optionId ?? ""}
-                      targetGapUsd={activeTargetGapUsd}
-                      maxWeeklyHours={maxWeeklyHours}
-                      weeksPerYear={profile.weeksPerYear}
-                      optimization={optimization}
-                      loading={optimizing}
-                      currency={currency}
-                      errorMsg={optError}
-                      appliedPackage={appliedKnapsack}
-                      onDismissError={() => setOptError(null)}
-                      onTargetOptionChange={setTargetOptionId}
-                      onMaxHoursChange={setMaxWeeklyHours}
-                      onApplyPackage={handleApplyKnapsack}
-                      onUndoPackage={handleUndoKnapsack}
-                      onAddCustomItem={(item) => {
-                        exitSharedMode();
-                        setCustomAidItems((prev) => [...prev, item]);
-                      }}
-                      onRemoveCustomItem={(id) => {
-                        exitSharedMode();
-                        setCustomAidItems((prev) => prev.filter((item) => item.id !== id));
-                      }}
-                    />
+                    {simTab === "optimizer" && (
+                      <KnapsackPanel
+                        items={effectiveAidCatalog}
+                        results={summary.results}
+                        targetOptionId={activeTargetResult?.optionId ?? ""}
+                        targetGapUsd={activeTargetGapUsd}
+                        baselineAnnualGapUsd={activeBaselineAnnualGapUsd}
+                        hypotheticalAnnualGapUsd={activeHypotheticalAnnualGapUsd}
+                        hasHypotheticalAid={activeTargetResult?.fundingCertainty === "hypothetical"}
+                        includeHypotheticalAid={optIncludeHypothetical}
+                        onToggleIncludeHypotheticalAid={setOptIncludeHypothetical}
+                        maxWeeklyHours={maxWeeklyHours}
+                        weeksPerYear={profile.weeksPerYear}
+                        optimization={optimization}
+                        loading={optimizing}
+                        currency={currency}
+                        errorMsg={optError}
+                        appliedPackage={appliedKnapsack}
+                        onDismissError={() => setOptError(null)}
+                        onTargetOptionChange={setTargetOptionId}
+                        onMaxHoursChange={setMaxWeeklyHours}
+                        onApplyPackage={handleApplyKnapsack}
+                        onUndoPackage={handleUndoKnapsack}
+                        onAddCustomItem={(item) => {
+                          exitSharedMode();
+                          setCustomAidItems((prev) => [...prev, item]);
+                        }}
+                        onRemoveCustomItem={(id) => {
+                          exitSharedMode();
+                          setCustomAidItems((prev) => prev.filter((item) => item.id !== id));
+                        }}
+                      />
+                    )}
 
-                    <GradBuddySyncStrip
-                      profile={profile}
-                      options={options}
-                      whatIf={whatIf}
-                      currency={currency}
-                      onExportJson={(filename, jsonText) => {
-                        triggerDownload(filename, jsonText, "application/json;charset=utf-8");
-                        showNotice(t("notice.jsonExported", { file: filename }));
-                      }}
-                    />
+                    {simTab === "playbook" && (
+                      <>
+                        <PlaybookPanel actions={summary.playbook} currency={currency} />
+                        <GradBuddySyncStrip
+                          profile={profile}
+                          options={options}
+                          whatIf={whatIf}
+                          currency={currency}
+                          onExportJson={(filename, jsonText) => {
+                            triggerDownload(filename, jsonText, "application/json;charset=utf-8");
+                            showNotice(t("notice.jsonExported", { file: filename }));
+                          }}
+                        />
+                      </>
+                    )}
+
+                    {simTab === "timeline" && (
+                      <DegreeTimelineRibbon
+                        results={summary.results}
+                        expectedStartingSalary={profile.expectedStartingSalary}
+                        currency={currency}
+                      />
+                    )}
+
+                    {simTab === "work" && (
+                      <LegalWorkTimelineCard
+                        options={options}
+                        currency={currency}
+                        currentHourlyWageUsd={profile.hourlyWage}
+                        onApplyMinWageUsd={(hourlyUsd, label) => {
+                          exitSharedMode();
+                          setProfile((prev) => ({ ...prev, hourlyWage: hourlyUsd }));
+                          showNotice(t("worklaw.appliedNotice", { label }));
+                        }}
+                      />
+                    )}
                   </>
                 )}
 
@@ -2523,8 +2652,9 @@ export function App() {
                         {t("saved.heading")}
                       </h2>
                       <p className="panel-subtitle">
-                        {t("saved.subtitleBefore")} <code>data/plans.json</code>{" "}
-                        {t("saved.subtitleAfter")}
+                        {language === "vi"
+                          ? "Lưu riêng theo phiên trên Supabase PostgreSQL RLS (tự động dự phòng lưu cục bộ khi chạy offline)."
+                          : "Persisted per-session via Supabase PostgreSQL RLS (with automatic local disk fallback offline)."}
                       </p>
                     </div>
                     <button
