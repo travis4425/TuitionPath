@@ -213,11 +213,30 @@ export function KnapsackPanel({
         </div>
       )}
 
-      {optimization?.exclusivityNote && (
-        <div className="schol-unverified-box" role="note" style={{ marginBottom: 12 }}>
-          <span>ⓘ {optimization.exclusivityNote}</span>
-        </div>
-      )}
+      {optimization?.exclusivityNote && (() => {
+        let noteText = optimization.exclusivityNote;
+        if (language === "vi") {
+          const conflicts = optimization.excludedConflictsCount ?? 0;
+          const baseVi =
+            optimization.stopReason === "already_funded"
+              ? `Thiếu hụt ngân sách đã là ${formatUsd(0)} — không cần thêm học bổng hay làm thêm.`
+              : conflicts > 0
+                ? `Đã áp dụng loại trừ học bổng trùng lặp: loại ${conflicts} học bổng chồng chéo/dư thừa (tối đa 1 học bổng toàn phần chính, ≤100% học phí).`
+                : optimization.stopReason === "gap_closed_min_hours"
+                  ? "Đã dừng ở số giờ làm thêm tối thiểu mỗi tuần vừa đủ lấp đầy thiếu hụt."
+                  : "";
+          const heuristicVi =
+            optimization.solverMode === "bounded_heuristic"
+              ? "Đã dùng chế độ xấp xỉ có giới hạn do số lượng mục lớn — không đảm bảo tối ưu toàn cục."
+              : "";
+          noteText = [baseVi, heuristicVi].filter(Boolean).join(" ") || optimization.exclusivityNote;
+        }
+        return (
+          <div className="schol-unverified-box" role="note" style={{ marginBottom: 12 }}>
+            <span>ⓘ {noteText}</span>
+          </div>
+        );
+      })()}
 
       <div className="knapsack-top-grid">
         <div className="knapsack-control-box">

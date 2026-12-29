@@ -41,7 +41,7 @@ export function MissionHero({
     return () => window.cancelAnimationFrame(raf);
   }, []);
 
-  const schoolCount = totalSchools || 111;
+  const schoolCount = totalSchools || 112;
   const scholCount = totalScholarships || 117;
 
   return (

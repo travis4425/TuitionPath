@@ -106,7 +106,11 @@ export function DegreeTimelineRibbon({
                         {isCoop ? t("timeline.coopShort") : `S${sem.index}`}
                       </span>
                       <span className="block-sub">
-                        {isCoop ? formatShortUsd(0) : `${sem.creditsTaken}c`}
+                        {isCoop
+                          ? sem.coopEarnings > 0
+                            ? `+${formatShortUsd(sem.coopEarnings)}`
+                            : formatShortUsd(0)
+                          : `${sem.creditsTaken}c`}
                       </span>
                     </div>
                   );

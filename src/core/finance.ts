@@ -272,8 +272,10 @@ export function simulateCollegeOption(
   let totalLivingCostUsd = 0;
   let totalGrossCost = 0;
   let totalAid = 0;
+  let totalAidAppliedUsd = 0;
   let totalWorkIncome = 0;
   let totalFamilyPaid = 0;
+  let appliedSelfFundingUsd = 0;
   const semesterMandatoryFees = round2(Math.max(0, option.mandatoryAnnualFeesUsd ?? 0) / 2);
 
   const semesters: SemesterBreakdown[] = [];
@@ -289,12 +291,14 @@ export function simulateCollegeOption(
       coopPlaced += 1;
       const grossCost = semesterLivingCost;
       const availableCash = round2(cashCarryForward + coopNetPerTerm);
+      const appliedSelf = round2(Math.min(availableCash, grossCost));
       const fundingGapUsd = round2(Math.max(0, grossCost - availableCash));
       cashCarryForward = round2(Math.max(0, availableCash - grossCost));
       cumulativeFundingGap = round2(cumulativeFundingGap + fundingGapUsd);
       totalLivingCostUsd = round2(totalLivingCostUsd + semesterLivingCost);
       totalGrossCost = round2(totalGrossCost + grossCost);
       totalCoopEarningsUsd = round2(totalCoopEarningsUsd + coopNetPerTerm);
+      appliedSelfFundingUsd = round2(appliedSelfFundingUsd + appliedSelf);
 
       semesters.push({
         index: semesters.length + 1,
@@ -448,10 +452,13 @@ export function simulateCollegeOption(
     );
 
     const grossCost = round2(tuition + admissionFeeThisSem + semesterMandatoryFees + semesterLivingCost);
-    const outOfPocketNet = round2(Math.max(0, grossCost - meritScholarship - needGrant - oneTimeGrant));
+    const termAidGross = round2(meritScholarship + needGrant + oneTimeGrant);
+    const termAidApplied = round2(Math.min(grossCost, termAidGross));
+    const outOfPocketNet = round2(Math.max(0, grossCost - termAidGross));
 
     const cashIn = round2(cashCarryForward + semesterWorkIncome + semesterFamilyContribution);
     const carryUsed = round2(Math.min(cashCarryForward, outOfPocketNet));
+    const appliedSelf = round2(Math.min(cashIn, outOfPocketNet));
     const fundingGapUsd = round2(Math.max(0, outOfPocketNet - cashIn));
     cashCarryForward = round2(Math.max(0, cashIn - outOfPocketNet));
     cumulativeFundingGap = round2(cumulativeFundingGap + fundingGapUsd);
@@ -461,9 +468,11 @@ export function simulateCollegeOption(
     totalMandatoryFeesUsd = round2(totalMandatoryFeesUsd + semesterMandatoryFees);
     totalLivingCostUsd = round2(totalLivingCostUsd + semesterLivingCost);
     totalGrossCost = round2(totalGrossCost + grossCost);
-    totalAid = round2(totalAid + meritScholarship + needGrant + oneTimeGrant);
+    totalAid = round2(totalAid + termAidGross);
+    totalAidAppliedUsd = round2(totalAidAppliedUsd + termAidApplied);
     totalWorkIncome = round2(totalWorkIncome + semesterWorkIncome);
     totalFamilyPaid = round2(totalFamilyPaid + semesterFamilyContribution);
+    appliedSelfFundingUsd = round2(appliedSelfFundingUsd + appliedSelf);
 
     semesters.push({
       index: semesters.length + 1,
@@ -508,6 +517,7 @@ export function simulateCollegeOption(
       overloadAndRetakeExtraTuitionUsd = round2(overloadAndRetakeExtraTuitionUsd + sumTuition);
       const sumLiving = includeLivingCosts ? round2(option.annualLivingCost * 0.12) : 0;
       const sumGross = round2(sumTuition + sumLiving);
+      const sumAppliedSelf = round2(Math.min(cashCarryForward, sumGross));
       const sumGap = round2(Math.max(0, sumGross - cashCarryForward));
       const sumCarryUsed = round2(Math.min(cashCarryForward, sumGross));
       cashCarryForward = round2(Math.max(0, cashCarryForward - sumGross));
@@ -515,6 +525,7 @@ export function simulateCollegeOption(
       totalTuitionFeesUsd = round2(totalTuitionFeesUsd + sumTuition);
       totalLivingCostUsd = round2(totalLivingCostUsd + sumLiving);
       totalGrossCost = round2(totalGrossCost + sumGross);
+      appliedSelfFundingUsd = round2(appliedSelfFundingUsd + sumAppliedSelf);
 
       semesters.push({
         index: semesters.length + 1,
@@ -597,6 +608,11 @@ export function simulateCollegeOption(
 
   // Zero assumed bank loans, zero monthly payments, zero loan interest
   const totalFundingGapUsd = round2(cumulativeFundingGap);
+  const availableSelfFundingUsd = round2(
+    totalFamilyPaid + totalWorkIncome + totalCoopEarningsUsd,
+  );
+  appliedSelfFundingUsd = round2(Math.min(appliedSelfFundingUsd, availableSelfFundingUsd));
+  const surplusFundingUsd = round2(Math.max(0, availableSelfFundingUsd - appliedSelfFundingUsd));
   const semestersToGraduate = studySemIndex + coopPlaced;
   const calendarYearsToGraduate = round1(semestersToGraduate * 0.5);
   const simulatedAnnualTuitionY1Usd = round2(years[0]?.tuition ?? 0);
@@ -609,7 +625,8 @@ export function simulateCollegeOption(
     (4.0 - calendarYearsToGraduate) * profile.expectedStartingSalary,
   );
 
-  const totalOutlay = round2(totalFamilyPaid + totalWorkIncome + totalFundingGapUsd);
+  // BUG-034 fix: Outlay reflects ONLY actual self-funding applied + unfunded gap (never unused budget surplus)
+  const totalOutlay = round2(appliedSelfFundingUsd + totalFundingGapUsd);
   const trueNetEconomicCostUsd = round2(totalOutlay - earlyOrDelayedSalaryImpactUsd);
 
   // Clean Cost-to-Gross-Salary Multiple (no arbitrary $12,000 surplus floor distortion)
@@ -882,8 +899,12 @@ export function simulateCollegeOption(
     totalLivingCostUsd,
     totalGrossCost,
     totalAid,
+    totalAidAppliedUsd,
     totalWorkIncome,
     totalFamilyPaid,
+    availableSelfFundingUsd,
+    appliedSelfFundingUsd,
+    surplusFundingUsd,
     totalFundingGapUsd,
     annualFundingGapUsd,
     costToSalaryMultiple,

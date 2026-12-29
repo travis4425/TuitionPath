@@ -149,7 +149,7 @@ export type VerificationStatus =
   | "needs_review"
   | "outdated";
 
-export const DATASET_VERSION = "2026-12-29.v6";
+export const DATASET_VERSION = "2026-12-29.v7";
 
 export type DegreeLevel = "bachelor" | "master" | "both";
 
@@ -615,8 +615,16 @@ export interface SimulationResult {
   totalLivingCostUsd: number;
   totalGrossCost: number;
   totalAid: number;
+  /** Exact scholarship & grant aid consumed against term gross costs (capped at grossCost per term; BUG-034). */
+  totalAidAppliedUsd?: number;
   totalWorkIncome: number;
   totalFamilyPaid: number;
+  /** Total self-funding capacity across the degree (family contributions + work + co-op earnings available; BUG-034). */
+  availableSelfFundingUsd?: number;
+  /** Exact self-funding actually consumed to cover net costs after aid (`totalAidAppliedUsd + appliedSelfFundingUsd + totalFundingGapUsd === totalGrossCost`; BUG-034). */
+  appliedSelfFundingUsd?: number;
+  /** Unused self-funding budget capacity (`Math.max(0, availableSelfFundingUsd - appliedSelfFundingUsd)`; never spent on college costs; BUG-034). */
+  surplusFundingUsd?: number;
   /** Primary honest metric: total unfunded gap across the degree (zero bank loan assumed). */
   totalFundingGapUsd: number;
   /** Average annual unfunded gap across the degree duration. */

@@ -3,7 +3,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-uniatlas--eight.vercel.app-0B1F3A?logo=vercel)](https://uniatlas-eight.vercel.app)
 [![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-F59E0B)](https://cosmohacks.devpost.com/)
 [![Languages](https://img.shields.io/badge/Languages-16%20Verified%20Offline-047857)](#16-verified-offline-languages)
-[![Tests](https://img.shields.io/badge/Tests-154%20passing%20(23%20suites)-059669)](#verification--security)
+[![Tests](https://img.shields.io/badge/Tests-158%20passing%20(23%20suites)-059669)](#verification--security)
 [![Database](https://img.shields.io/badge/Supabase-PostgreSQL%20RLS-3ECF8E?logo=supabase)](#cloud-architecture-vercel--supabase)
 
 > **Cosmo Hacks 2026 Submission · Division: `College/University`**  
@@ -18,7 +18,7 @@
 
 ### 1. Side-by-Side Comparison Matrix & Visual Tuition Diff (`src/core/comparison-matrix.ts` + `ComparisonMatrix.tsx`)
 - **Free 1-to-5 Program Comparison:** Filter **112 university programs across 104 distinct universities (65 `.edu`-verified · 47 estimated benchmarks)** across **6 continents, 35 countries** (including 15 Vietnamese programs across 5 cities — with separate HUST Standard, HUST ELITECH Standard, and HUST Data Science & AI IT-E10 tiers — and 48 European programs across Western, Northern, Southern & Central Europe), and **8 major fields** (`CS & AI`, `Engineering`, `Business & Finance`, `Medicine & Health`, `Natural Sciences`, `Design & Architecture`, `Law & Policy`, `Humanities & Media`).
-- **Real Decision Matrix (not just cards):** Sticky metric column comparing **Published vs. Simulated Annual Tuition (Y1)** with explicit credit-pacing notes (`15 / 16.5 cr/sem`), **Standard Program Duration vs. Projected Completion at Your Pace**, **Best Eligible Scholarship** (with 1-click Apply), **Potential Net Tuition**, **Billing Structure** (per-credit, per-course, per-semester block, and multi-year tuition step schedules), **Co-op/OJT**, **Year-1 Visa Proof-of-Funds (`.gov`)**, **Legal Work Caps & Waiting Periods (`.gov`)**, and **Post-Study Work Visas (`.gov`)**.
+- **Real Decision Matrix (not just cards):** Sticky metric column comparing **Published vs. Simulated Annual Tuition (Y1)** with explicit credit-pacing notes (`15 / 16.5 cr/sem`), **Full Dynamic Annual Tuition Schedules (Years 1..N including partial final years)**, **Standard Program Duration vs. Projected Completion at Your Pace**, **Best Eligible Scholarship** (with 1-click Apply), **Potential Net Tuition**, **Billing Structure** (per-credit, per-course, per-semester block, and multi-year tuition step schedules), **Co-op/OJT**, **Year-1 Visa Proof-of-Funds (`.gov`)**, **Legal Work Caps & Waiting Periods (`.gov`)**, and **Post-Study Work Visas (`.gov`)**.
 - **Interactive Analytical Controls:** *"Differences only"* toggle, *"Pin baseline"* (`+$X` / `-$X` deltas), Best-in-Row highlights, Quick Verdict Strip, and an interactive **Tuition Visual Diff Chart** (`TuitionVisualDiffChart.tsx`).
 
 ### 2. Global Scholarship Hub & Counterfactual Upgrade Coach (`src/core/scholarships.ts` + `ScholarshipHubPanel.tsx`)
@@ -28,7 +28,7 @@
 
 ### 3. `.gov` Legal Student-Work Laws, Visa Proof-of-Funds & Honest Funding Gap (`src/core/country-policies.ts` + `finance.ts`)
 - **35/35 Countries Verified with 140 Official `.gov` Links:** Statutory minimum wages, legal term/holiday work-hour caps (`SG`/`NL` 16h, `CH` 15h, `SA`/`IN` 0h), mandatory waiting periods (`KR`/`CH` 6-month Sem 1 `$0`, `TR` 12-month Year 1 `$0`, `US` F-1 Year-1 on-campus restriction), prohibited jobs, Year-1 Visa Proof-of-Funds, and Post-Study Work Visas.
-- **Zero Assumed Bank Loans or Fabricated DTI:** UniAtlas does **not** partner with banks or assume student loans/APR. Instead, `FundingGapReadinessPanel.tsx` reports honest **Net Funding Gap** + **Year-1 `.gov` Visa Proof-of-Funds readiness** + an explicit independence disclosure.
+- **Zero Assumed Bank Loans or Fabricated DTI:** UniAtlas does **not** partner with banks or assume student loans/APR. Instead, `FundingGapReadinessPanel.tsx` and `ComparisonChart.tsx` report strict **Applied vs. Available Self-Funding + Unused Surplus** (`Aid Applied + Self-Funding Applied + Uncovered Gap = 100% of Total Cost`) alongside **Year-1 `.gov` Visa Proof-of-Funds readiness** and an explicit independence disclosure.
 - **Semester-by-Semester Degree Stress-Test & 0/1 Knapsack Optimizer:** Models accelerated graduation (AP/transfer credits & flat-rate overloads), failed/retaken credits spilling past Semester 8 where scholarships expire, paid Co-op/OJT `$0`-tuition semesters, and an exact **0/1 Knapsack DP optimizer** (`POST /api/optimize`) with **1-Click Apply + Undo**.
 
 ### 4. UniAtlas Decision Copilot v2 (`src/server/copilot-workflows.ts` + `copilot-llm.ts` + `AssistantChatbox.tsx`)
@@ -42,7 +42,7 @@
 
 ### 5. 16 Verified Offline Languages & Exports (`src/client/i18n.tsx`)
 - `vi`, `en`, `fr`, `de`, `es`, `ja`, `ko`, `zh-CN`, `zh-TW`, `pt`, `it`, `ru`, `ar` (full RTL `dir="rtl"`), `th`, `id`, `nl`.
-- **100% key parity across all 676 UI keys × 16 languages** and the 5-stage hunting roadmap via lazy-loaded Vite chunks (zero runtime translation API calls, zero HTTP 429 failures, main JS bundle `436 kB` / `138 kB` gzip).
+- **100% key parity across all 683 UI keys × 16 languages** and the 5-stage hunting roadmap via lazy-loaded Vite chunks (zero runtime translation API calls, zero HTTP 429 failures, main JS bundle `477 kB` / `152 kB` gzip).
 - Live **`USD $` ⇄ `VND ₫`** toggle, Light/Dark themes, **Shareable URL links**, **Saved Plans persisted to Supabase PostgreSQL**, formula-proof **CSV**, **Markdown**, **GradBuddy JSON**, and ink-friendly **1-Click Print / PDF Executive Brief**.
 
 ---
@@ -120,7 +120,7 @@ UniAtlas strictly separates **URL reachability** from **claim-level data verific
 
 ```bash
 npm run typecheck    # tsc --noEmit (strict mode incl. api/index.ts) -> exit 0
-npm test             # 154/154 pass across 23 suites (incl. tests/golden-accuracy.test.ts) -> exit 0
+npm test             # 158/158 pass across 23 suites (incl. tests/golden-accuracy.test.ts) -> exit 0
 npm run build        # Vite production bundle (0 warnings) -> exit 0
 npm run verify-links # Offline claim provenance + live HTTP reachability across all 319 unique URLs
 ```
@@ -140,4 +140,4 @@ npm run verify-links # Offline claim provenance + live HTTP reachability across 
 
 ## AI Usage Disclosure
 
-Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, research verification workflows, 16-language localization packs, automated test suites, UI/UX polish, and security auditing. Every university program tuition figure (explicitly tagged as 65 `.edu`-verified schedules/ranges or 47 estimated regional benchmarks across 112 programs / 104 distinct universities), scholarship eligibility rule (38 claim-verified · 79 source-linked), and 35-country student-work / Visa Proof-of-Funds law links directly to its official `.edu` or `.gov` source, and all financial calculations, 16-language parity (`676 × 16`), Supabase RLS isolation, and live user flows are verified by **154 automated tests** (23 suites) and live production browser QA.
+Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, research verification workflows, 16-language localization packs, automated test suites, UI/UX polish, and security auditing. Every university program tuition figure (explicitly tagged as 65 `.edu`-verified schedules/ranges or 47 estimated regional benchmarks across 112 programs / 104 distinct universities), scholarship eligibility rule (38 claim-verified · 79 source-linked), and 35-country student-work / Visa Proof-of-Funds law links directly to its official `.edu` or `.gov` source, and all financial calculations, 16-language parity (`683 × 16`), Supabase RLS isolation, and live user flows are verified by **158 automated tests** (23 suites) and live production browser QA.

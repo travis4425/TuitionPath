@@ -30,13 +30,38 @@ function localizePlaybook(
   language: string,
   t: (key: TKey, vars?: Record<string, string | number>) => string,
 ): { title: string; detail: string } {
+  const money = (v: number) => formatMoney(v, currency, language);
+
+  if (action.id === "pathway-arbitrage-hypothetical" || action.certainty === "hypothetical") {
+    const p = action.params ?? {};
+    const school = String(p.school ?? action.targetOptionName ?? "");
+    const award = String(p.award ?? "scholarship");
+    const baseGap = money(Number(p.baselineGapUsd ?? 0));
+    const hypGap = money(Number(p.hypGapUsd ?? 0));
+    const savings = money(Number(p.savingsUsd ?? action.impactUsd));
+    const baseWinner = String(p.baselineWinner ?? "");
+    const baseWinnerGap = money(Number(p.baselineWinnerGapUsd ?? 0));
+
+    if (language === "vi") {
+      return {
+        title: `Giả định (chỉ khi trúng ${award}): ${school}`,
+        detail: `Nếu chưa có học bổng xác nhận, thiếu hụt cơ sở của ${school} là ${baseGap}. CHỈ KHI trúng ${award} (chưa xác nhận) thiếu hụt mới giảm còn ${hypGap}${
+          baseWinner && baseWinner !== school
+            ? ` (thấp hơn ${savings} so với mức cơ sở ${baseWinnerGap} của ${baseWinner})`
+            : ""
+        }. Không coi tài trợ giả định là khoản tiết kiệm chắc chắn.`,
+      };
+    }
+    return { title: action.title, detail: action.detail };
+  }
+
   if (!action.params || !KNOWN_PLAYBOOK_IDS.has(action.id)) {
     return { title: action.title, detail: action.detail };
   }
   const vars: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(action.params)) {
     if (k.endsWith("Usd")) {
-      vars[k.slice(0, -3)] = formatMoney(Number(v), currency, language);
+      vars[k.slice(0, -3)] = money(Number(v));
     } else {
       vars[k] = v;
     }

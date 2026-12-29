@@ -103,6 +103,65 @@ function resolveOptionName(results: SimulationResult[], optionId: string): strin
   return results.find((result) => result.optionId === optionId)?.optionName ?? optionId;
 }
 
+function roundMoney2(value: number): number {
+  if (!Number.isFinite(value) || value === 0) return 0;
+  return Math.round(value * 100) / 100;
+}
+
+function resolveFundingAccounting(result: SimulationResult): {
+  aidAppliedUsd: number;
+  availableSelfUsd: number;
+  appliedSelfUsd: number;
+  surplusUsd: number;
+  fundingGapUsd: number;
+} {
+  const fundingGapUsd = roundMoney2(
+    Math.max(0, result.totalFundingGapUsd ?? result.totalDebtAtGraduation),
+  );
+  const grossCost = roundMoney2(Math.max(0, result.totalGrossCost));
+  const aidAppliedUsd =
+    result.totalAidAppliedUsd !== undefined
+      ? roundMoney2(Math.max(0, result.totalAidAppliedUsd))
+      : roundMoney2(Math.min(grossCost, Math.max(0, result.totalAid)));
+  const availableSelfUsd =
+    result.availableSelfFundingUsd !== undefined
+      ? roundMoney2(Math.max(0, result.availableSelfFundingUsd))
+      : roundMoney2(
+          Math.max(
+            0,
+            result.totalFamilyPaid + result.totalWorkIncome + (result.totalCoopEarningsUsd ?? 0),
+          ),
+        );
+  const costAfterAid = roundMoney2(Math.max(0, grossCost - aidAppliedUsd));
+  const appliedSelfUsd =
+    result.appliedSelfFundingUsd !== undefined
+      ? roundMoney2(Math.max(0, result.appliedSelfFundingUsd))
+      : roundMoney2(Math.min(availableSelfUsd, Math.max(0, costAfterAid - fundingGapUsd)));
+  const surplusUsd =
+    result.surplusFundingUsd !== undefined
+      ? roundMoney2(Math.max(0, result.surplusFundingUsd))
+      : roundMoney2(Math.max(0, availableSelfUsd - appliedSelfUsd));
+  return { aidAppliedUsd, availableSelfUsd, appliedSelfUsd, surplusUsd, fundingGapUsd };
+}
+
+function resolveAppliedSelfSplit(
+  result: SimulationResult,
+  appliedSelfUsd: number,
+): { appliedWorkUsd: number; appliedFamilyUsd: number } {
+  const rawWork = roundMoney2(
+    Math.max(0, result.totalWorkIncome + (result.totalCoopEarningsUsd ?? 0)),
+  );
+  const rawFamily = roundMoney2(Math.max(0, result.totalFamilyPaid));
+  if (rawWork + rawFamily <= appliedSelfUsd + 1e-6) {
+    return { appliedWorkUsd: rawWork, appliedFamilyUsd: rawFamily };
+  }
+  const appliedFamilyUsd = roundMoney2(Math.min(rawFamily, appliedSelfUsd));
+  const appliedWorkUsd = roundMoney2(
+    Math.min(rawWork, Math.max(0, appliedSelfUsd - appliedFamilyUsd)),
+  );
+  return { appliedWorkUsd, appliedFamilyUsd };
+}
+
 /**
  * Format a single CSV cell per RFC-4180 while neutralizing spreadsheet formula injection.
  */
@@ -156,6 +215,19 @@ export function exportComparisonMarkdown(
     const multiple = result.costToSalaryMultiple ?? result.breakEvenRoiYears;
     lines.push(
       `| ${escapeMarkdownText(result.optionName)} | ${formatAmount(result.totalGrossCost, currency)} | ${formatAmount(result.totalAid, currency)} | ${formatAmount(gapTotal, currency)} | ${formatAmount(gapAnnual, currency)} | ${formatAmount(pofShortfall, currency)} | ${multiple}x | ${escapeMarkdownText(result.riskLevel)} |`,
+    );
+  }
+
+  lines.push("", "## Funding Breakdown (Applied vs. Surplus)");
+  for (const result of summary.results) {
+    const { aidAppliedUsd, availableSelfUsd, appliedSelfUsd, surplusUsd, fundingGapUsd } =
+      resolveFundingAccounting(result);
+    const surplusNote =
+      surplusUsd > 0
+        ? `; Unused Surplus: ${formatAmount(surplusUsd, currency)} (not spent on college costs)`
+        : "";
+    lines.push(
+      `- **${escapeMarkdownText(result.optionName)}**: Total Cost ${formatAmount(result.totalGrossCost, currency)} = Aid Applied ${formatAmount(aidAppliedUsd, currency)} + Self-Funded Applied ${formatAmount(appliedSelfUsd, currency)} + Funding Gap ${formatAmount(fundingGapUsd, currency)} (Available Self-Funding: ${formatAmount(availableSelfUsd, currency)}${surplusNote})`,
     );
   }
 
@@ -230,7 +302,8 @@ export function exportComparisonCsv(
   const rows: string[] = [headers.join(",")];
 
   for (const result of summary.results) {
-    const gapTotal = result.totalFundingGapUsd ?? result.totalDebtAtGraduation;
+    const { aidAppliedUsd, appliedSelfUsd, fundingGapUsd } = resolveFundingAccounting(result);
+    const { appliedWorkUsd, appliedFamilyUsd } = resolveAppliedSelfSplit(result, appliedSelfUsd);
     const gapAnnual = result.annualFundingGapUsd ?? 0;
     const pofReq = result.visaPof?.totalRequiredYear1Usd ?? 0;
     const pofShort = result.visaPof?.shortfallUsd ?? 0;
@@ -240,10 +313,10 @@ export function exportComparisonCsv(
       csvCell(result.optionName),
       csvCell(result.optionType),
       csvCell(scaleCsvMoney(result.totalGrossCost, currency)),
-      csvCell(scaleCsvMoney(result.totalAid, currency)),
-      csvCell(scaleCsvMoney(result.totalWorkIncome, currency)),
-      csvCell(scaleCsvMoney(result.totalFamilyPaid, currency)),
-      csvCell(scaleCsvMoney(gapTotal, currency)),
+      csvCell(scaleCsvMoney(aidAppliedUsd, currency)),
+      csvCell(scaleCsvMoney(appliedWorkUsd, currency)),
+      csvCell(scaleCsvMoney(appliedFamilyUsd, currency)),
+      csvCell(scaleCsvMoney(fundingGapUsd, currency)),
       csvCell(scaleCsvMoney(gapAnnual, currency)),
       csvCell(scaleCsvMoney(pofReq, currency)),
       csvCell(scaleCsvMoney(pofShort, currency)),

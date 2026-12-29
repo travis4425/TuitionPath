@@ -41,7 +41,18 @@ export function FundingGapReadinessPanel({
       <div className="dti-grid">
         {results.map((res) => {
           const pof = res.visaPof;
-          const totalNetCost = Math.max(1, res.totalGrossCost - res.totalAid);
+          const aidApplied =
+            res.totalAidAppliedUsd ?? Math.min(res.totalAid, res.totalGrossCost);
+          const availableSelf =
+            res.availableSelfFundingUsd ??
+            res.totalFamilyPaid + res.totalWorkIncome + res.totalCoopEarningsUsd;
+          const appliedSelf =
+            res.appliedSelfFundingUsd ??
+            Math.max(0, Math.min(availableSelf, res.totalGrossCost - aidApplied));
+          const surplusSelf =
+            res.surplusFundingUsd ?? Math.max(0, availableSelf - appliedSelf);
+          const hasSurplus = surplusSelf >= 1;
+          const totalNetCost = Math.max(1, res.totalGrossCost - aidApplied);
           const gapPct = Math.min(100, Math.round((res.totalFundingGapUsd / totalNetCost) * 100));
           const coveredPct = Math.max(0, 100 - gapPct);
 
@@ -110,7 +121,9 @@ export function FundingGapReadinessPanel({
                         ? language === "vi"
                           ? "Đủ 100% (Giả định — Chờ kết quả HB)"
                           : "100% Covered (Hypothetical — Pending Award)"
-                        : t("gap.fullyFunded")}
+                        : hasSurplus
+                          ? `${t("gap.fullyFunded")} · ${t("breakdown.surplusBadge", { v: money(surplusSelf) })}`
+                          : t("gap.fullyFunded")}
                   </span>
                 </div>
                 <div
@@ -159,6 +172,22 @@ export function FundingGapReadinessPanel({
                   <dt>{t("gap.annualGap")}</dt>
                   <dd className="mono">{t("unit.perYear", { v: money(res.annualFundingGapUsd) })}</dd>
                 </div>
+                {hasSurplus && (
+                  <>
+                    <div>
+                      <dt>{t("gap.availableFunding")}</dt>
+                      <dd className="mono">{money(availableSelf)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("gap.appliedFunding")}</dt>
+                      <dd className="mono">{money(appliedSelf)}</dd>
+                    </div>
+                    <div className="dti-metric-surplus">
+                      <dt>{t("gap.surplusFunding")}</dt>
+                      <dd className="mono">+{money(surplusSelf)}</dd>
+                    </div>
+                  </>
+                )}
                 <div>
                   <dt>{t("gap.costMultiple")}</dt>
                   <dd className="mono">{t("gap.multipleVal", { n: res.costToSalaryMultiple.toFixed(1) })}</dd>

@@ -308,18 +308,20 @@ export function ComparisonMatrix({
                   <span className="matrix-muted-sub">
                     {language === "vi" ? "Công bố (Năm 1):" : "Published (Y1):"}
                   </span>
-                  <span className="mono matrix-strong-num">
+                  <span className="mono">
                     {money(col.publishedAnnualTuitionY1Usd)}
                   </span>
-                  {isBest("year1Tuition", col.option.id) && (
-                    <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
-                  )}
                 </div>
                 <div className="matrix-val-inline">
                   <span className="matrix-muted-sub">
                     {language === "vi" ? "Mô phỏng (Năm 1):" : "Simulated (Y1):"}
                   </span>
-                  <span className="mono">{money(col.simulatedAnnualTuitionY1Usd)}</span>
+                  <span className="mono matrix-strong-num">
+                    {money(col.simulatedAnnualTuitionY1Usd)}
+                  </span>
+                  {isBest("year1Tuition", col.option.id) && (
+                    <span className="matrix-best-pill">{t("matrix.bestTag")}</span>
+                  )}
                 </div>
                 <span className="matrix-muted-sub mono">
                   {language === "vi"
@@ -370,6 +372,7 @@ export function ComparisonMatrix({
           labelKey: "matrix.rowEscalation",
           renderCell: (col) => {
             const inflPct = col.option.tuitionInflationPercent;
+            const schedule = col.annualTuitionSchedule;
             return (
               <div className="matrix-text-cell">
                 <span>
@@ -377,11 +380,20 @@ export function ComparisonMatrix({
                     ? t("scenario.inflationRise", { pct: inflPct.toFixed(1) })
                     : t("scenario.inflationFixed")}
                 </span>
-                {col.result.years.length > 1 && (
+                {schedule.length > 0 && (
                   <span className="matrix-steps mono">
-                    {col.result.years
-                      .slice(0, 4)
-                      .map((y) => `${t("scenario.yearShort", { n: y.year })}: ${money(y.tuition)}`)
+                    {schedule
+                      .map((entry, idx) => {
+                        const isPartialFinal =
+                          idx === schedule.length - 1 &&
+                          entry.semestersCount > 0 &&
+                          entry.semestersCount < 2;
+                        const yrLabel = t("scenario.yearShort", { n: entry.year });
+                        const partialTag = isPartialFinal
+                          ? ` (${t("scenario.partialSemTag", { n: entry.semestersCount })})`
+                          : "";
+                        return `${yrLabel}${partialTag}: ${money(entry.tuitionUsd)}`;
+                      })
                       .join(" → ")}
                   </span>
                 )}
@@ -898,23 +910,24 @@ export function ComparisonMatrix({
             verdict.lowestTuition.result.verificationStatus ??
             verdict.lowestTuition.institution?.verificationStatus ??
             "estimated";
-          const ltLabel =
-            ltStatus === "verified"
-              ? t("matrix.verdictLowestTuition")
-              : ltStatus === "verified_range"
+          const ltSub =
+            ltStatus === "verified_range"
+              ? language === "vi"
+                ? "≈ Từ trung vị khoảng học phí công bố"
+                : "≈ From published tuition range midpoint"
+              : ltStatus === "estimated" || ltStatus === "unverified"
                 ? language === "vi"
-                  ? "Khoảng học phí công bố thấp nhất"
-                  : "Lowest Published Tuition Range"
-                : language === "vi"
-                  ? "Học phí ước tính thấp nhất (Tham khảo)"
-                  : "Lowest Estimated Tuition (Benchmark)";
+                  ? "~ Từ mức tham khảo ước tính"
+                  : "~ From estimated benchmark"
+                : null;
           return (
             <div className="matrix-verdict-card">
-              <span className="matrix-verdict-label">{ltLabel}</span>
+              <span className="matrix-verdict-label">{t("matrix.verdictLowestTuition")}</span>
               <strong className="matrix-verdict-school">{verdict.lowestTuition.option.name}</strong>
               <span className="matrix-verdict-val mono">
                 {money(verdict.lowestTuition.totalPublishedTuitionUsd)}
               </span>
+              {ltSub && <span className="matrix-verdict-sub">{ltSub}</span>}
             </div>
           );
         })()}

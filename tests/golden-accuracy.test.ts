@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { buildMatrixAnalytics } from "../src/core/comparison-matrix.js";
-import { exportComparisonMarkdown } from "../src/core/export.js";
+import { exportComparisonCsv, exportComparisonMarkdown } from "../src/core/export.js";
 import {
   applyKnapsackPackageToOptions,
   buildVerifiedAidCatalog,
@@ -1077,12 +1077,209 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     assert.equal(wutSim.semestersToGraduate, 7);
   });
 
-  it("BUG-033 Metadata Distinction: distinguishes 112 catalog program entries from 104 distinct universities and bumps DATASET_VERSION to 2026-12-29.v6", () => {
-    assert.equal(DATASET_VERSION, "2026-12-29.v6");
-    assert.equal(CATALOG_METADATA.datasetVersion, "2026-12-29.v6");
+  it("BUG-033 Metadata Distinction: distinguishes 112 catalog program entries from 104 distinct universities and bumps DATASET_VERSION to 2026-12-29.v7", () => {
+    assert.equal(DATASET_VERSION, "2026-12-29.v7");
+    assert.equal(CATALOG_METADATA.datasetVersion, "2026-12-29.v7");
     assert.equal(CATALOG_METADATA.totalInstitutions, 112);
     assert.equal(CATALOG_METADATA.totalPrograms, 112);
     assert.equal(CATALOG_METADATA.distinctUniversities, 104);
     assert.ok(CATALOG_METADATA.distinctUniversities < CATALOG_METADATA.totalPrograms);
+  });
+
+  it("BUG-034 Global Funding Accounting Invariant: holds exact Applied + Aid + Gap === GrossCost and Applied + Surplus === Available across ALL 112 programs at $0, $5k, and $25k", () => {
+    assert.equal(VERIFIED_INSTITUTIONS.length, 112);
+    for (const annualFamilyContribution of [0, 5_000, 25_000]) {
+      const testProfile: StudentProfile = {
+        ...BASE_PROFILE,
+        annualFamilyContribution,
+      };
+      for (const includeLivingCosts of [false, true]) {
+        for (const inst of VERIFIED_INSTITUTIONS) {
+          const opt = institutionToCollegeOption(inst);
+          const sim = simulateCollegeOption(opt, testProfile, { includeLivingCosts });
+          const aidApplied = sim.totalAidAppliedUsd!;
+          const availableSelf = sim.availableSelfFundingUsd!;
+          const appliedSelf = sim.appliedSelfFundingUsd!;
+          const surplus = sim.surplusFundingUsd!;
+
+          assert.equal(typeof aidApplied, "number");
+          assert.equal(typeof availableSelf, "number");
+          assert.equal(typeof appliedSelf, "number");
+          assert.equal(typeof surplus, "number");
+
+          assert.ok(
+            Math.abs(aidApplied + appliedSelf + sim.totalFundingGapUsd - sim.totalGrossCost) <= 2,
+            `BUG-034 identity failed on ${inst.id} (fam=$${annualFamilyContribution}, living=${includeLivingCosts}): aid(${aidApplied}) + applied(${appliedSelf}) + gap(${sim.totalFundingGapUsd}) !== gross(${sim.totalGrossCost})`,
+          );
+          assert.ok(
+            appliedSelf <= sim.totalGrossCost + 1,
+            `BUG-034 appliedSelf (${appliedSelf}) exceeded totalGrossCost (${sim.totalGrossCost}) on ${inst.id}`,
+          );
+          assert.ok(
+            surplus >= 0,
+            `BUG-034 negative surplus (${surplus}) on ${inst.id}`,
+          );
+          assert.ok(
+            Math.abs(appliedSelf + surplus - availableSelf) <= 2,
+            `BUG-034 conservation failed on ${inst.id}: applied(${appliedSelf}) + surplus(${surplus}) !== available(${availableSelf})`,
+          );
+        }
+      }
+    }
+  });
+
+  it("BUG-034 HUST Standard Surplus Case: separates Applied Self-Funding === Total Cost from Unused Budget Surplus across Simulation, Markdown, and CSV exports", () => {
+    const hustStd = findInstitutionById("hust-standard")!;
+    const opt = institutionToCollegeOption(hustStd);
+    const surplusProfile: StudentProfile = {
+      ...BASE_PROFILE,
+      region: "VN",
+      annualFamilyContribution: 2_360, // $10,620 available over 4.5 yrs vs ~$5,622 tuition
+    };
+    const summary = compareOptions([opt], surplusProfile, { includeLivingCosts: false });
+    const sim = summary.results[0];
+
+    assert.equal(sim.totalAid, 0);
+    assert.equal(sim.totalAidAppliedUsd, 0);
+    assert.equal(sim.totalFundingGapUsd, 0);
+    assert.equal(sim.appliedSelfFundingUsd, sim.totalGrossCost);
+    assert.ok((sim.availableSelfFundingUsd ?? 0) > sim.totalGrossCost);
+    assert.ok((sim.surplusFundingUsd ?? 0) > 0);
+    assert.ok(
+      Math.abs((sim.appliedSelfFundingUsd! + sim.surplusFundingUsd!) - sim.availableSelfFundingUsd!) <= 0.01,
+    );
+
+    // Markdown export must distinguish Applied Self-Funding from Unused Surplus
+    const md = exportComparisonMarkdown(surplusProfile, summary, "USD");
+    assert.match(md, /## Funding Breakdown \(Applied vs\. Surplus\)/);
+    assert.match(md, /Self-Funded Applied/);
+    assert.match(md, /Unused Surplus:/);
+
+    // CSV export must never report total_family_paid exceeding total_gross_cost
+    const csv = exportComparisonCsv(summary, "USD");
+    const dataCols = csv.trimEnd().split("\n")[1].split(",");
+    const csvGross = Number(dataCols[3]);
+    const csvFamilyPaid = Number(dataCols[6]);
+    assert.ok(
+      csvFamilyPaid <= csvGross + 0.01,
+      `CSV total_family_paid (${csvFamilyPaid}) must not exceed total_gross_cost (${csvGross})`,
+    );
+  });
+
+  it("BUG-035 Year-5 Schedule Parity: ComparisonMatrix annualTuitionSchedule exposes ALL simulated years dynamically (3-yr, 4-yr, and 4.5-yr Year 5+)", () => {
+    const hustAi = findInstitutionById("hust-ai-ds")!;
+    const opt = institutionToCollegeOption(hustAi);
+
+    for (const crPerSem of [15, 16]) {
+      const sim = simulateCollegeOption(opt, BASE_PROFILE, {
+        creditsPerSemesterOverride: crPerSem,
+        includeLivingCosts: false,
+      });
+      const matrix = buildMatrixAnalytics(
+        [opt],
+        [sim],
+        VERIFIED_INSTITUTIONS,
+        INSTITUTION_SCHOLARSHIPS,
+        STRONG_UG_HUNTER,
+      );
+      const col = matrix.columns[0];
+      assert.equal(col.annualTuitionSchedule.length, 5, `HUST IT-E10 @ ${crPerSem} cr/sem must expose all 5 years`);
+      assert.equal(col.annualTuitionSchedule[4].year, 5);
+      assert.ok(col.annualTuitionSchedule[4].tuitionUsd > 0, `Year 5 tuition must be > 0 at ${crPerSem} cr/sem`);
+      assert.equal(col.annualTuitionSchedule[4].semestersCount, 1);
+      const scheduleSum = col.annualTuitionSchedule.reduce((s, e) => s + e.tuitionUsd, 0);
+      assert.ok(
+        Math.abs(scheduleSum - sim.totalTuitionFeesUsd) <= 1,
+        `Schedule sum ($${scheduleSum}) must match totalTuitionFeesUsd ($${sim.totalTuitionFeesUsd}) within $1 at ${crPerSem} cr/sem`,
+      );
+    }
+
+    // Verify 3-yr (TUM) and 4-yr (UTokyo) dynamic schedule parity as well
+    const tumOpt = institutionToCollegeOption(findInstitutionById("tum-munich")!);
+    const utokyoOpt = institutionToCollegeOption(findInstitutionById("utokyo-japan")!);
+    const tumSim = simulateCollegeOption(tumOpt, BASE_PROFILE, { includeLivingCosts: false });
+    const utokyoSim = simulateCollegeOption(utokyoOpt, BASE_PROFILE, { includeLivingCosts: false });
+    const mixedMatrix = buildMatrixAnalytics(
+      [tumOpt, utokyoOpt],
+      [tumSim, utokyoSim],
+      VERIFIED_INSTITUTIONS,
+      INSTITUTION_SCHOLARSHIPS,
+      STRONG_UG_HUNTER,
+    );
+    assert.equal(mixedMatrix.columns[0].annualTuitionSchedule.length, 3);
+    assert.equal(mixedMatrix.columns[1].annualTuitionSchedule.length, 4);
+  });
+
+  it("BUG-037 CSV Co-op Earnings Parity: exportComparisonCsv preserves exact aid + work(incl. co-op) + family + gap === grossCost across Co-op schools and all 112 programs", () => {
+    const coopIds = ["northeastern-coop", "waterloo-coop", "fpt-university", "fpt-danang"];
+    const coopOpts = coopIds.map((id) => {
+      const inst = findInstitutionById(id)!;
+      assert.ok(inst, `Missing Co-op institution ${id}`);
+      return institutionToCollegeOption(inst);
+    });
+
+    const zeroFamProfile: StudentProfile = {
+      ...BASE_PROFILE,
+      annualFamilyContribution: 0,
+      workHoursPerWeek: 10,
+      hourlyWage: 12,
+      weeksPerYear: 12,
+    };
+
+    const coopSummary = compareOptions(coopOpts, zeroFamProfile, { includeLivingCosts: true });
+    const coopCsv = exportComparisonCsv(coopSummary, "USD");
+    const coopRows = coopCsv.trimEnd().split("\n").slice(1);
+    assert.equal(coopRows.length, coopIds.length);
+
+    for (let i = 0; i < coopRows.length; i++) {
+      const cols = coopRows[i].split(",");
+      const gross = Number(cols[3]);
+      const aid = Number(cols[4]);
+      const work = Number(cols[5]);
+      const family = Number(cols[6]);
+      const gap = Number(cols[7]);
+      const sim = coopSummary.results[i];
+      assert.ok(
+        Math.abs(aid + work + family + gap - gross) <= 1,
+        `BUG-037 CSV mismatch on ${sim.optionId}: aid(${aid}) + work(${work}) + family(${family}) + gap(${gap}) !== gross(${gross})`,
+      );
+      if (sim.totalCoopEarningsUsd > 0) {
+        assert.ok(
+          work >= sim.totalCoopEarningsUsd || work + family >= sim.appliedSelfFundingUsd! - 0.01,
+          `BUG-037 CSV dropped co-op earnings on ${sim.optionId}: work=${work}, coop=${sim.totalCoopEarningsUsd}`,
+        );
+      }
+    }
+
+    // Verify CSV accounting identity across ALL 112 programs at $0 and $25,000 family contribution
+    for (const fam of [0, 25_000]) {
+      const allOpts = VERIFIED_INSTITUTIONS.map((inst) => institutionToCollegeOption(inst));
+      const summary = compareOptions(
+        allOpts,
+        { ...BASE_PROFILE, annualFamilyContribution: fam },
+        { includeLivingCosts: true },
+      );
+      const csv = exportComparisonCsv(summary, "USD");
+      const lines = csv.trimEnd().split("\n").slice(1);
+      assert.equal(lines.length, VERIFIED_INSTITUTIONS.length);
+      for (const line of lines) {
+        // Parse from end to safely handle commas inside quoted option_name
+        const parts = line.split(",");
+        const n = parts.length;
+        const gross = Number(parts[n - 11]);
+        const aid = Number(parts[n - 10]);
+        const work = Number(parts[n - 9]);
+        const family = Number(parts[n - 8]);
+        const gap = Number(parts[n - 7]);
+        assert.ok(
+          Math.abs(aid + work + family + gap - gross) <= 1,
+          `BUG-037 global CSV mismatch (fam=$${fam}): ${line}`,
+        );
+        assert.ok(
+          work + family <= gross + 1,
+          `BUG-037 CSV self-funded (${work + family}) exceeded gross (${gross}): ${line}`,
+        );
+      }
+    }
   });
 });

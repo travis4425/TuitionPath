@@ -27,6 +27,13 @@ export interface BestEligibleScholarshipInfo {
   grossAidValueUsd: number;
 }
 
+export interface AnnualTuitionScheduleEntry {
+  year: number;
+  tuitionUsd: number;
+  credits: number;
+  semestersCount: number;
+}
+
 export interface MatrixColumnData {
   option: CollegeOption;
   result: SimulationResult;
@@ -52,6 +59,8 @@ export interface MatrixColumnData {
   simulatedCreditsPerSemester: number;
   /** True when projected completion differs from standard program duration/semesters (BUG-032). */
   hasDurationPaceDelta: boolean;
+  /** Full dynamic per-year tuition & credit schedule covering ALL simulated years 1..N (never sliced to 4; BUG-035). */
+  annualTuitionSchedule: AnnualTuitionScheduleEntry[];
   avgAnnualTuitionUsd: number;
   activeNetTuitionUsd: number;
   potentialNetTuitionUsd: number;
@@ -197,6 +206,18 @@ export function buildMatrixAnalytics(
     const hasDurationPaceDelta =
       Math.abs(res.calendarYearsToGraduate - standardDurationYears) > 0.05 ||
       semestersToGraduate !== standardSemesters;
+    // BUG-035: expose ALL simulated years dynamically (Years 1..N including Year 5+) without slicing
+    const annualTuitionSchedule: AnnualTuitionScheduleEntry[] = res.years.map((y) => {
+      const yearSems = res.semesters.filter((s) => s.academicYear === y.year);
+      const credits =
+        Math.round(yearSems.reduce((sum, s) => sum + s.creditsTaken, 0) * 100) / 100;
+      return {
+        year: y.year,
+        tuitionUsd: Math.round(y.tuition * 100) / 100,
+        credits,
+        semestersCount: yearSems.length,
+      };
+    });
     const avgAnnualTuitionUsd = Math.round(
       res.calendarYearsToGraduate > 0
         ? totalPublishedTuitionUsd / res.calendarYearsToGraduate
@@ -307,6 +328,7 @@ export function buildMatrixAnalytics(
       standardCreditsPerSemester,
       simulatedCreditsPerSemester,
       hasDurationPaceDelta,
+      annualTuitionSchedule,
       avgAnnualTuitionUsd,
       activeNetTuitionUsd,
       potentialNetTuitionUsd,
@@ -391,7 +413,7 @@ export function buildMatrixAnalytics(
     nativeNote: hasDiff((c) => c.result.localCurrencyNote ?? c.institution?.localCurrencyNote ?? ""),
     escalation: hasDiff(
       (c) =>
-        `${c.option.tuitionInflationPercent}|${c.result.years.map((y) => Math.round(y.tuition)).join(",")}`,
+        `${c.option.tuitionInflationPercent}|${c.annualTuitionSchedule.map((y) => `${y.year}:${Math.round(y.tuitionUsd)}`).join(",")}`,
     ),
     billing: hasDiff(
       (c) =>

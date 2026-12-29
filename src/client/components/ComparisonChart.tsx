@@ -182,11 +182,30 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
 
         <div className="breakdown-rows">
           {results.map((res) => {
-            const paidSelf = res.totalFamilyPaid + res.totalWorkIncome + res.totalCoopEarningsUsd;
-            const totalBar = Math.max(res.totalAid + paidSelf + res.totalFundingGapUsd, 1);
-            const aidPct = (res.totalAid / totalBar) * 100;
-            const paidPct = (paidSelf / totalBar) * 100;
-            const gapPct = (res.totalFundingGapUsd / totalBar) * 100;
+            const aidApplied =
+              res.totalAidAppliedUsd ?? Math.min(res.totalAid, res.totalGrossCost);
+            const availableSelf =
+              res.availableSelfFundingUsd ??
+              res.totalFamilyPaid + res.totalWorkIncome + res.totalCoopEarningsUsd;
+            const appliedSelf =
+              res.appliedSelfFundingUsd ??
+              Math.max(0, Math.min(availableSelf, res.totalGrossCost - aidApplied));
+            const surplusSelf =
+              res.surplusFundingUsd ?? Math.max(0, availableSelf - appliedSelf);
+            const hasSurplus = surplusSelf >= 1;
+
+            const totalBar = Math.max(
+              res.totalGrossCost > 0
+                ? res.totalGrossCost
+                : aidApplied + appliedSelf + res.totalFundingGapUsd,
+              1,
+            );
+            const aidPct = Math.min(100, (aidApplied / totalBar) * 100);
+            const paidPct = Math.min(100 - aidPct, (appliedSelf / totalBar) * 100);
+            const gapPct = Math.max(
+              0,
+              Math.min(100 - aidPct - paidPct, (res.totalFundingGapUsd / totalBar) * 100),
+            );
 
             return (
               <div key={res.optionId} className="breakdown-row">
@@ -199,12 +218,17 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
                 <div
                   className="breakdown-bar"
                   role="img"
-                  aria-label={t("breakdown.aria", {
-                    name: res.optionName,
-                    aid: formatUsd(res.totalAid),
-                    self: formatUsd(paidSelf),
-                    debt: formatUsd(res.totalFundingGapUsd),
-                  })}
+                  aria-label={
+                    t("breakdown.aria", {
+                      name: res.optionName,
+                      aid: formatUsd(aidApplied),
+                      self: formatUsd(appliedSelf),
+                      debt: formatUsd(res.totalFundingGapUsd),
+                    }) +
+                    (hasSurplus
+                      ? ` (${t("breakdown.availableSelfFig", { v: formatUsd(availableSelf) })}, ${t("breakdown.surplusBadge", { v: formatUsd(surplusSelf) })})`
+                      : "")
+                  }
                 >
                   {aidPct > 0 && (
                     <span className="bk-seg bk-aid" style={{ width: `${aidPct}%` }} />
@@ -217,10 +241,22 @@ export function ComparisonChart({ results, currency }: ComparisonChartProps) {
                   )}
                 </div>
                 <div className="breakdown-figures mono">
-                  <span>{t("breakdown.aidFig", { v: formatUsd(res.totalAid) })}</span>
-                  <span>{t("breakdown.selfFig", { v: formatUsd(paidSelf) })}</span>
+                  <span>{t("breakdown.aidFig", { v: formatUsd(aidApplied) })}</span>
+                  <span>
+                    {hasSurplus
+                      ? t("breakdown.appliedSelfFig", { v: formatUsd(appliedSelf) })
+                      : t("breakdown.selfFig", { v: formatUsd(appliedSelf) })}
+                  </span>
                   <span>{t("breakdown.debtFig", { v: formatUsd(res.totalFundingGapUsd) })}</span>
                 </div>
+                {hasSurplus && (
+                  <div className="breakdown-capacity-note mono">
+                    <span>{t("breakdown.availableSelfFig", { v: formatUsd(availableSelf) })}</span>
+                    <span className="breakdown-surplus-badge">
+                      {t("breakdown.surplusBadge", { v: formatUsd(surplusSelf) })}
+                    </span>
+                  </div>
+                )}
               </div>
             );
           })}

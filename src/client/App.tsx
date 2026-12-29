@@ -1798,10 +1798,7 @@ export function App() {
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
-                          onClick={() => {
-                            setOptions([]);
-                            setAppliedKnapsack(null);
-                          }}
+                          onClick={handleClearAllCompare}
                         >
                           {t("picker.clearAll")}
                         </button>
@@ -1811,28 +1808,40 @@ export function App() {
 
                   {/* Sticky Selected Universities Bar (UX-002 / UX-003) */}
                   {options.length > 0 && (
-                    <div className="selected-sticky-bar" role="region" aria-label="Selected universities">
+                    <div
+                      className="selected-sticky-bar"
+                      role="region"
+                      aria-label={language === "vi" ? "Các trường đang chọn" : "Selected universities"}
+                    >
                       <div className="selected-sticky-chips">
                         <span className="selected-sticky-count mono">
                           {options.length}/{MAX_COMPARE_SCHOOLS}
                         </span>
-                        {options.map((opt) => (
-                          <span key={opt.id} className="selected-school-chip">
+                        {options.map((opt) => {
+                          const baseInst = findBaseInstitution(opt.institutionId ?? opt.id);
+                          const chipLabel = baseInst?.shortName ?? opt.name;
+                          return (
                             <span
-                              className="series-dot"
-                              style={{ backgroundColor: colorByOptionId[opt.id] ?? "#059669" }}
-                            />
-                            <span className="selected-school-chip-name">{opt.name}</span>
-                            <button
-                              type="button"
-                              className="selected-school-chip-x"
-                              aria-label={`${t("picker.remove")} ${opt.name}`}
-                              onClick={() => handleRemoveOption(opt.id, opt.name)}
+                              key={opt.id}
+                              className="selected-school-chip"
+                              title={opt.name}
                             >
-                              ×
-                            </button>
-                          </span>
-                        ))}
+                              <span
+                                className="series-dot"
+                                style={{ backgroundColor: colorByOptionId[opt.id] ?? "#059669" }}
+                              />
+                              <span className="selected-school-chip-name">{chipLabel}</span>
+                              <button
+                                type="button"
+                                className="selected-school-chip-x"
+                                aria-label={`${t("picker.remove")} ${opt.name}`}
+                                onClick={() => handleRemoveOption(opt.id, opt.name)}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          );
+                        })}
                       </div>
                       <button
                         type="button"
@@ -2458,6 +2467,9 @@ export function App() {
                             <div className="inline-kpi-sub">
                               {fastestGradResult?.optionName} ·{" "}
                               {t("kpi.studyTerms", { n: fastestGradResult?.studySemestersCount ?? 8 })}
+                              {fastestGradResult && fastestGradResult.coopSemestersCount > 0
+                                ? t("kpi.coopSuffix", { n: fastestGradResult.coopSemestersCount })
+                                : ""}
                             </div>
                           </div>
 
