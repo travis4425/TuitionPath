@@ -1,6 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { simulateCollegeOption } from "../src/core/finance.js";
+import {
+  buildVerifiedAidCatalog,
+  compareOptions,
+  optimizeAidKnapsack,
+  simulateCollegeOption,
+} from "../src/core/finance.js";
 import {
   VERIFIED_INSTITUTIONS,
   findInstitutionById,
@@ -8,6 +13,7 @@ import {
   institutionToCollegeOption,
 } from "../src/core/institutions.js";
 import {
+  applyScholarshipToOption,
   INSTITUTION_SCHOLARSHIPS,
   evaluateScholarshipReadiness,
   getScholarshipsForInstitution,
@@ -373,5 +379,71 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     assert.equal(lmuSim.totalTuitionFeesUsd, 0);
     assert.ok(lmuSim.totalMandatoryFeesUsd > 0);
     assert.equal(lmuSim.totalGrossCost, lmuSim.totalMandatoryFeesUsd);
+  });
+
+  it("BUG-015: Knapsack optimizer enforces mutual exclusion so GKS (100%) and KAIST Full (100%) NEVER double-count", () => {
+    const kaistOpt = institutionToCollegeOption(findInstitutionById("kaist-korea")!);
+    const catalog = buildVerifiedAidCatalog(kaistOpt, INSTITUTION_SCHOLARSHIPS, {
+      hourlyWage: 7.48,
+      weeksPerYear: 30,
+    });
+
+    const primaryAwards = catalog.filter((i) => i.exclusiveGroup === "primary_tuition_award");
+    assert.ok(primaryAwards.length >= 2, "KAIST catalog should contain >=2 mutually exclusive 100% awards (KAIST + GKS)");
+
+    const optRes = optimizeAidKnapsack(catalog, 20, 10_000);
+    const chosenPrimary = optRes.selectedItems.filter(
+      (i) => i.exclusiveGroup === "primary_tuition_award",
+    );
+    assert.equal(
+      chosenPrimary.length,
+      1,
+      `Must pick AT MOST 1 primary 100% tuition award (got ${chosenPrimary.map((x) => x.id).join(", ")})`,
+    );
+    const totalWaiverPct = optRes.selectedItems.reduce(
+      (sum, i) => sum + (i.tuitionWaiverPercent ?? 0),
+      0,
+    );
+    assert.ok(totalWaiverPct <= 100, `Combined tuition waiver cannot exceed 100%, got ${totalWaiverPct}%`);
+    assert.ok((optRes.excludedConflictsCount ?? 0) >= 1, "Must record excluded conflicting award count");
+  });
+
+  it("BUG-016: Hypothetical unconfirmed scholarship does not produce guaranteed savings claims in playbook", () => {
+    const kaistBase = institutionToCollegeOption(findInstitutionById("kaist-korea")!);
+    const utokyoBase = institutionToCollegeOption(findInstitutionById("utokyo-japan")!);
+    const kaistSchol = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "kaist-intl-full")!;
+    const kaistWithHyp = applyScholarshipToOption(kaistBase, kaistSchol);
+
+    const summary = compareOptions([kaistWithHyp, utokyoBase], BASE_PROFILE);
+    const kaistSim = summary.results.find((r) => r.optionId === kaistWithHyp.id)!;
+    const utokyoSim = summary.results.find((r) => r.optionId === utokyoBase.id)!;
+
+    assert.equal(kaistSim.fundingCertainty, "hypothetical");
+    assert.equal(utokyoSim.fundingCertainty, "guaranteed");
+
+    const arb = summary.playbook.find((a) => a.id === "pathway-arbitrage");
+    if (arb && summary.lowestDebtOptionId === kaistWithHyp.id) {
+      assert.match(arb.title, /hypothetical/i, "Arbitrage playbook title must disclose hypothetical aid");
+      assert.match(arb.detail, /unconfirmed|conditional/i, "Arbitrage detail must disclose unconfirmed aid");
+    }
+  });
+
+  it("BUG-018: Optimizer stops immediately with 0 items and 0 work hours when Funding Gap is already $0", () => {
+    const kaistOpt = institutionToCollegeOption(findInstitutionById("kaist-korea")!);
+    const catalog = buildVerifiedAidCatalog(kaistOpt, INSTITUTION_SCHOLARSHIPS, {
+      hourlyWage: 7.48,
+      weeksPerYear: 30,
+    });
+
+    const zeroGap = optimizeAidKnapsack(catalog, 20, 0);
+    assert.equal(zeroGap.selectedItems.length, 0);
+    assert.equal(zeroGap.totalAnnualValueUsd, 0);
+    assert.equal(zeroGap.totalWeeklyHours, 0);
+    assert.equal(zeroGap.stopReason, "already_funded");
+
+    // When a single 0-hour scholarship already closes the entire gap, optimizer adds ZERO part-time work hours
+    const smallGap = optimizeAidKnapsack(catalog, 20, 6_000);
+    assert.equal(smallGap.totalWeeklyHours, 0, "Should not add unnecessary work hours when 1 scholarship closes the gap");
+    assert.equal(smallGap.stopReason, "gap_closed_min_hours");
   });
 });

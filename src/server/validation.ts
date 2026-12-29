@@ -658,6 +658,35 @@ function validateAidItem(raw: unknown, index: number): ValidationResult<AidItem>
     notes = trimmedNotes;
   }
 
+  let exclusiveGroup: string | undefined;
+  if (raw.exclusiveGroup !== undefined) {
+    const eg = validateNonEmptyString(raw.exclusiveGroup, `${prefix}.exclusiveGroup`, 64);
+    if (!eg.ok) return eg;
+    exclusiveGroup = eg.value;
+  }
+
+  let tuitionWaiverPercent: number | undefined;
+  if (raw.tuitionWaiverPercent !== undefined) {
+    const tw = validateFiniteNumber(raw.tuitionWaiverPercent, `${prefix}.tuitionWaiverPercent`, {
+      min: 0,
+      max: 100,
+    });
+    if (!tw.ok) return tw;
+    tuitionWaiverPercent = tw.value;
+  }
+
+  let certainty: AidItem["certainty"];
+  if (raw.certainty !== undefined) {
+    if (
+      raw.certainty !== "guaranteed" &&
+      raw.certainty !== "conditional" &&
+      raw.certainty !== "hypothetical"
+    ) {
+      return { ok: false, error: `${prefix}.certainty is invalid` };
+    }
+    certainty = raw.certainty;
+  }
+
   return {
     ok: true,
     value: {
@@ -667,6 +696,9 @@ function validateAidItem(raw: unknown, index: number): ValidationResult<AidItem>
       annualValueUsd: annualValueUsd.value,
       weeklyHours: weeklyHours.value,
       ...(notes !== undefined ? { notes } : {}),
+      ...(exclusiveGroup !== undefined ? { exclusiveGroup } : {}),
+      ...(tuitionWaiverPercent !== undefined ? { tuitionWaiverPercent } : {}),
+      ...(certainty !== undefined ? { certainty } : {}),
     },
   };
 }

@@ -771,6 +771,17 @@ export function simulateCollegeOption(
       ? "moderate"
       : "low";
 
+  const hasUnconfirmedAid =
+    Boolean(option.activeScholarshipId) ||
+    fullMeritPerYear > 0 ||
+    percentWaiver > 0 ||
+    oneTimeEntryGrant > 0;
+  const fundingCertainty: SimulationResult["fundingCertainty"] = hasUnconfirmedAid
+    ? "hypothetical"
+    : fullNeedPerYear > 0
+      ? "conditional"
+      : "guaranteed";
+
   return {
     optionId: option.id,
     optionName: option.name,
@@ -825,6 +836,7 @@ export function simulateCollegeOption(
     totalFundingGapUsd,
     annualFundingGapUsd,
     costToSalaryMultiple,
+    fundingCertainty,
     visaPof,
     effectiveWorkHoursPerWeek,
     legalWorkHourCap,
@@ -861,17 +873,25 @@ export function generateActionPlaybook(
   const currentFailed =
     summary.appliedWhatIf.failedOrRetakenCreditsOverride ?? profile.failedOrRetakenCredits ?? 0;
 
-  // 1. Pathway arbitrage recommendation (pure Funding Gap comparison — zero bank loan assumptions)
+  // 1. Pathway arbitrage recommendation (BUG-016: never present hypothetical unconfirmed aid as guaranteed savings)
   if (summary.maxDebtSavingsUsd > 0 && highestGapResult.optionId !== lowestGapResult.optionId) {
+    const isHypothetical = lowestGapResult.fundingCertainty === "hypothetical";
+    const awardLabel = lowestGapResult.activeScholarshipName ?? "unconfirmed scholarship";
     actions.push({
       id: "pathway-arbitrage",
       category: "arbitrage",
       priority: "high",
-      title: `Choose ${lowestGapResult.optionName} over ${highestGapResult.optionName}`,
+      title: isHypothetical
+        ? `Hypothetical: ${lowestGapResult.optionName} (if awarded ${awardLabel})`
+        : `Choose ${lowestGapResult.optionName} over ${highestGapResult.optionName}`,
       impactUsd: summary.maxDebtSavingsUsd,
-      impactLabel: `Save ${formatAlertUsd(summary.maxDebtSavingsUsd)} gap`,
+      impactLabel: isHypothetical
+        ? `Up to ${formatAlertUsd(summary.maxDebtSavingsUsd)} (hypothetical)`
+        : `Save ${formatAlertUsd(summary.maxDebtSavingsUsd)} gap`,
       targetOptionName: lowestGapResult.optionName,
-      detail: `Cuts total unfunded gap from ${formatAlertUsd(highestGapResult.totalFundingGapUsd)} to ${formatAlertUsd(lowestGapResult.totalFundingGapUsd)} (saving ${formatAlertUsd(summary.maxDebtSavingsUsd)} out-of-pocket).`,
+      detail: isHypothetical
+        ? `Conditional on winning unconfirmed aid (${awardLabel}): could cut unfunded gap from ${formatAlertUsd(highestGapResult.totalFundingGapUsd)} to ${formatAlertUsd(lowestGapResult.totalFundingGapUsd)}. Verify baseline unassisted costs before committing.`
+        : `Cuts total unfunded gap from ${formatAlertUsd(highestGapResult.totalFundingGapUsd)} to ${formatAlertUsd(lowestGapResult.totalFundingGapUsd)} (saving ${formatAlertUsd(summary.maxDebtSavingsUsd)} out-of-pocket).`,
       params: {
         best: lowestGapResult.optionName,
         worst: highestGapResult.optionName,
@@ -1105,11 +1125,12 @@ export function buildVerifiedAidCatalog(
   const policy = getCountryPolicy(region);
   const instId = option.institutionId ?? option.id;
 
-  // Group 1: Real verified scholarships (0 hrs/wk) matching this school or nationwide in its region
+  // Group 1: Real undergraduate-compatible scholarships (0 hrs/wk) with mutual-exclusion groups (BUG-015)
   const matching = scholarships.filter(
     (s) =>
-      s.institutionIds.includes(instId) ||
-      (Boolean(s.nationwide) && s.regions.includes(region)),
+      s.degreeLevel !== "master" &&
+      (s.institutionIds.includes(instId) ||
+        (Boolean(s.nationwide) && s.regions.includes(region))),
   );
   const seenSchol = new Set<string>();
   for (const s of matching.slice(0, 6)) {
@@ -1118,6 +1139,8 @@ export function buildVerifiedAidCatalog(
     const waiverUsd = round2((option.annualTuitionYears1To2 * s.tuitionPercentWaiver) / 100);
     const annualVal = round2(waiverUsd + s.annualFixedUsd);
     if (annualVal <= 0) continue;
+    const isPrimaryNonStackable =
+      s.tuitionPercentWaiver >= 50 || s.provider === "Government";
     items.push({
       id: `schol-${s.id}`,
       name: s.name,
@@ -1127,6 +1150,9 @@ export function buildVerifiedAidCatalog(
       notes: s.coverageSummary,
       sourceKind: "verified_scholarship",
       officialUrl: s.officialUrl,
+      ...(isPrimaryNonStackable ? { exclusiveGroup: "primary_tuition_award" } : {}),
+      tuitionWaiverPercent: s.tuitionPercentWaiver,
+      certainty: "hypothetical",
     });
   }
 
@@ -1185,9 +1211,12 @@ export function buildVerifiedAidCatalog(
 }
 
 /**
- * Exact 0/1 dynamic-programming knapsack maximizing total annual aid/work
- * funding subject to integer-ceiling weekly work hours <= floor(maxWeeklyHours).
- * Capacity is capped safely at 48 hrs/week and non-finite entries are excluded.
+ * Multiple-Choice / Mutual-Exclusion 0/1 Knapsack optimizer (BUG-015 & BUG-018):
+ *  1) Stops immediately with 0 items & 0 work hours when targetGapUsd <= 0 (already funded).
+ *  2) Enforces strict mutual exclusion per `exclusiveGroup` (at most 1 primary full-tuition award
+ *     such as GKS vs KAIST Full Scholarship) and caps combined `tuitionWaiverPercent <= 100%`.
+ *  3) Minimizes weekly work hours once `targetGapUsd` is closed (never recommends extra work hours
+ *     when scholarships already cover 100% of the gap).
  */
 export function optimizeAidKnapsack(
   items: AidItem[],
@@ -1197,6 +1226,22 @@ export function optimizeAidKnapsack(
   const safeMaxHours = Number.isFinite(maxWeeklyHours) ? Math.max(0, maxWeeklyHours) : 0;
   const capacity = Math.min(MAX_KNAPSACK_WEEKLY_HOURS, Math.floor(safeMaxHours));
   const safeTargetGap = Number.isFinite(targetGapUsd) ? round2(Math.max(0, targetGapUsd)) : 0;
+
+  // BUG-018 fix: When funding gap is already $0, stop immediately (0 extra scholarships, 0 extra work hours)
+  if (safeTargetGap <= 0) {
+    return {
+      selectedItems: [],
+      totalAnnualValueUsd: 0,
+      totalWeeklyHours: 0,
+      maxWeeklyHours: safeMaxHours,
+      targetGapUsd: 0,
+      remainingGapUsd: 0,
+      gapCoveredPercent: 100,
+      excludedConflictsCount: 0,
+      stopReason: "already_funded",
+      exclusivityNote: "Funding gap is already $0 — no additional aid or part-time work needed.",
+    };
+  }
 
   const validItems = items.filter(
     (item) =>
@@ -1208,33 +1253,110 @@ export function optimizeAidKnapsack(
   const zeroHourItems = validItems.filter((item) => item.weeklyHours === 0);
   const positiveHourItems = validItems.filter((item) => item.weeklyHours > 0);
 
-  const itemCount = positiveHourItems.length;
-  const dp: number[][] = Array.from({ length: itemCount + 1 }, () =>
-    new Array<number>(capacity + 1).fill(0),
-  );
+  // BUG-015 fix: Resolve mutually exclusive 0-hour scholarship groups (max 1 per group) + max 100% tuition coverage
+  let excludedConflictsCount = 0;
+  const bestByGroup = new Map<string, AidItem>();
+  const ungroupedZero: AidItem[] = [];
 
-  for (let i = 1; i <= itemCount; i++) {
-    const item = positiveHourItems[i - 1];
-    const weight = Math.ceil(item.weeklyHours);
-    const value = item.annualValueUsd;
-    for (let w = 0; w <= capacity; w++) {
-      const skip = dp[i - 1][w];
-      if (weight <= w) {
-        const take = dp[i - 1][w - weight] + value;
-        dp[i][w] = take > skip ? take : skip;
+  for (const item of zeroHourItems) {
+    if (item.exclusiveGroup) {
+      const prev = bestByGroup.get(item.exclusiveGroup);
+      if (!prev) {
+        bestByGroup.set(item.exclusiveGroup, item);
       } else {
-        dp[i][w] = skip;
+        excludedConflictsCount += 1;
+        if (item.annualValueUsd > prev.annualValueUsd) {
+          bestByGroup.set(item.exclusiveGroup, item);
+        }
       }
+    } else {
+      ungroupedZero.push(item);
     }
   }
 
-  const chosenIds = new Set<string>(zeroHourItems.map((item) => item.id));
-  let remainingCapacity = capacity;
-  for (let i = itemCount; i >= 1; i--) {
-    if (dp[i][remainingCapacity] > dp[i - 1][remainingCapacity]) {
+  const zeroCandidates = [...bestByGroup.values(), ...ungroupedZero].sort(
+    (a, b) => b.annualValueUsd - a.annualValueUsd,
+  );
+
+  const chosenZeroItems: AidItem[] = [];
+  let zeroHourTotal = 0;
+  let combinedTuitionWaiverPct = 0;
+
+  for (const item of zeroCandidates) {
+    // Stop adding further unconfirmed 0-hour scholarships once funding gap is already closed
+    if (zeroHourTotal >= safeTargetGap && chosenZeroItems.length > 0) {
+      excludedConflictsCount += 1;
+      continue;
+    }
+    const itemWaiver = Math.max(0, item.tuitionWaiverPercent ?? 0);
+    if (itemWaiver > 0 && combinedTuitionWaiverPct + itemWaiver > 100) {
+      excludedConflictsCount += 1;
+      continue;
+    }
+    chosenZeroItems.push(item);
+    zeroHourTotal = round2(zeroHourTotal + item.annualValueUsd);
+    combinedTuitionWaiverPct += itemWaiver;
+  }
+
+  const chosenIds = new Set<string>(chosenZeroItems.map((item) => item.id));
+  const gapAfterZeroHour = round2(Math.max(0, safeTargetGap - zeroHourTotal));
+
+  let stopReason: OptimizationResult["stopReason"] = "max_valid_funding";
+
+  if (gapAfterZeroHour <= 0) {
+    // Scholarships already closed the gap -> add ZERO part-time work hours!
+    stopReason = "gap_closed_min_hours";
+  } else if (positiveHourItems.length > 0 && capacity > 0) {
+    const itemCount = positiveHourItems.length;
+    const dp: number[][] = Array.from({ length: itemCount + 1 }, () =>
+      new Array<number>(capacity + 1).fill(0),
+    );
+
+    for (let i = 1; i <= itemCount; i++) {
       const item = positiveHourItems[i - 1];
-      chosenIds.add(item.id);
-      remainingCapacity -= Math.ceil(item.weeklyHours);
+      const weight = Math.ceil(item.weeklyHours);
+      const value = item.annualValueUsd;
+      for (let w = 0; w <= capacity; w++) {
+        const skip = dp[i - 1][w];
+        if (weight <= w) {
+          const take = dp[i - 1][w - weight] + value;
+          dp[i][w] = take > skip ? take : skip;
+        } else {
+          dp[i][w] = skip;
+        }
+      }
+    }
+
+    // BUG-018: Pick minimum weekly work hours that closes the remaining gap; else max funding at fewest hours
+    let bestW = 0;
+    let closedGap = false;
+    for (let w = 0; w <= capacity; w++) {
+      if (dp[itemCount][w] >= gapAfterZeroHour) {
+        bestW = w;
+        closedGap = true;
+        break;
+      }
+    }
+    if (closedGap) {
+      stopReason = "gap_closed_min_hours";
+    } else {
+      let bestVal = -1;
+      for (let w = 0; w <= capacity; w++) {
+        if (dp[itemCount][w] > bestVal) {
+          bestVal = dp[itemCount][w];
+          bestW = w;
+        }
+      }
+      stopReason = "max_valid_funding";
+    }
+
+    let remainingCapacity = bestW;
+    for (let i = itemCount; i >= 1; i--) {
+      if (dp[i][remainingCapacity] > dp[i - 1][remainingCapacity]) {
+        const item = positiveHourItems[i - 1];
+        chosenIds.add(item.id);
+        remainingCapacity -= Math.ceil(item.weeklyHours);
+      }
     }
   }
 
@@ -1251,6 +1373,13 @@ export function optimizeAidKnapsack(
       ? 100
       : round2(Math.min(100, (totalAnnualValueUsd / safeTargetGap) * 100));
 
+  const exclusivityNote =
+    excludedConflictsCount > 0
+      ? `Mutual exclusion enforced: excluded ${excludedConflictsCount} overlapping/redundant award(s) (max 1 primary full-tuition award, <=100% tuition coverage).`
+      : stopReason === "gap_closed_min_hours"
+        ? "Stopped at minimum weekly work hours needed to close the funding gap."
+        : undefined;
+
   return {
     selectedItems,
     totalAnnualValueUsd,
@@ -1259,6 +1388,9 @@ export function optimizeAidKnapsack(
     targetGapUsd: safeTargetGap,
     remainingGapUsd,
     gapCoveredPercent,
+    excludedConflictsCount,
+    stopReason,
+    ...(exclusivityNote ? { exclusivityNote } : {}),
   };
 }
 

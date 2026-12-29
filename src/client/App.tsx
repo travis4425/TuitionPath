@@ -239,6 +239,9 @@ export function App() {
   const [inlineMajor, setInlineMajor] = useState<"ALL" | MajorField>("ALL");
   const [inlineVnCity, setInlineVnCity] = useState<(typeof VN_CITIES)[number]>("ALL");
   const [inlineQuery, setInlineQuery] = useState("");
+  const [selectorPage, setSelectorPage] = useState(1);
+  const [selectorOpen, setSelectorOpen] = useState(true);
+  const SELECTOR_PAGE_SIZE = 6;
   const [guideOpen, setGuideOpen] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
     try {
@@ -250,7 +253,7 @@ export function App() {
 
   const [profile, setProfile] = useState<StudentProfile>(DEFAULT_PROFILE);
   const [hunter, setHunter] = useState<StudentHunterProfile>(DEFAULT_HUNTER);
-  const [profileEditorOpen, setProfileEditorOpen] = useState(true);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
 
   // Start with ZERO default schools — user freely chooses 1 to 5 universities.
   const [options, setOptions] = useState<CollegeOption[]>([]);
@@ -1756,17 +1759,94 @@ export function App() {
                         {t("picker.subtitle", { total: institutions.length })}
                       </p>
                     </div>
-                    {options.length > 0 && (
+                    <div className="selector-header-actions">
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
-                        onClick={handleClearAllCompare}
+                        aria-expanded={selectorOpen}
+                        onClick={() => setSelectorOpen((v) => !v)}
                       >
-                        {t("picker.clearAll")}
+                        {selectorOpen
+                          ? language === "vi"
+                            ? "Thu gọn danh sách chọn"
+                            : "Collapse selector"
+                          : language === "vi"
+                            ? "Mở chọn thêm trường"
+                            : "Open school selector"}
                       </button>
-                    )}
+                      {options.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-apply-schol btn-sm"
+                          onClick={() =>
+                            document
+                              .getElementById("scenarios-heading")
+                              ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                          }
+                        >
+                          {language === "vi"
+                            ? `So sánh ${options.length} trường ↓`
+                            : `Compare ${options.length} schools ↓`}
+                        </button>
+                      )}
+                      {options.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => {
+                            setOptions([]);
+                            setAppliedKnapsack(null);
+                          }}
+                        >
+                          {t("picker.clearAll")}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
+                  {/* Sticky Selected Universities Bar (UX-002 / UX-003) */}
+                  {options.length > 0 && (
+                    <div className="selected-sticky-bar" role="region" aria-label="Selected universities">
+                      <div className="selected-sticky-chips">
+                        <span className="selected-sticky-count mono">
+                          {options.length}/{MAX_COMPARE_SCHOOLS}
+                        </span>
+                        {options.map((opt) => (
+                          <span key={opt.id} className="selected-school-chip">
+                            <span
+                              className="series-dot"
+                              style={{ backgroundColor: colorByOptionId[opt.id] ?? "#059669" }}
+                            />
+                            <span className="selected-school-chip-name">{opt.name}</span>
+                            <button
+                              type="button"
+                              className="selected-school-chip-x"
+                              aria-label={`${t("picker.remove")} ${opt.name}`}
+                              onClick={() => handleRemoveOption(opt.id, opt.name)}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-apply-schol btn-sm"
+                        onClick={() => {
+                          setSelectorOpen(false);
+                          document
+                            .getElementById("scenarios-heading")
+                            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                      >
+                        {language === "vi"
+                          ? `Xem bảng so sánh (${options.length}) ↓`
+                          : `Jump to Comparison (${options.length}) ↓`}
+                      </button>
+                    </div>
+                  )}
+
+                  {selectorOpen && (
                   <div className="directory-inline-panel">
                     <div className="region-pills modal-pills" role="group" aria-label={t("hub.continentAria")}>
                       <button
@@ -1777,6 +1857,7 @@ export function App() {
                           setInlineContinent("ALL");
                           setInlineRegion("ALL");
                           setInlineVnCity("ALL");
+                          setSelectorPage(1);
                         }}
                       >
                         {`${t("continent.ALL")} (${institutions.length})`}
@@ -1791,6 +1872,7 @@ export function App() {
                             setInlineContinent(c);
                             setInlineRegion("ALL");
                             setInlineVnCity("ALL");
+                            setSelectorPage(1);
                           }}
                         >
                           {`${t(`continent.${c}` as TKey)} (${instContinentCounts[c]})`}
@@ -1805,7 +1887,10 @@ export function App() {
                         aria-label={t("explorer.searchPlaceholder")}
                         placeholder={t("explorer.searchPlaceholder")}
                         value={inlineQuery}
-                        onChange={(e) => setInlineQuery(e.target.value)}
+                        onChange={(e) => {
+                          setInlineQuery(e.target.value);
+                          setSelectorPage(1);
+                        }}
                       />
 
                       <select
@@ -1816,6 +1901,7 @@ export function App() {
                           const next = e.target.value as "ALL" | RegionCode;
                           setInlineRegion(next);
                           setInlineVnCity("ALL");
+                          setSelectorPage(1);
                         }}
                       >
                         <option value="ALL">
@@ -1909,7 +1995,18 @@ export function App() {
                     </div>
 
                     <div className="catalog-grid">
-                      {filteredInlineInstitutions.map((inst) => {
+                      {(() => {
+                        const totalPages = Math.max(
+                          1,
+                          Math.ceil(filteredInlineInstitutions.length / SELECTOR_PAGE_SIZE),
+                        );
+                        const safePage = Math.min(selectorPage, totalPages);
+                        const startIdx = (safePage - 1) * SELECTOR_PAGE_SIZE;
+                        const pageInsts = filteredInlineInstitutions.slice(
+                          startIdx,
+                          startIdx + SELECTOR_PAGE_SIZE,
+                        );
+                        return pageInsts.map((inst) => {
                         const instSchols = filterScholarshipsForInstitution(
                           scholarships,
                           inst.id,
@@ -2057,12 +2154,57 @@ export function App() {
                             </div>
                           </div>
                         );
-                      })}
+                      });
+                      })()}
                       {filteredInlineInstitutions.length === 0 && (
                         <p className="empty-state">{t("catalog.empty")}</p>
                       )}
                     </div>
+
+                    {filteredInlineInstitutions.length > SELECTOR_PAGE_SIZE && (() => {
+                      const totalPages = Math.max(
+                        1,
+                        Math.ceil(filteredInlineInstitutions.length / SELECTOR_PAGE_SIZE),
+                      );
+                      const safePage = Math.min(selectorPage, totalPages);
+                      const fromN = (safePage - 1) * SELECTOR_PAGE_SIZE + 1;
+                      const toN = Math.min(
+                        safePage * SELECTOR_PAGE_SIZE,
+                        filteredInlineInstitutions.length,
+                      );
+                      return (
+                        <nav
+                          className="selector-pagination"
+                          aria-label={language === "vi" ? "Phân trang danh sách trường" : "University list pagination"}
+                        >
+                          <span className="selector-page-info mono">
+                            {language === "vi"
+                              ? `Hiển thị ${fromN}–${toN} / ${filteredInlineInstitutions.length} trường · Trang ${safePage}/${totalPages}`
+                              : `Showing ${fromN}–${toN} of ${filteredInlineInstitutions.length} schools · Page ${safePage}/${totalPages}`}
+                          </span>
+                          <div className="selector-page-btns">
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={safePage <= 1}
+                              onClick={() => setSelectorPage((p) => Math.max(1, p - 1))}
+                            >
+                              {language === "vi" ? "← Trước" : "← Prev"}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={safePage >= totalPages}
+                              onClick={() => setSelectorPage((p) => Math.min(totalPages, p + 1))}
+                            >
+                              {language === "vi" ? "Sau →" : "Next →"}
+                            </button>
+                          </div>
+                        </nav>
+                      );
+                    })()}
                   </div>
+                  )}
                 </section>
 
                 <section className="scenarios-section" aria-labelledby="scenarios-heading">

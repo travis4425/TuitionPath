@@ -154,6 +154,12 @@ export function KnapsackPanel({
         </div>
       )}
 
+      {optimization?.exclusivityNote && (
+        <div className="schol-unverified-box" role="note" style={{ marginBottom: 12 }}>
+          <span>ⓘ {optimization.exclusivityNote}</span>
+        </div>
+      )}
+
       <div className="knapsack-top-grid">
         <div className="knapsack-control-box">
           <div className="slider-label-row">

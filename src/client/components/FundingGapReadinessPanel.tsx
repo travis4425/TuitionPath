@@ -68,6 +68,7 @@ export function FundingGapReadinessPanel({
                 ? t("gap.pofPass")
                 : t("gap.pofShortfall", { amount: money(pof.shortfallUsd) });
 
+          const isHypothetical = res.fundingCertainty === "hypothetical";
           return (
             <article key={res.optionId} className={`dti-card ${statusClass}`}>
               <div className="dti-card-head">
@@ -81,15 +82,35 @@ export function FundingGapReadinessPanel({
                 <span className={`dti-band-pill ${pillClass}`}>{pillLabel}</span>
               </div>
 
+              {isHypothetical && (
+                <div className="schol-unverified-box" role="note" style={{ marginBottom: 8 }}>
+                  <span>
+                    ⓘ{" "}
+                    {language === "vi"
+                      ? `Kịch bản giả định (Chưa có thư cấp học bổng: ${res.activeScholarshipName ?? "HB đang mô phỏng"}) — không phải tài trợ đảm bảo.`
+                      : `Hypothetical scenario (unconfirmed award: ${res.activeScholarshipName ?? "simulated scholarship"}) — not guaranteed funding.`}
+                  </span>
+                </div>
+              )}
+
               <div className="dti-meter-wrap">
                 <div className="dti-meter-top">
                   <span className="dti-meter-value mono">
                     {t("gap.coveredLabel", { pct: coveredPct })}
+                    {isHypothetical
+                      ? language === "vi"
+                        ? " (giả định)"
+                        : " (hypothetical)"
+                      : ""}
                   </span>
                   <span className="dti-meter-scale mono">
                     {res.totalFundingGapUsd > 0
                       ? t("gap.gapAmtShort", { amount: money(res.totalFundingGapUsd) })
-                      : t("gap.fullyFunded")}
+                      : isHypothetical
+                        ? language === "vi"
+                          ? "Đủ 100% (Giả định — Chờ kết quả HB)"
+                          : "100% Covered (Hypothetical — Pending Award)"
+                        : t("gap.fullyFunded")}
                   </span>
                 </div>
                 <div

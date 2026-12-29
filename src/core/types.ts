@@ -609,6 +609,8 @@ export interface SimulationResult {
   annualFundingGapUsd: number;
   /** Total outlay (family + work + unfunded gap) divided by expected gross starting salary (no $12k floor distortion). */
   costToSalaryMultiple: number;
+  /** Distinguishes guaranteed baseline costs from hypothetical scenarios containing unconfirmed scholarships (BUG-016). */
+  fundingCertainty?: "guaranteed" | "conditional" | "hypothetical";
   /** Official Year-1 Visa Proof-of-Funds readiness check (excludes future part-time wages). */
   visaPof: VisaPofEvaluation;
   /** Actual weekly work hours applied after host-country legal cap clamping. */
@@ -848,6 +850,12 @@ export interface AidItem {
   notes?: string;
   sourceKind?: "verified_scholarship" | "legal_work_scenario" | "user_custom";
   officialUrl?: string;
+  /** Items sharing an exclusiveGroup (e.g. "primary_tuition_award") are mutually exclusive — at most 1 may be selected (BUG-015). */
+  exclusiveGroup?: string;
+  /** Percentage of annual tuition covered (0–100); combined selected tuition coverage is capped at 100% (BUG-015). */
+  tuitionWaiverPercent?: number;
+  /** Certainty tier of this funding source (BUG-016). */
+  certainty?: "guaranteed" | "conditional" | "hypothetical";
 }
 
 export interface OptimizationResult {
@@ -858,6 +866,11 @@ export interface OptimizationResult {
   targetGapUsd: number;
   remainingGapUsd: number;
   gapCoveredPercent: number;
+  /** Number of mutually exclusive or >100%-tuition-overlap items excluded to prevent double-counting (BUG-015). */
+  excludedConflictsCount?: number;
+  /** Stopping reason explaining optimizer goal termination (BUG-018). */
+  stopReason?: "already_funded" | "gap_closed_min_hours" | "max_valid_funding";
+  exclusivityNote?: string;
 }
 
 export interface AppliedKnapsackState {

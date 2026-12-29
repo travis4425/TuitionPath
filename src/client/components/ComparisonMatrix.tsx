@@ -33,6 +33,7 @@ interface ComparisonMatrixProps {
 }
 
 type GroupKey = "tuition" | "scholarships" | "program" | "policies";
+type DashboardTab = "overview" | "tuition" | "scholarships" | "visa_work" | "all";
 
 interface MatrixRowDef {
   id: MatrixRowId;
@@ -68,6 +69,7 @@ export function ComparisonMatrix({
   onJumpToScholarships,
 }: ComparisonMatrixProps) {
   const { language, t } = useI18nTheme();
+  const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
   const [differencesOnly, setDifferencesOnly] = useState(false);
   const [pinnedBaselineId, setPinnedBaselineId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Record<GroupKey, boolean>>({
@@ -199,10 +201,26 @@ export function ComparisonMatrix({
                     </div>
                   )}
                   <div className="is-coa-total">
-                    <dt>{language === "vi" ? "Tổng chi phí (COA)" : "Total COA"}</dt>
+                    <dt>
+                      {r.totalLivingCostUsd > 0
+                        ? language === "vi"
+                          ? "Tổng chi phí (COA)"
+                          : "Total COA"
+                        : language === "vi"
+                          ? "Tổng học phí & phí (chưa gồm sinh hoạt)"
+                          : "Total Academic Cost (Excl. Living)"}
+                    </dt>
                     <dd>{money(r.totalGrossCost)}</dd>
                   </div>
                 </dl>
+                {r.fundingCertainty === "hypothetical" && (
+                  <div className="matrix-hypothetical-tag">
+                    ⓘ{" "}
+                    {language === "vi"
+                      ? "Đang áp dụng HB giả định"
+                      : "Hypothetical aid active"}
+                  </div>
+                )}
                 <div className="matrix-delta-row">
                   {columns.length >= 2 && (
                     <span
@@ -766,6 +784,30 @@ export function ComparisonMatrix({
         )}
       </div>
 
+      {/* 5-Tab Progressive Disclosure Comparison Dashboard Navigation (UX-007 / UX-008) */}
+      <div className="matrix-tabs-bar" role="tablist" aria-label={t("scenarios.heading")}>
+        {(
+          [
+            { id: "overview", vi: "Tổng quan", en: "Overview" },
+            { id: "tuition", vi: "Học phí & Phí", en: "Tuition & Fees" },
+            { id: "scholarships", vi: "Học bổng", en: "Scholarships" },
+            { id: "visa_work", vi: "Visa & Làm thêm", en: "Visa & Work" },
+            { id: "all", vi: "Tất cả chỉ số", en: "All Metrics" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            className={`matrix-tab-pill ${activeTab === tab.id ? "is-active" : ""}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {language === "vi" ? tab.vi : tab.en}
+          </button>
+        ))}
+      </div>
+
       {/* Matrix Toolbar */}
       <div className="matrix-toolbar">
         <label className="matrix-diff-toggle">
@@ -848,44 +890,77 @@ export function ComparisonMatrix({
           </thead>
 
           <tbody>
-            {groups.map((group) => {
-              const isCollapsed = collapsed[group.key];
-              const visibleRows = differencesOnly
-                ? group.rows.filter((r) => rowHasDifference[r.id])
-                : group.rows;
+            {(() => {
+              const OVERVIEW_ROW_IDS = new Set<MatrixRowId>([
+                "totalTuition",
+                "potentialNet",
+                "duration",
+                "visaPof",
+              ]);
+              const visibleGroups =
+                activeTab === "overview"
+                  ? [
+                      {
+                        key: "tuition" as GroupKey,
+                        titleKey: "matrix.groupTuition" as TKey,
+                        rows: groups
+                          .flatMap((g) => g.rows)
+                          .filter((r) => OVERVIEW_ROW_IDS.has(r.id)),
+                      },
+                    ]
+                  : activeTab === "tuition"
+                    ? groups.filter((g) => g.key === "tuition" || g.key === "program")
+                    : activeTab === "scholarships"
+                      ? groups.filter((g) => g.key === "scholarships")
+                      : activeTab === "visa_work"
+                        ? groups.filter((g) => g.key === "policies")
+                        : groups;
 
-              return (
-                <FragmentGroup
-                  key={group.key}
-                  colSpan={columns.length + 1}
-                  title={t(group.titleKey)}
-                  collapsed={isCollapsed}
-                  onToggle={() => toggleGroup(group.key)}
-                  emptyNote={
-                    !isCollapsed && visibleRows.length === 0 ? t("matrix.allIdentical") : undefined
-                  }
-                >
-                  {!isCollapsed &&
-                    visibleRows.map((row) => (
-                      <tr key={row.id} className="matrix-data-row">
-                        <th scope="row" className="matrix-sticky-col matrix-metric-th">
-                          {t(row.labelKey)}
-                        </th>
-                        {columns.map((col) => (
-                          <td
-                            key={`${row.id}-${col.option.id}`}
-                            className={`matrix-data-td ${
-                              isBest(row.id, col.option.id) ? "matrix-cell-best" : ""
-                            }`}
-                          >
-                            {row.renderCell(col)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                </FragmentGroup>
-              );
-            })}
+              return visibleGroups.map((group) => {
+                const isCollapsed = activeTab === "all" ? collapsed[group.key] : false;
+                const visibleRows = differencesOnly
+                  ? group.rows.filter((r) => rowHasDifference[r.id])
+                  : group.rows;
+
+                return (
+                  <FragmentGroup
+                    key={`${activeTab}-${group.key}`}
+                    colSpan={columns.length + 1}
+                    title={
+                      activeTab === "overview"
+                        ? language === "vi"
+                          ? "TỔNG QUAN RA QUYẾT ĐỊNH (CHI PHÍ · HỌC BỔNG · THỜI GIAN · VISA)"
+                          : "DECISION OVERVIEW (COST · SCHOLARSHIPS · DURATION · VISA)"
+                        : t(group.titleKey)
+                    }
+                    collapsed={isCollapsed}
+                    onToggle={() => toggleGroup(group.key)}
+                    emptyNote={
+                      !isCollapsed && visibleRows.length === 0 ? t("matrix.allIdentical") : undefined
+                    }
+                  >
+                    {!isCollapsed &&
+                      visibleRows.map((row) => (
+                        <tr key={row.id} className="matrix-data-row">
+                          <th scope="row" className="matrix-sticky-col matrix-metric-th">
+                            {t(row.labelKey)}
+                          </th>
+                          {columns.map((col) => (
+                            <td
+                              key={`${row.id}-${col.option.id}`}
+                              className={`matrix-data-td ${
+                                isBest(row.id, col.option.id) ? "matrix-cell-best" : ""
+                              }`}
+                            >
+                              {row.renderCell(col)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                  </FragmentGroup>
+                );
+              });
+            })()}
 
             {/* Compact tuition-only alerts & scholarship hub jump footer row */}
             <tr className="matrix-footer-row">
