@@ -4,10 +4,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { exportComparisonMarkdown } from "../src/core/export.js";
 import {
+  applyKnapsackPackageToOptions,
   buildVerifiedAidCatalog,
   compareOptions,
   optimizeAidKnapsack,
   simulateCollegeOption,
+  undoKnapsackPackageFromOptions,
 } from "../src/core/finance.js";
 import { CATALOG_METADATA } from "../src/core/metadata.js";
 import {
@@ -566,6 +568,107 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
         readme.includes(`${CATALOG_METADATA.benchmarkInstitutions}`),
       "README must reflect exact verified + benchmark split",
     );
+  });
+
+  it("BUG-023: Apply Optimal Package NEVER reduces Baseline Funding Gap and replaces conflicting primary scholarship cleanly with Undo", () => {
+    const utokyoOpt = institutionToCollegeOption(findInstitutionById("utokyo-japan")!);
+    const tumOpt = institutionToCollegeOption(findInstitutionById("tum-munich")!);
+    const kaistBase = institutionToCollegeOption(findInstitutionById("kaist-korea")!);
+    const kaistSchol = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "kaist-intl-full")!;
+    const kaistWithFull = applyScholarshipToOption(kaistBase, kaistSchol);
+
+    const beforeSummary = compareOptions([utokyoOpt, tumOpt, kaistWithFull], BASE_PROFILE, {
+      includeLivingCosts: false,
+    });
+    const kaistBefore = beforeSummary.results.find((r) => r.optionId === kaistWithFull.id)!;
+    const baselineBefore = kaistBefore.baselineFundingGapUsd!;
+    assert.ok(baselineBefore > 0, "KAIST must have positive baseline gap before Apply");
+
+    // Simulate Optimizer selecting GKS ($13,250, 100% primary_tuition_award)
+    const gksOpt = optimizeAidKnapsack(
+      [
+        {
+          id: "schol-gks",
+          name: "Global Korea Scholarship (GKS)",
+          category: "grant",
+          annualValueUsd: 13_250,
+          weeklyHours: 0,
+          exclusiveGroup: "primary_tuition_award",
+          tuitionWaiverPercent: 100,
+          certainty: "hypothetical",
+        },
+      ],
+      20,
+      Math.round(baselineBefore / 4),
+    );
+    const applied = applyKnapsackPackageToOptions(
+      [utokyoOpt, tumOpt, kaistWithFull],
+      kaistWithFull.id,
+      gksOpt,
+      null,
+    );
+    assert.ok(applied);
+
+    const kaistAfterOpt = applied.options.find((o) => o.id === kaistWithFull.id)!;
+    // Must replace KAIST Full instead of stacking GKS + KAIST Full
+    assert.equal(kaistAfterOpt.tuitionPercentScholarship, 0);
+    assert.equal(kaistAfterOpt.annualMeritScholarship, 0);
+    assert.equal(kaistAfterOpt.annualNeedGrant, 13_250);
+    assert.equal(kaistAfterOpt.activeScholarshipName, "Global Korea Scholarship (GKS)");
+
+    // Baseline Funding Gap MUST remain strictly invariant (NEVER drop to $0!)
+    const afterSummary = compareOptions(applied.options, BASE_PROFILE, {
+      includeLivingCosts: false,
+    });
+    const kaistAfter = afterSummary.results.find((r) => r.optionId === kaistWithFull.id)!;
+    assert.equal(kaistAfter.fundingCertainty, "hypothetical");
+    assert.equal(
+      kaistAfter.baselineFundingGapUsd,
+      baselineBefore,
+      "Apply Optimal Package MUST NOT reduce Baseline Funding Gap",
+    );
+
+    // Undo restores KAIST Full cleanly
+    const restored = undoKnapsackPackageFromOptions(applied.options, applied.applied);
+    const kaistUndone = restored.find((o) => o.id === kaistWithFull.id)!;
+    assert.equal(kaistUndone.annualNeedGrant, 0);
+    assert.equal(kaistUndone.tuitionPercentScholarship, 100);
+    assert.equal(kaistUndone.activeScholarshipId, "kaist-intl-full");
+  });
+
+  it("BUG-024: Optimizer strictly minimizes overshoot for compatible 0%-waiver scholarships (A=$2k, B=$3k, gap=$2k -> ONLY A)", () => {
+    const simple = optimizeAidKnapsack(
+      [
+        { id: "A", name: "Grant A", category: "grant", annualValueUsd: 2_000, weeklyHours: 0, tuitionWaiverPercent: 0 },
+        { id: "B", name: "Grant B", category: "grant", annualValueUsd: 3_000, weeklyHours: 0, tuitionWaiverPercent: 0 },
+      ],
+      20,
+      2_000,
+    );
+    assert.deepEqual(
+      simple.selectedItems.map((i) => i.id),
+      ["A"],
+    );
+    assert.equal(simple.totalAnnualValueUsd, 2_000);
+    assert.equal(simple.remainingGapUsd, 0);
+    assert.equal(simple.stopReason, "gap_closed_min_hours");
+
+    // Harder 3-item exact subset-sum check: A=$2k, B=$3.5k, C=$3k, gap=$5k -> MUST pick A+C ($5k, $0 excess)
+    const harder = optimizeAidKnapsack(
+      [
+        { id: "A", name: "Grant A", category: "grant", annualValueUsd: 2_000, weeklyHours: 0, tuitionWaiverPercent: 0 },
+        { id: "B", name: "Grant B", category: "grant", annualValueUsd: 3_500, weeklyHours: 0, tuitionWaiverPercent: 0 },
+        { id: "C", name: "Grant C", category: "grant", annualValueUsd: 3_000, weeklyHours: 0, tuitionWaiverPercent: 0 },
+      ],
+      20,
+      5_000,
+    );
+    assert.deepEqual(
+      harder.selectedItems.map((i) => i.id).sort(),
+      ["A", "C"],
+    );
+    assert.equal(harder.totalAnnualValueUsd, 5_000);
+    assert.equal(harder.remainingGapUsd, 0);
   });
 
   it("BUG-018: Optimizer stops immediately with 0 items and 0 work hours when Funding Gap is already $0", () => {

@@ -774,21 +774,22 @@ export function simulateCollegeOption(
   const hasUnconfirmedAid =
     Boolean(option.activeScholarshipId) ||
     fullMeritPerYear > 0 ||
+    fullNeedPerYear > 0 ||
     percentWaiver > 0 ||
     oneTimeEntryGrant > 0;
   const fundingCertainty: SimulationResult["fundingCertainty"] = hasUnconfirmedAid
     ? "hypothetical"
-    : fullNeedPerYear > 0
-      ? "conditional"
-      : "guaranteed";
+    : "guaranteed";
 
-  // BUG-019: Always compute exact baseline figures WITHOUT any unconfirmed/hypothetical scholarship
+  // BUG-019 & BUG-023: Always compute exact baseline figures WITHOUT ANY unconfirmed/hypothetical aid
+  // (including merit scholarships, tuition waivers, entry grants, AND Knapsack-applied unconfirmed grants).
   let baselineFundingGapUsd = totalFundingGapUsd;
   let baselineTotalNetCostUsd = round2(Math.max(0, totalGrossCost - totalAid));
   if (hasUnconfirmedAid) {
     const baselineOption: CollegeOption = {
       ...option,
       annualMeritScholarship: 0,
+      annualNeedGrant: 0,
       tuitionPercentScholarship: 0,
       oneTimeEntryGrantUsd: 0,
       activeScholarshipId: undefined,
@@ -1322,17 +1323,23 @@ export function optimizeAidKnapsack(
   const zeroHourItems = validItems.filter((item) => item.weeklyHours === 0);
   const positiveHourItems = validItems.filter((item) => item.weeklyHours > 0);
 
-  // BUG-015 & BUG-020 fix: Exact Multiple-Choice 0/1 Knapsack DP over zero-hour scholarships
+  // BUG-015, BUG-020 & BUG-024 fix: Exact Multiple-Choice 0/1 Knapsack Solver over zero-hour scholarships
   // Enforces:
   //  - At most 1 item per `exclusiveGroup`
   //  - Combined `tuitionWaiverPercent <= 100%` (0.1% integer precision: 0..1000 units)
-  //  - Global optimum (fixes greedy counterexample A=$7k/60% vs B=$6k/50% + C=$6k/50% -> picks B+C=$12k/100%)
+  //  - Strictly minimizes overshoot above `safeTargetGap` when gap is closable (fixes BUG-024:
+  //    A=$2k/0%, B=$3k/0%, gap=$2k -> picks ONLY A=$2k, NOT A+B=$5k;
+  //    and A=$2k/0%, B=$3.5k/0%, C=$3k/0%, gap=$5k -> picks A+C=$5k!)
+  //  - Maximizes valid coverage when gap cannot be closed by 0-hour awards alone (fixes BUG-020:
+  //    A=$7k/60%, B=$6k/50%, C=$6k/50% -> picks B+C=$12k/100%)
   const WAIVER_SCALE = 10;
   const MAX_WAIVER_UNITS = 100 * WAIVER_SCALE;
 
   const groupedMap = new Map<string, AidItem[]>();
   const choiceGroups: AidItem[][] = [];
   for (const item of zeroHourItems) {
+    const waiverUnits = Math.round(Math.max(0, item.tuitionWaiverPercent ?? 0) * WAIVER_SCALE);
+    if (waiverUnits > MAX_WAIVER_UNITS) continue;
     if (item.exclusiveGroup) {
       const grp = groupedMap.get(item.exclusiveGroup);
       if (grp) {
@@ -1347,74 +1354,142 @@ export function optimizeAidKnapsack(
     }
   }
 
-  interface ZeroDpState {
+  interface ZeroSolution {
     value: number;
+    units: number;
     items: AidItem[];
   }
-  let zeroDp: Array<ZeroDpState | null> = new Array<ZeroDpState | null>(MAX_WAIVER_UNITS + 1).fill(
-    null,
+
+  const isBetterClosing = (cand: ZeroSolution, cur: ZeroSolution | null): boolean => {
+    if (!cur) return true;
+    if (cand.value !== cur.value) return cand.value < cur.value; // minimize overshoot strictly
+    if (cand.items.length !== cur.items.length) return cand.items.length < cur.items.length;
+    return cand.units < cur.units;
+  };
+
+  const isBetterUnder = (cand: ZeroSolution, cur: ZeroSolution | null): boolean => {
+    if (!cur) return true;
+    if (cand.value !== cur.value) return cand.value > cur.value; // maximize valid funding
+    if (cand.units !== cur.units) return cand.units < cur.units;
+    return cand.items.length < cur.items.length;
+  };
+
+  let bestClosing: ZeroSolution | null = null;
+  let bestUnder: ZeroSolution | null = null;
+
+  // Sort groups by highest item value descending for rapid branch-and-bound pruning
+  const sortedGroups = [...choiceGroups].sort(
+    (ga, gb) =>
+      Math.max(...gb.map((i) => i.annualValueUsd)) - Math.max(...ga.map((i) => i.annualValueUsd)),
   );
-  zeroDp[0] = { value: 0, items: [] };
+  const groupCount = sortedGroups.length;
+  const suffixMaxVal = new Array<number>(groupCount + 1).fill(0);
+  for (let i = groupCount - 1; i >= 0; i--) {
+    suffixMaxVal[i] = round2(
+      suffixMaxVal[i + 1] + Math.max(...sortedGroups[i].map((item) => item.annualValueUsd)),
+    );
+  }
 
-  for (const group of choiceGroups) {
-    const nextDp: Array<ZeroDpState | null> = zeroDp.slice();
-    for (const item of group) {
-      const waiverPct = Math.max(0, item.tuitionWaiverPercent ?? 0);
-      const waiverUnits = Math.round(waiverPct * WAIVER_SCALE);
-      if (waiverUnits > MAX_WAIVER_UNITS) continue;
+  const MAX_BNB_NODES = 100_000;
+  let visitedNodes = 0;
+  let bnbExhausted = false;
 
-      for (let u = 0; u <= MAX_WAIVER_UNITS - waiverUnits; u++) {
-        const prev = zeroDp[u];
-        if (!prev) continue;
-        const nu = u + waiverUnits;
-        const nv = round2(prev.value + item.annualValueUsd);
-        const existing = nextDp[nu];
-        const nextCount = prev.items.length + 1;
-        if (
-          !existing ||
-          nv > existing.value ||
-          (nv === existing.value && nextCount < existing.items.length)
-        ) {
-          nextDp[nu] = { value: nv, items: [...prev.items, item] };
+  if (groupCount <= 22) {
+    const currentItems: AidItem[] = [];
+    const dfs = (idx: number, val: number, units: number): void => {
+      visitedNodes += 1;
+      if (visitedNodes > MAX_BNB_NODES) {
+        bnbExhausted = true;
+        return;
+      }
+
+      if (currentItems.length > 0) {
+        if (val >= safeTargetGap) {
+          const cand: ZeroSolution = { value: val, units, items: [...currentItems] };
+          if (isBetterClosing(cand, bestClosing)) {
+            bestClosing = cand;
+          }
+          // All remaining item values are strictly positive -> adding more items only increases overshoot
+          return;
+        }
+        const candUnder: ZeroSolution = { value: val, units, items: [...currentItems] };
+        if (isBetterUnder(candUnder, bestUnder)) {
+          bestUnder = candUnder;
         }
       }
-    }
-    zeroDp = nextDp;
+
+      if (idx >= groupCount) return;
+
+      // Upper-bound pruning
+      const maxReachable = round2(val + suffixMaxVal[idx]);
+      if (bestClosing !== null && maxReachable < safeTargetGap) return;
+      if (bestClosing === null && bestUnder !== null && maxReachable <= bestUnder.value) return;
+
+      // Option 1: pick 1 item from sortedGroups[idx] (ordered descending by value)
+      const group = sortedGroups[idx];
+      for (const item of group) {
+        const wUnits = Math.round(Math.max(0, item.tuitionWaiverPercent ?? 0) * WAIVER_SCALE);
+        const nextUnits = units + wUnits;
+        if (nextUnits > MAX_WAIVER_UNITS) continue;
+        const nextVal = round2(val + item.annualValueUsd);
+        if (bestClosing !== null && nextVal > bestClosing.value) continue;
+        currentItems.push(item);
+        dfs(idx + 1, nextVal, nextUnits);
+        currentItems.pop();
+        if (bnbExhausted) return;
+      }
+
+      // Option 2: skip sortedGroups[idx]
+      dfs(idx + 1, val, units);
+    };
+
+    dfs(0, 0, 0);
+  } else {
+    bnbExhausted = true;
   }
 
-  // Select globally optimal valid zero-hour state:
-  //  - If at least one valid subset closes `safeTargetGap`, minimize overshoot (tie-break: fewer items, lower waiver%).
-  //  - Otherwise maximize total valid scholarship funding (tie-break: lower waiver%, fewer items).
-  let bestClosing: { state: ZeroDpState; units: number } | null = null;
-  let bestUnder: { state: ZeroDpState; units: number } | null = null;
+  // Fallback for very large adversarial payloads (>22 independent groups):
+  // Dual-frontier Multiple-Choice DP tracking BOTH best under-gap AND minimum-overshoot closing states per waiver unit.
+  if (bnbExhausted) {
+    let dpUnder: Array<ZeroSolution | null> = new Array<ZeroSolution | null>(
+      MAX_WAIVER_UNITS + 1,
+    ).fill(null);
+    let dpClose: Array<ZeroSolution | null> = new Array<ZeroSolution | null>(
+      MAX_WAIVER_UNITS + 1,
+    ).fill(null);
+    dpUnder[0] = { value: 0, units: 0, items: [] };
 
-  for (let u = 0; u <= MAX_WAIVER_UNITS; u++) {
-    const st = zeroDp[u];
-    if (!st || st.items.length === 0) continue;
-    if (st.value >= safeTargetGap) {
-      if (
-        !bestClosing ||
-        st.value < bestClosing.state.value ||
-        (st.value === bestClosing.state.value &&
-          (st.items.length < bestClosing.state.items.length ||
-            (st.items.length === bestClosing.state.items.length && u < bestClosing.units)))
-      ) {
-        bestClosing = { state: st, units: u };
+    for (const group of sortedGroups) {
+      const nextUnder = dpUnder.slice();
+      const nextClose = dpClose.slice();
+      for (const item of group) {
+        const wUnits = Math.round(Math.max(0, item.tuitionWaiverPercent ?? 0) * WAIVER_SCALE);
+        for (let u = 0; u <= MAX_WAIVER_UNITS - wUnits; u++) {
+          const prev = dpUnder[u];
+          if (!prev) continue;
+          const nu = u + wUnits;
+          const nv = round2(prev.value + item.annualValueUsd);
+          const cand: ZeroSolution = { value: nv, units: nu, items: [...prev.items, item] };
+          if (nv >= safeTargetGap) {
+            if (isBetterClosing(cand, nextClose[nu])) nextClose[nu] = cand;
+          } else if (isBetterUnder(cand, nextUnder[nu])) {
+            nextUnder[nu] = cand;
+          }
+        }
       }
-    } else {
-      if (
-        !bestUnder ||
-        st.value > bestUnder.state.value ||
-        (st.value === bestUnder.state.value &&
-          (u < bestUnder.units ||
-            (u === bestUnder.units && st.items.length < bestUnder.state.items.length)))
-      ) {
-        bestUnder = { state: st, units: u };
-      }
+      dpUnder = nextUnder;
+      dpClose = nextClose;
+    }
+
+    for (let u = 0; u <= MAX_WAIVER_UNITS; u++) {
+      const c = dpClose[u];
+      if (c && c.items.length > 0 && isBetterClosing(c, bestClosing)) bestClosing = c;
+      const under = dpUnder[u];
+      if (under && under.items.length > 0 && isBetterUnder(under, bestUnder)) bestUnder = under;
     }
   }
 
-  const chosenZeroItems = bestClosing?.state.items ?? bestUnder?.state.items ?? [];
+  const chosenZeroItems = bestClosing?.items ?? bestUnder?.items ?? [];
   const zeroHourTotal = round2(chosenZeroItems.reduce((sum, item) => sum + item.annualValueUsd, 0));
   const excludedConflictsCount = Math.max(0, zeroHourItems.length - chosenZeroItems.length);
 
@@ -1527,18 +1602,40 @@ export function undoKnapsackPackageFromOptions(
   const next = options.map((opt) => {
     if (opt.id !== applied.targetOptionId) return opt;
     changed = true;
-    return { ...opt, annualNeedGrant: applied.prevAnnualNeedGrant };
+    const restored: CollegeOption = {
+      ...opt,
+      annualNeedGrant: applied.prevAnnualNeedGrant,
+    };
+    if (applied.prevAnnualMeritScholarship !== undefined) {
+      restored.annualMeritScholarship = applied.prevAnnualMeritScholarship;
+    }
+    if (applied.prevTuitionPercentScholarship !== undefined) {
+      restored.tuitionPercentScholarship = applied.prevTuitionPercentScholarship;
+    }
+    if (applied.prevOneTimeEntryGrantUsd !== undefined) {
+      restored.oneTimeEntryGrantUsd = applied.prevOneTimeEntryGrantUsd;
+    }
+    if ("prevActiveScholarshipId" in applied) {
+      restored.activeScholarshipId = applied.prevActiveScholarshipId;
+    }
+    if ("prevActiveScholarshipName" in applied) {
+      restored.activeScholarshipName = applied.prevActiveScholarshipName;
+    }
+    return restored;
   });
   return changed ? next : options;
 }
 
 /**
  * Applies the optimal Knapsack package onto `targetOptionId` WITHOUT double-counting
- * work income:
- * - Only 0-hour verified scholarships/grants are added to `targetOption.annualNeedGrant`.
- * - Positive-hour legal work items are NOT added to `annualNeedGrant`; instead their
- *   clamped weekly hours are returned as `syncedWorkHours` to sync cleanly into
- *   `whatIf.workHoursPerWeekOverride` so What-If and Knapsack NEVER double-count wages!
+ * work income OR mutually exclusive primary full-tuition awards (BUG-023):
+ * - If the package selects a mutually exclusive primary tuition award (e.g. GKS 100%)
+ *   and `targetOption` already had a simulated primary award (e.g. KAIST Full 100%),
+ *   the conflicting prior scholarship is cleanly REPLACED (and backed up for Undo)
+ *   so two 100% awards can NEVER stack.
+ * - All applied 0-hour scholarship grants remain strictly marked hypothetical and NEVER
+ *   reduce `baselineFundingGapUsd`.
+ * - Positive-hour legal work items are returned as `syncedWorkHours` (never added to grants).
  */
 export function applyKnapsackPackageToOptions(
   options: CollegeOption[],
@@ -1554,11 +1651,9 @@ export function applyKnapsackPackageToOptions(
   const target = cleanOptions.find((o) => o.id === targetOptionId);
   if (!target) return null;
 
-  // Separate 0-hour non-work awards from positive-hour work items to eliminate double-counting
+  const zeroHourItems = optimization.selectedItems.filter((item) => item.weeklyHours === 0);
   const zeroHourAwardUsd = Math.round(
-    optimization.selectedItems
-      .filter((item) => item.weeklyHours === 0)
-      .reduce((sum, item) => sum + item.annualValueUsd, 0),
+    zeroHourItems.reduce((sum, item) => sum + item.annualValueUsd, 0),
   );
   const legalCap = getEffectiveTermHourCap(target.region);
   const rawWorkHours = Math.round(
@@ -1572,12 +1667,49 @@ export function applyKnapsackPackageToOptions(
     return null;
   }
 
-  const prevAnnualNeedGrant = target.annualNeedGrant;
-  const nextOptions = cleanOptions.map((opt) =>
-    opt.id === targetOptionId
-      ? { ...opt, annualNeedGrant: round2(opt.annualNeedGrant + zeroHourAwardUsd) }
-      : opt,
+  // BUG-023: Detect if Knapsack selects a primary tuition award that conflicts with an existing simulated scholarship
+  const incomingPrimaryAward = zeroHourItems.find(
+    (item) =>
+      item.exclusiveGroup === "primary_tuition_award" || (item.tuitionWaiverPercent ?? 0) >= 50,
   );
+  const targetHasExistingPrimary =
+    Boolean(target.activeScholarshipId) ||
+    (target.tuitionPercentScholarship ?? 0) >= 50 ||
+    target.annualMeritScholarship > 0;
+  const shouldReplacePrimary = Boolean(incomingPrimaryAward && targetHasExistingPrimary);
+  const primaryDisplayItem = incomingPrimaryAward ?? zeroHourItems[0];
+
+  const prevAnnualNeedGrant = target.annualNeedGrant;
+  const prevAnnualMeritScholarship = target.annualMeritScholarship;
+  const prevTuitionPercentScholarship = target.tuitionPercentScholarship ?? 0;
+  const prevOneTimeEntryGrantUsd = target.oneTimeEntryGrantUsd ?? 0;
+  const prevActiveScholarshipId = target.activeScholarshipId;
+  const prevActiveScholarshipName = target.activeScholarshipName;
+
+  const nextOptions = cleanOptions.map((opt) => {
+    if (opt.id !== targetOptionId) return opt;
+    if (shouldReplacePrimary) {
+      return {
+        ...opt,
+        annualMeritScholarship: 0,
+        tuitionPercentScholarship: 0,
+        oneTimeEntryGrantUsd: 0,
+        annualNeedGrant: round2(opt.annualNeedGrant + zeroHourAwardUsd),
+        activeScholarshipId: incomingPrimaryAward!.id,
+        activeScholarshipName: incomingPrimaryAward!.name,
+      };
+    }
+    return {
+      ...opt,
+      annualNeedGrant: round2(opt.annualNeedGrant + zeroHourAwardUsd),
+      ...(zeroHourAwardUsd > 0 && !opt.activeScholarshipName && primaryDisplayItem
+        ? {
+            activeScholarshipId: primaryDisplayItem.id,
+            activeScholarshipName: primaryDisplayItem.name,
+          }
+        : {}),
+    };
+  });
 
   return {
     options: nextOptions,
@@ -1586,7 +1718,25 @@ export function applyKnapsackPackageToOptions(
       targetOptionId: target.id,
       targetOptionName: target.name,
       prevAnnualNeedGrant,
-      addedAnnualUsd: zeroHourAwardUsd > 0 ? zeroHourAwardUsd : Math.round(optimization.totalAnnualValueUsd),
+      ...(shouldReplacePrimary
+        ? {
+            prevAnnualMeritScholarship,
+            prevTuitionPercentScholarship,
+            prevOneTimeEntryGrantUsd,
+            prevActiveScholarshipId,
+            prevActiveScholarshipName,
+            ...(prevActiveScholarshipName
+              ? { replacedConflictingAwardName: prevActiveScholarshipName }
+              : {}),
+          }
+        : zeroHourAwardUsd > 0 && !prevActiveScholarshipName
+          ? {
+              prevActiveScholarshipId,
+              prevActiveScholarshipName,
+            }
+          : {}),
+      addedAnnualUsd:
+        zeroHourAwardUsd > 0 ? zeroHourAwardUsd : Math.round(optimization.totalAnnualValueUsd),
       totalWeeklyHours: syncedWorkHours ?? 0,
       itemCount: optimization.selectedItems.length,
       ...(syncedWorkHours !== undefined ? { syncedWorkHours } : {}),

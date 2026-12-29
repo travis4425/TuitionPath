@@ -3,7 +3,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-uniatlas--eight.vercel.app-0B1F3A?logo=vercel)](https://uniatlas-eight.vercel.app)
 [![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-F59E0B)](https://cosmohacks.devpost.com/)
 [![Languages](https://img.shields.io/badge/Languages-16%20Verified%20Offline-047857)](#16-verified-offline-languages)
-[![Tests](https://img.shields.io/badge/Tests-139%20passing%20(23%20suites)-059669)](#verification--security)
+[![Tests](https://img.shields.io/badge/Tests-141%20passing%20(23%20suites)-059669)](#verification--security)
 [![Database](https://img.shields.io/badge/Supabase-PostgreSQL%20RLS-3ECF8E?logo=supabase)](#cloud-architecture-vercel--supabase)
 
 > **Cosmo Hacks 2026 Submission · Division: `College/University`**  
@@ -120,7 +120,7 @@ UniAtlas strictly separates **URL reachability** from **claim-level data verific
 
 ```bash
 npm run typecheck    # tsc --noEmit (strict mode incl. api/index.ts) -> exit 0
-npm test             # 139/139 pass across 23 suites (incl. tests/golden-accuracy.test.ts) -> exit 0
+npm test             # 141/141 pass across 23 suites (incl. tests/golden-accuracy.test.ts) -> exit 0
 npm run build        # Vite production bundle (0 warnings) -> exit 0
 npm run verify-links # Offline claim provenance + live HTTP reachability across all 319 unique URLs
 ```
@@ -140,4 +140,4 @@ npm run verify-links # Offline claim provenance + live HTTP reachability across 
 
 ## AI Usage Disclosure
 
-Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, research verification workflows, 16-language localization packs, automated test suites, UI/UX polish, and security auditing. Every university tuition figure (explicitly tagged as 21 `.edu`-verified schedules/ranges or 90 estimated regional benchmarks), scholarship eligibility rule, and 35-country student-work / Visa Proof-of-Funds law links directly to its official `.edu` or `.gov` source, and all financial calculations, 16-language parity (`665 × 16`), Supabase RLS isolation, and live user flows are verified by **139 automated tests** (23 suites) and live production browser QA.
+Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, research verification workflows, 16-language localization packs, automated test suites, UI/UX polish, and security auditing. Every university tuition figure (explicitly tagged as 21 `.edu`-verified schedules/ranges or 90 estimated regional benchmarks), scholarship eligibility rule, and 35-country student-work / Visa Proof-of-Funds law links directly to its official `.edu` or `.gov` source, and all financial calculations, 16-language parity (`665 × 16`), Supabase RLS isolation, and live user flows are verified by **141 automated tests** (23 suites) and live production browser QA.

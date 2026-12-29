@@ -773,15 +773,31 @@ export function ComparisonMatrix({
     <div className="matrix-shell">
       {/* Quick Trade-Off Verdict Strip */}
       <div className="matrix-verdict-strip" aria-label={t("scenarios.heading")}>
-        {verdict.lowestTuition && (
-          <div className="matrix-verdict-card">
-            <span className="matrix-verdict-label">{t("matrix.verdictLowestTuition")}</span>
-            <strong className="matrix-verdict-school">{verdict.lowestTuition.option.name}</strong>
-            <span className="matrix-verdict-val mono">
-              {money(verdict.lowestTuition.totalPublishedTuitionUsd)}
-            </span>
-          </div>
-        )}
+        {verdict.lowestTuition && (() => {
+          const ltStatus =
+            verdict.lowestTuition.result.verificationStatus ??
+            verdict.lowestTuition.institution?.verificationStatus ??
+            "estimated";
+          const ltLabel =
+            ltStatus === "verified"
+              ? t("matrix.verdictLowestTuition")
+              : ltStatus === "verified_range"
+                ? language === "vi"
+                  ? "Khoảng học phí công bố thấp nhất"
+                  : "Lowest Published Tuition Range"
+                : language === "vi"
+                  ? "Học phí ước tính thấp nhất (Tham khảo)"
+                  : "Lowest Estimated Tuition (Benchmark)";
+          return (
+            <div className="matrix-verdict-card">
+              <span className="matrix-verdict-label">{ltLabel}</span>
+              <strong className="matrix-verdict-school">{verdict.lowestTuition.option.name}</strong>
+              <span className="matrix-verdict-val mono">
+                {money(verdict.lowestTuition.totalPublishedTuitionUsd)}
+              </span>
+            </div>
+          );
+        })()}
         {verdict.lowestNetTuition && (
           <div className="matrix-verdict-card is-highlight">
             <span className="matrix-verdict-label">

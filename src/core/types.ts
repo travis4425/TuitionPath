@@ -882,6 +882,12 @@ export interface AppliedKnapsackState {
   targetOptionId: string;
   targetOptionName: string;
   prevAnnualNeedGrant: number;
+  prevAnnualMeritScholarship?: number;
+  prevTuitionPercentScholarship?: number;
+  prevOneTimeEntryGrantUsd?: number;
+  prevActiveScholarshipId?: string;
+  prevActiveScholarshipName?: string;
+  replacedConflictingAwardName?: string;
   addedAnnualUsd: number;
   totalWeeklyHours: number;
   itemCount: number;

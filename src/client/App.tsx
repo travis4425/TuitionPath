@@ -1700,9 +1700,13 @@ export function App() {
                 <div className="hero-kpi-sub">
                   {baselineLowest.optionName} · {t("unit.perYear", { v: money(baselineLowestAnnual) })}
                   {hasAnyHypothetical && lowestDebtResult?.fundingCertainty === "hypothetical"
-                    ? language === "vi"
-                      ? ` · Giả định nếu trúng HB: ${money(lowestDebtResult.totalFundingGapUsd)}`
-                      : ` · If awarded (hypothetical): ${money(lowestDebtResult.totalFundingGapUsd)}`
+                    ? lowestDebtResult.optionId === baselineLowest.optionId
+                      ? language === "vi"
+                        ? ` · Nếu trúng HB (giả định): ${money(lowestDebtResult.totalFundingGapUsd)}`
+                        : ` · Same school if awarded (hypothetical): ${money(lowestDebtResult.totalFundingGapUsd)}`
+                      : language === "vi"
+                        ? ` · Giả định thấp nhất: ${lowestDebtResult.optionName} (${money(lowestDebtResult.totalFundingGapUsd)})`
+                        : ` · Hypothetical best: ${lowestDebtResult.optionName} (${money(lowestDebtResult.totalFundingGapUsd)})`
                     : ""}
                 </div>
               </div>
@@ -2189,9 +2193,17 @@ export function App() {
                               </span>
                             </div>
                             <div className="catalog-numbers mono">
-                              {t("catalog.tuitionOnly", {
-                                tuition: money(inst.annualTuitionYears1To2),
-                              })}
+                              {inst.verificationStatus === "verified"
+                                ? language === "vi"
+                                  ? `Học phí công bố năm 1: ${money(inst.annualTuitionYears1To2)}/năm`
+                                  : `Published Y1 tuition: ${money(inst.annualTuitionYears1To2)}/yr`
+                                : inst.verificationStatus === "verified_range"
+                                  ? language === "vi"
+                                    ? `Khoảng học phí công bố năm 1 (trung vị): ${money(inst.annualTuitionYears1To2)}/năm`
+                                    : `Published Y1 tuition range (midpoint): ${money(inst.annualTuitionYears1To2)}/yr`
+                                  : language === "vi"
+                                    ? `Học phí ước tính năm 1 (tham khảo): ${money(inst.annualTuitionYears1To2)}/năm`
+                                    : `Estimated Y1 tuition (benchmark): ${money(inst.annualTuitionYears1To2)}/yr`}
                               {inst.oneTimeAdmissionFeeUsd ? (
                                 <span style={{ marginLeft: 8, fontSize: "0.78em", opacity: 0.85 }}>
                                   (+{money(inst.oneTimeAdmissionFeeUsd)}{" "}

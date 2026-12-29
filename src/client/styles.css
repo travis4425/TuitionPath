@@ -8259,6 +8259,13 @@ a:focus-visible {
   font-size: 19px;
 }
 
+.hero-kpi-sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  line-height: 1.35;
+}
+
 /* 3-col desktop grids: 6 schools = 2 full rows (zero orphan gap), 9 scholarships = 3 full rows */
 .catalog-grid,
 .finder-grid {
