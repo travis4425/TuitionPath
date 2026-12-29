@@ -149,7 +149,7 @@ export type VerificationStatus =
   | "needs_review"
   | "outdated";
 
-export const DATASET_VERSION = "2026-12-29.v4";
+export const DATASET_VERSION = "2026-12-29.v5";
 
 export type DegreeLevel = "bachelor" | "master" | "both";
 

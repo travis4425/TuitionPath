@@ -3,21 +3,21 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-uniatlas--eight.vercel.app-0B1F3A?logo=vercel)](https://uniatlas-eight.vercel.app)
 [![Cosmo Hacks 2026](https://img.shields.io/badge/Cosmo%20Hacks%202026-College%2FUniversity-F59E0B)](https://cosmohacks.devpost.com/)
 [![Languages](https://img.shields.io/badge/Languages-16%20Verified%20Offline-047857)](#16-verified-offline-languages)
-[![Tests](https://img.shields.io/badge/Tests-148%20passing%20(23%20suites)-059669)](#verification--security)
+[![Tests](https://img.shields.io/badge/Tests-150%20passing%20(23%20suites)-059669)](#verification--security)
 [![Database](https://img.shields.io/badge/Supabase-PostgreSQL%20RLS-3ECF8E?logo=supabase)](#cloud-architecture-vercel--supabase)
 
 > **Cosmo Hacks 2026 Submission · Division: `College/University`**  
 > **Live Production App:** https://uniatlas-eight.vercel.app  
 > **Target Tracks:** College/University Main Division + **GradBuddy Best Overall Project** (Helping students make informed decisions about paying for education)
 
-**UniAtlas** is an **evidence-based education affordability & study-abroad risk simulator** — a 100%-independent full-stack TypeScript platform that helps students compare **111 universities (64/111 · 57.7% `.edu`-verified · 47 estimated benchmarks) across 35 countries and 6 continents**, evaluate **117 scholarships (38/117 · 32.5% claim-verified · 79 source-linked)** under a strict **4-state eligibility engine** (`ELIGIBLE`, `INELIGIBLE`, `INSUFFICIENT_INFORMATION`, `MANUAL_REVIEW_REQUIRED`), model **fixed vs. variable billing & stress-test risks**, verify **35 countries' `.gov` student-work & Visa Proof-of-Funds laws**, and run multi-step planning workflows with a **hallucination-guarded Decision Copilot** — live on **Vercel (`sin1`) + Supabase PostgreSQL RLS (`ap-southeast-1`)** with **$0 offline fallback**.
+**UniAtlas** is an **evidence-based education affordability & study-abroad risk simulator** — a 100%-independent full-stack TypeScript platform that helps students compare **112 universities/programs (65/112 · 58.0% `.edu`-verified · 47 estimated benchmarks) across 35 countries and 6 continents**, evaluate **117 scholarships (38/117 · 32.5% claim-verified · 79 source-linked)** under a strict **4-state eligibility engine** (`ELIGIBLE`, `INELIGIBLE`, `INSUFFICIENT_INFORMATION`, `MANUAL_REVIEW_REQUIRED`), model **fixed vs. variable billing & stress-test risks**, verify **35 countries' `.gov` student-work & Visa Proof-of-Funds laws**, and run multi-step planning workflows with a **hallucination-guarded Decision Copilot** — live on **Vercel (`sin1`) + Supabase PostgreSQL RLS (`ap-southeast-1`)** with **$0 offline fallback**.
 
 ---
 
 ## Core Capabilities
 
 ### 1. Side-by-Side Comparison Matrix & Visual Tuition Diff (`src/core/comparison-matrix.ts` + `ComparisonMatrix.tsx`)
-- **Free 1-to-5 University Comparison:** Filter **111 universities (64 `.edu`-verified · 47 estimated benchmarks)** across **6 continents, 35 countries** (including 14 Vietnamese universities across 5 cities and 48 European universities across Western, Northern, Southern & Central Europe), and **8 major fields** (`CS & AI`, `Engineering`, `Business & Finance`, `Medicine & Health`, `Natural Sciences`, `Design & Architecture`, `Law & Policy`, `Humanities & Media`).
+- **Free 1-to-5 University Comparison:** Filter **112 universities/programs (65 `.edu`-verified · 47 estimated benchmarks)** across **6 continents, 35 countries** (including 15 Vietnamese programs across 5 cities — with separate HUST Standard, HUST ELITECH Standard, and HUST Data Science & AI IT-E10 tiers — and 48 European universities across Western, Northern, Southern & Central Europe), and **8 major fields** (`CS & AI`, `Engineering`, `Business & Finance`, `Medicine & Health`, `Natural Sciences`, `Design & Architecture`, `Law & Policy`, `Humanities & Media`).
 - **Real Decision Matrix (not just cards):** Sticky metric column comparing **Published Sticker Price**, **Best Eligible Scholarship** (with 1-click Apply), **Potential Net Tuition**, **Billing Structure** (per-credit, per-course, per-semester block, and multi-year tuition step schedules), **3-year vs. 4-year Duration**, **Co-op/OJT**, **Year-1 Visa Proof-of-Funds (`.gov`)**, **Legal Work Caps & Waiting Periods (`.gov`)**, and **Post-Study Work Visas (`.gov`)**.
 - **Interactive Analytical Controls:** *"Differences only"* toggle, *"Pin baseline"* (`+$X` / `-$X` deltas), Best-in-Row highlights, Quick Verdict Strip, and an interactive **Tuition Visual Diff Chart** (`TuitionVisualDiffChart.tsx`).
 
@@ -53,7 +53,7 @@
 Browser (Vite React 19 SPA · 16 lazy i18n packs · Be Vietnam Pro)
   ├── Static Assets & SPA ──▶ Vercel Global Edge CDN (dist/)
   └── /api/* Requests ──────▶ Vercel Serverless Function (api/index.ts · Node 26 · Fluid Compute · sin1 Singapore)
-                                ├── Core Engines: 111 Schools (64 .edu-verified · 47 benchmarks) · 117 Scholarships (38 claim-verified) · 35 .gov Policies · Exact Multiple-Choice Knapsack DP · Copilot v2
+                                ├── Core Engines: 112 Schools (65 .edu-verified · 47 benchmarks) · 117 Scholarships (38 claim-verified) · 35 .gov Policies · Exact Multiple-Choice Knapsack DP · Copilot v2
                                 ├── Saved Plans ─▶ Supabase PostgreSQL (ap-southeast-1 Singapore)
                                 │                    ├── public.saved_plans (Header-scoped RLS via X-UniAtlas-Session + 20-plan trigger cap)
                                 │                    └── public.partner_referrals (Future opt-in agency handoff · RLS locked 401 public)
@@ -65,8 +65,8 @@ Browser (Vite React 19 SPA · 16 lazy i18n packs · Be Vietnam Pro)
 | Method | Route | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Service health & `College/University` division metadata |
-| `GET` | `/api/metadata` | Single-source catalog metadata (`CATALOG_METADATA`: 111 schools, 64 verified [57.7%], 47 benchmarks, 117 scholarships [38 claim-verified · 32.5%], 35 countries) |
-| `GET` | `/api/institutions` | 111 universities (64 `.edu`-verified · 47 regional benchmarks) across 35 countries & 6 continents |
+| `GET` | `/api/metadata` | Single-source catalog metadata (`CATALOG_METADATA`: 112 schools/programs, 65 verified [58.0%], 47 benchmarks, 117 scholarships [38 claim-verified · 32.5%], 35 countries) |
+| `GET` | `/api/institutions` | 112 universities/programs (65 `.edu`-verified · 47 regional benchmarks) across 35 countries & 6 continents |
 | `GET` | `/api/scholarships` | 117 scholarships with official HTTPS links + 5-stage hunting playbook |
 | `GET` | `/api/country-policies` | All 35 countries' verified 2025–2026 `.gov` work, wage & Visa PoF policies |
 | `GET` | `/api/presets` | Baseline profile & configuration templates |
@@ -103,7 +103,7 @@ npm run dev
 UniAtlas strictly separates **URL reachability** from **claim-level data verification**:
 
 1. **Explicit Claim-Level Provenance (`verificationStatus`):**
-   - **`✓ Source-verified` (64/111 flagship universities [57.7%] & 38/117 flagship scholarships [32.5%]):** Directly audited against 2025–2026 / 2026–2027 official `.edu` & `.gov` fee schedules and scholarship calls with stored `nativeTuitionAmount`, `nativeTuitionCurrency`, `fxRateToUsd`, `fxAsOf`, `entryCohort`, `degreeLevel`, `studentCategory`, `verifiedAt`, and `evidenceExcerpt` (including UTokyo AY2025+ ¥642,960 + ¥282,000 admission fee, Kyoto Univ. ¥535,800 + ¥282,000 admission fee, TUM Non-EU BSc €2,000–€3,000/sem, RWTH Aachen / HU Berlin / TU Berlin €0 tuition + separated mandatory semester contributions, Bologna €2,040 max + €157 mandatory fee, NUS AY25/26 S$27,650 ASEAN MOE cohort-locked rate, ETH Zurich CHF 2,190/sem, EPFL CHF 2,190/sem, TU Delft €17,310/yr, Imperial/UCL/Edinburgh, Harvard/MIT/Georgia Tech/UC Berkeley, UBC/McGill/USyd/UNSW/Auckland, HUST/VinUni/RMIT VN/Fulbright VN/FPT, plus 38 claim-verified government & university scholarships with strict Master's-only gating for Australia Awards, Manaaki NZ, GOI-IES Ireland, Helsinki, ETH ESOP, Eiffel & Bologna Talents).
+   - **`✓ Source-verified` (65/112 flagship universities/programs [58.0%] & 38/117 flagship scholarships [32.5%]):** Directly audited against 2025–2026 / 2026–2027 official `.edu` & `.gov` fee schedules and scholarship calls with stored `nativeTuitionAmount`, `nativeTuitionCurrency`, `fxRateToUsd`, `fxAsOf`, `entryCohort`, `degreeLevel`, `studentCategory`, `verifiedAt`, and `evidenceExcerpt` (including UTokyo AY2025+ ¥642,960 + ¥282,000 admission fee, Kyoto Univ. ¥535,800 + ¥282,000 admission fee, TUM Non-EU BSc €2,000–€3,000/sem, RWTH Aachen / HU Berlin / TU Berlin €0 tuition + separated mandatory semester contributions, Bologna €2,040 max + €157 mandatory fee, NUS AY25/26 S$27,650 ASEAN MOE cohort-locked rate, ETH Zurich CHF 2,190/sem, EPFL CHF 2,190/sem, TU Delft €17,310/yr, Imperial/UCL/Edinburgh, Harvard/MIT/Georgia Tech/UC Berkeley, UBC/McGill/USyd/UNSW/Auckland, HUST Standard / ELITECH / IT-E10 Data Science & AI separated by official K70 fee tiers, VinUni/RMIT VN/Fulbright VN/FPT, plus 38 claim-verified government & university scholarships with strict Master's-only gating for Australia Awards, Manaaki NZ, GOI-IES Ireland, Helsinki, ETH ESOP, Eiffel & Bologna Talents).
    - **`≈ Estimated benchmark` (remaining catalog entries):** Displayed honestly as estimated benchmarks with direct links to official fee schedules — never falsely labeled as source-verified until individually re-audited.
 2. **Strict Fixed vs. Variable Billing (`src/core/finance.ts`):**
    - `fixed_annual`, `fixed_semester`, and `per_semester_block` institutions **never** silently prorate tuition downward on light final semesters. Underload proration occurs strictly for `per_credit`, `per_course`, or `flat_rate_band` institutions with `allowUnderloadProration: true` (e.g., USC `$2,467/unit`).
@@ -111,7 +111,7 @@ UniAtlas strictly separates **URL reachability** from **claim-level data verific
    - Never returns `ELIGIBLE` when mandatory standardized exams (`SAT`, `GRE`, `TOLC`, `MEXT`) are uncollected (`INSUFFICIENT_INFORMATION`), when external admission/embassy/ISEE gates apply (`MANUAL_REVIEW_REQUIRED`), or when an undergraduate student views a Master's-only award (`INELIGIBLE`).
    - All scholarship simulations are explicitly labeled **Hypothetical Scenarios** (`canSimulateHypothetical`), separating application eligibility from actual award receipt.
 4. **Two-Stage Audit Script (`npm run verify-links`):**
-   - Stage 1 reports offline claim provenance across all 111 institutions, 117 scholarships, and 35 country policies.
+   - Stage 1 reports offline claim provenance across all 112 institutions/programs, 117 scholarships, and 35 country policies.
    - Stage 2 audits live HTTP reachability across all unique official URLs (institutions + scholarships + all 35 `.gov` country policies), explicitly noting that HTTP `200` confirms reachability only and `403`/`429` bot-walled hosts require manual browser review.
 
 ---
@@ -120,7 +120,7 @@ UniAtlas strictly separates **URL reachability** from **claim-level data verific
 
 ```bash
 npm run typecheck    # tsc --noEmit (strict mode incl. api/index.ts) -> exit 0
-npm test             # 148/148 pass across 23 suites (incl. tests/golden-accuracy.test.ts) -> exit 0
+npm test             # 150/150 pass across 23 suites (incl. tests/golden-accuracy.test.ts) -> exit 0
 npm run build        # Vite production bundle (0 warnings) -> exit 0
 npm run verify-links # Offline claim provenance + live HTTP reachability across all 319 unique URLs
 ```
@@ -140,4 +140,4 @@ npm run verify-links # Offline claim provenance + live HTTP reachability across 
 
 ## AI Usage Disclosure
 
-Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, research verification workflows, 16-language localization packs, automated test suites, UI/UX polish, and security auditing. Every university tuition figure (explicitly tagged as 64 `.edu`-verified schedules/ranges or 47 estimated regional benchmarks), scholarship eligibility rule (38 claim-verified · 79 source-linked), and 35-country student-work / Visa Proof-of-Funds law links directly to its official `.edu` or `.gov` source, and all financial calculations, 16-language parity (`665 × 16`), Supabase RLS isolation, and live user flows are verified by **148 automated tests** (23 suites) and live production browser QA.
+Per Cosmo Hacks 2026 rules, AI coding assistants were used to accelerate TypeScript architecture, research verification workflows, 16-language localization packs, automated test suites, UI/UX polish, and security auditing. Every university tuition figure (explicitly tagged as 65 `.edu`-verified schedules/ranges or 47 estimated regional benchmarks), scholarship eligibility rule (38 claim-verified · 79 source-linked), and 35-country student-work / Visa Proof-of-Funds law links directly to its official `.edu` or `.gov` source, and all financial calculations, 16-language parity (`665 × 16`), Supabase RLS isolation, and live user flows are verified by **150 automated tests** (23 suites) and live production browser QA.

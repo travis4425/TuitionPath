@@ -38,6 +38,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     institutionIds: [
       "hust-standard",
       "hust-elitech",
+      "hust-ai-ds",
       "vnu-uet",
       "hcmut-standard",
       "hcmut-advanced",
@@ -71,6 +72,7 @@ export const INSTITUTION_SCHOLARSHIPS: InstitutionScholarship[] = [
     institutionIds: [
       "hust-standard",
       "hust-elitech",
+      "hust-ai-ds",
       "vnu-uet",
       "hcmut-standard",
       "hcmut-advanced",

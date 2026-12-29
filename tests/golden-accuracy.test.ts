@@ -853,9 +853,9 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
       assert.ok(scholIds.has(auditId), `Dead scholarship audit key: ${auditId}`);
     }
 
-    assert.equal(CATALOG_METADATA.verifiedInstitutions, 64);
+    assert.equal(CATALOG_METADATA.verifiedInstitutions, 65);
     assert.equal(CATALOG_METADATA.benchmarkInstitutions, 47);
-    assert.ok(CATALOG_METADATA.verifiedInstitutionPercent > 50);
+    assert.ok(CATALOG_METADATA.verifiedInstitutionPercent > 55);
     assert.equal(CATALOG_METADATA.verifiedScholarships, 38);
     assert.equal(CATALOG_METADATA.sourceLinkedScholarships, 79);
     assert.ok(CATALOG_METADATA.verifiedScholarshipPercent > 30);
@@ -912,5 +912,55 @@ describe("Independent Golden Accuracy & Audit Regression Suite (BUG-001..BUG-010
     const rmitVc = INSTITUTION_SCHOLARSHIPS.find((s) => s.id === "rmit-vn-vc-100")!;
     assert.equal(rmitVc.minGpa4, 3.6);
     assert.equal(rmitVc.minIelts, 6.5);
+  });
+
+  it("BUG-030: HUST splits Standard (28–35M), ELITECH Standard (35–45M) & IT-E10 Data Science & AI (64–67M) with direct tuition URL & simulator parity", () => {
+    const hustStd = findInstitutionById("hust-standard")!;
+    const hustElitech = findInstitutionById("hust-elitech")!;
+    const hustAi = findInstitutionById("hust-ai-ds")!;
+
+    assert.ok(hustStd && hustElitech && hustAi);
+    for (const h of [hustStd, hustElitech, hustAi]) {
+      assert.equal(h.verificationStatus, "verified_range");
+      assert.match(
+        h.officialSourceUrl,
+        /hust\.edu\.vn\/vi\/sinh-vien\/hoc-bong-hoc-phi\/hoc-phi-654580\.html/,
+        `${h.id} must link directly to HUST official tuition schedule page`,
+      );
+      assert.equal(
+        h.tuitionStepSchedule?.[0],
+        h.annualTuitionYears1To2,
+        `${h.id} tuitionStepSchedule[0] must match audited annualTuitionYears1To2`,
+      );
+    }
+
+    assert.ok(!hustElitech.name.includes("/ AI"), "HUST ELITECH Standard must not conflate IT-E10 AI");
+    assert.deepEqual(hustElitech.nativeTuitionRange, { min: 35_000_000, max: 45_000_000 });
+    assert.deepEqual(hustAi.nativeTuitionRange, { min: 64_000_000, max: 67_000_000 });
+    assert.equal(hustElitech.annualTuitionYears1To2, 1_575);
+    assert.equal(hustAi.annualTuitionYears1To2, 2_579);
+
+    // Financial Simulator must reflect distinct 4-year total tuition: Standard < ELITECH < DS & AI (+63.7%)
+    const simStd = simulateCollegeOption(institutionToCollegeOption(hustStd), BASE_PROFILE, { includeLivingCosts: false });
+    const simElitech = simulateCollegeOption(institutionToCollegeOption(hustElitech), BASE_PROFILE, { includeLivingCosts: false });
+    const simAi = simulateCollegeOption(institutionToCollegeOption(hustAi), BASE_PROFILE, { includeLivingCosts: false });
+    assert.ok(simStd.totalTuitionFeesUsd < simElitech.totalTuitionFeesUsd);
+    assert.ok(simElitech.totalTuitionFeesUsd * 1.55 < simAi.totalTuitionFeesUsd);
+
+    // HUST DS & AI must have mapped scholarships
+    const aiSchols = getScholarshipsForInstitution("hust-ai-ds", "VN");
+    assert.ok(aiSchols.some((s) => s.id === "vn-kkht-top"));
+  });
+
+  it("BUG-030 Global Parity Invariant: ZERO drift between tuitionStepSchedule[0] and audited annualTuitionYears1To2 across all 112 institutions", () => {
+    for (const inst of VERIFIED_INSTITUTIONS) {
+      if (inst.tuitionStepSchedule && inst.tuitionStepSchedule.length > 0) {
+        assert.equal(
+          inst.tuitionStepSchedule[0],
+          inst.annualTuitionYears1To2,
+          `Simulator drift detected on ${inst.id}: step0=${inst.tuitionStepSchedule[0]} vs annualTuitionYears1To2=${inst.annualTuitionYears1To2}`,
+        );
+      }
+    }
   });
 });
