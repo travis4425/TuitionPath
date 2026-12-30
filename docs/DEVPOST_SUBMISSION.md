@@ -74,6 +74,22 @@ We ran **14 rounds of adversarial auditing** (simulating strict hackathon judges
 
 ---
 
+## Accomplishments That We're Proud Of
+- **Turning an Idea into an Audit-Grade Financial Engine (14 Adversarial Rounds):** Evolved UniAtlas from a basic tuition tracker into a decision-grade simulator backed by **158 passing automated tests across 23 suites** and **672/672 live accounting-identity checks** (`Aid + Applied Self-Funding + Gap = Total Cost` across all 112 programs, 3 budget tiers, and 2 living-cost modes — zero violations).
+- **Honest, Primary-Source Provenance at Global Scale:** Audited **65/112 (58.0%) university programs** and **38/117 (32.5%) scholarships** directly against 2025–2026 `.edu`/`.gov` schedules — catching real-world edge cases like UTokyo's AY2025+ ¥642,960 hike, HUST's separate IT-E10 Data Science & AI tier (64–67M VND vs. 35–45M ELITECH), German public €0 tuition vs. mandatory Semesterbeitrag separation, and 4 Master's-only government scholarships — while tagging remaining entries transparently as regional benchmarks rather than inflating claims.
+- **Real `.gov` Legal Enforcement + Exact Multiple-Choice Knapsack DP:** Compiled **140 official `.gov` links across all 35 countries** to enforce legal work-hour caps, mandatory waiting periods (`KR`/`CH` 6 months, `TR` 12 months), and Year-1 Visa Proof-of-Funds, paired with an exact **Multiple-Choice Branch-and-Bound + Multi-Sum Pareto DP** solver that prevents 100% scholarship double-counting and protects Baseline invariance with 1-click Apply & Undo.
+- **Production Cloud & True Global Accessibility at `$0` Runtime Cost:** Shipped live on **Vercel (`sin1`) + Supabase PostgreSQL RLS (`ap-southeast-1`)** with **0 Supabase Security Advisor warnings**, **0 Vite build warnings**, **16 complete offline languages (`683 × 16` keys, including RTL Arabic)**, Light/Dark themes, an interactive 3D Globe, and an offline-first Decision Copilot guarded by `verifyGroundedReply()`.
+
+---
+
+## What We Learned
+- **Accuracy and honesty beat feature count in student finance:** Showing a student *"Australia Awards Vietnam is Master's-only (Ineligible)"*, *"South Korea prohibits off-campus work for your first 6 months (`.gov` link)"*, or *"16 credits/semester on a 132-credit degree adds a Year-5 term"* is infinitely more helpful than flashing optimistic sticker numbers or invented bank-loan sliders.
+- **Unconfirmed aid must never contaminate baseline decisions:** Mixing hypothetical competitive scholarships into a school's baseline Funding Gap or net cost silently distorts recommendations — enforcing strict `Baseline (without confirmed scholarship)` vs. `Hypothetical` separation across the math engine, Optimizer, Playbook, and exports fixed an entire class of misleading edge cases.
+- **Mathematical invariants catch bugs that spot-checks miss:** Writing global property tests across all 112 programs (like `tuitionStepSchedule[0] === annualTuitionYears1To2`, exact `per_credit` pacing parity, and 672-combination Applied/Surplus accounting checks across UI + CSV) caught subtle real defects — such as CSV exports dropping Co-op earnings and `Math.round(16.5) = 17` credit drift — before users or judges ever encountered them.
+- **Adversarial self-auditing compounds quality fast:** Treating every version like a strict independent audit forced us to move from *"it works on the happy path"* to single-source metadata (`CATALOG_METADATA`), deterministic schema migration (`DATASET_VERSION`), and clean progressive disclosure (5-tab Matrix, 5-tab Simulator, paginated 9-card Scholarship Hub).
+
+---
+
 ## Verification, Audits & Evidence Summary
 Rather than relying on unverified claims, UniAtlas underwent **14 rounds of adversarial QA** simulating strict hackathon judging and real student edge cases:
 - **158 / 158 automated tests passing across 23 suites** (`npm test`), including `tests/golden-accuracy.test.ts` validating primary-source `.edu`/`.gov` fixtures independently of catalog code.
