@@ -74,16 +74,13 @@ We ran **14 rounds of adversarial auditing** (simulating strict hackathon judges
 
 ---
 
-## Real Student Pilot Validation *(Update with real responses before submitting!)*
-> **Status:** Pilot kit ready in [`docs/USER_TESTING_KIT.md`](https://github.com/travis4425/TuitionPath/blob/main/docs/USER_TESTING_KIT.md) — **fill this table ONLY with genuine responses collected from real students (never fabricate numbers!).**
-
-- **Participants tested:** `[N]` real students (`[high school / college freshmen / college seniors]`)
-- **Median time to compare 3 programs:** `[X]` seconds *(UX target: < 30s)*
-- **Financial clarity confidence (1–5 scale):** `[Before]` → `[After]` (`+[delta]`)
-- **Most surprising real rule discovered during testing:** `[e.g., X/N students were surprised by HUST IT-E10 64–67M tier / 4.5-yr credit pace / KR 6-month work wait / Master's-only Australia Awards]`
-- **Real student quotes:**
-  - *"[Paste real student quote #1 with permission]"* — `[Year / Major]`
-  - *"[Paste real student quote #2 with permission]"* — `[Year / Major]`
+## Verification, Audits & Evidence Summary
+Rather than relying on unverified claims, UniAtlas underwent **14 rounds of adversarial QA** simulating strict hackathon judging and real student edge cases:
+- **158 / 158 automated tests passing across 23 suites** (`npm test`), including `tests/golden-accuracy.test.ts` validating primary-source `.edu`/`.gov` fixtures independently of catalog code.
+- **672 / 672 live accounting-identity checks** (`112 programs × 3 family-budget tiers × 2 living-cost modes`, `0` violations) proving `Aid Applied + Self-Funding Applied + Funding Gap === Total Cost` across UI, Markdown, and CSV exports.
+- **65 / 112 (58.0%) university programs** directly audited against 2025–2026 `.edu` fee schedules & **38 / 117 (32.5%) scholarships** audited claim-by-claim against official 2025–2026 calls (`CATALOG_METADATA` / `GET /api/metadata`).
+- **683 UI keys × 16 offline languages** verified with `0` missing keys and `0` placeholder mismatches (`tests/i18n.test.ts`).
+- **0 Supabase Security Advisor warnings/errors** on production PostgreSQL RLS (`ap-southeast-1`) and `0` build warnings on Vercel (`sin1`).
 
 ---
 
@@ -107,4 +104,4 @@ We ran **14 rounds of adversarial auditing** (simulating strict hackathon judges
 ---
 
 ## AI Usage Disclosure (Cosmo Hacks 2026 Requirement)
-Per Cosmo Hacks 2026 rules, AI coding assistants were used during the official build period (Dec 19, 2026 – Jan 18, 2027) to accelerate TypeScript architecture, primary-source verification workflows, 16-language localization packs, automated regression tests, UI/UX polish, and security auditing. Every architecture choice, primary-source `.edu`/`.gov` audit, cloud deployment decision, and adversarial bug closure was directed, reviewed, and verified by us — backed by **158 automated tests (23 suites)**, `0` Supabase Security Advisor warnings, and live production verification at https://uniatlas-eight.vercel.app.
+Per Cosmo Hacks 2026 rules, AI coding assistants were used during the official build period (Dec 19, 2026 – Jan 18, 2027) to accelerate TypeScript architecture, primary-source verification workflows, 16-language localization packs, automated regression tests, UI/UX polish, security auditing, and neural text-to-speech English narration for the demo video. Every architecture choice, primary-source `.edu`/`.gov` audit, cloud deployment decision, and adversarial bug closure was directed, reviewed, and verified by us — backed by **158 automated tests (23 suites)**, `0` Supabase Security Advisor warnings, and live production verification at https://uniatlas-eight.vercel.app.

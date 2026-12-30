@@ -7,3 +7,4 @@ dist/
 data/
 .superpowers/
 docs/screenshots/*.tmp
+docs/media/*.mp4
