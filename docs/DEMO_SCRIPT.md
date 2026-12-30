@@ -1,97 +1,101 @@
-# UniAtlas — 2:45 Demo Video Script (Cosmo Hacks 2026)
+# UniAtlas — 2:45 Demo Video Script (Cosmo Hacks 2026 · V14)
 
 **Event:** Cosmo Hacks 2026  
 **Division:** **College/University** *(MANDATORY spoken statement in the first 10 seconds!)*  
 **Live Recording URL:** `https://uniatlas-eight.vercel.app`  
-**Target Tracks:** College+ Main Division ($400 / $200 / $100) + **GradBuddy Best Overall Project ($200 cash)**  
-**Target Runtime:** **2 minutes 45 seconds** (rules require **2 to 3 minutes** strictly!)
+**Target Tracks:** College+ Main Division + **GradBuddy Best Overall Project ($300 track)**  
+**Target Runtime:** **2 minutes 45 seconds** *(rules require strictly **2:00 – 3:00**!)*
 
 > [!CAUTION]
-> **DISQUALIFICATION RULE:** You MUST state **"College/University division"** out loud at the start of the video. Projects that omit this are ineligible for prizes.
+> **DISQUALIFICATION RULE:** You MUST say **"I am competing in the College/University division"** clearly out loud in the first 10 seconds of the video. Do NOT exceed 3:00 total runtime.
 
 ---
 
-## Pre-Recording Checklist (2 minutes before hitting Record)
-1. Open **https://uniatlas-eight.vercel.app** in a clean Incognito Chrome window at **1920×1080** (or **1440×900**) at **100% browser zoom** so every label is crisp.
-2. Switch language to **English (`EN`)** and currency to **`USD $`** (for international Cosmo Hacks judges) — we will toggle **`VND ₫`**, **`Tiếng Việt` / `العربية (RTL)`**, and **Dark Mode** live near the end to showcase global depth!
-3. Make sure your profile is set cleanly (`Family: $6,000/yr`, `GPA: 3.50`, `IELTS: 6.5`) and **0 schools** are selected initially so judges see the clean free-selection flow.
-4. Keep a second tab ready (optional, 3 seconds only) showing GitHub `travis4425/TuitionPath` or `npm test` (`122/122 passing`) if you want a quick engineering flash.
+## Pre-Recording Setup Checklist (OBS / Loom · 3 minutes before recording)
+1. **Window & Resolution:** Open **https://uniatlas-eight.vercel.app** in a clean Chrome Incognito window at **1920×1080** (100% zoom, bookmarks bar hidden, OBS recording at 1080p / 30fps, clean mic check).
+2. **Starting State:**
+   - Language: **English (`EN`)** · Currency: **`USD $`** · Theme: **Light** *(we switch to **`VND ₫`**, **Dark Mode**, and **`Tiếng Việt` / `العربية` RTL** live at `2:05`)*.
+   - Profile: default `Family: $2,000/yr`, `GPA: 3.50`, `IELTS: 6.5`, `15 credits/sem` *(this immediately triggers the killer HUST IT-E10 `15 vs 16.5 cr/sem` pacing & `4.5 yr / Year 5` showcase!)*.
+   - Click **Clear All** first so judges see the clean 30-second selection flow from scratch — OR pre-search `"HUST"` to move fast.
+3. **Key Positioning Hook (for Creativity + GradBuddy Rubric):** Never pitch UniAtlas as *"a university search site."* Pitch it as **"an evidence-based education affordability & risk simulator inspired by GradBuddy's Knapsack workshop"** — and SHOW the exact 4 things static sites like Studyportals cannot do:
+   1. Credit-pacing math (`Published` vs. `Simulated` Y1 tuition + `4.0 yr` vs. `4.5 yr / Yr 5` duration)
+   2. Strict 4-state scholarship gating (blocking Master's-only & unconfirmed awards from corrupting Baseline)
+   3. Applied vs. Surplus funding + 35-country `.gov` work/visa walls (zero fake bank loans)
+   4. Exact Multiple-Choice Knapsack DP optimizer with mutual exclusion & 1-click Undo
 
 ---
 
 ## Shot-by-Shot Timed Script (2:45 Total)
 
-### 0:00 – 0:15 · Mandatory Division Statement & The Problem *(Rubric: Impact & Presentation)*
-- **On Screen:** Full-screen view of **https://uniatlas-eight.vercel.app** (Page 1 — Tuition Explorer). Slowly hover over the top header showing `111 verified universities · 6 continents & 35 countries`.
+### 0:00 – 0:18 · Mandatory Division Statement & Core Differentiator *(Impact & Creativity)*
+- **On Screen:** Open **https://uniatlas-eight.vercel.app** (`#tuition`). Briefly expand or glance at the clean header showing **112 programs across 104 universities · 65 `.edu`-verified · 117 scholarships · 35 `.gov` country policies**.
 - **Narration (English):**
-  > "Hi judges! **I am competing in the College/University division.** This is **UniAtlas** — live on Vercel and Supabase — a citation-first global university tuition, scholarship, and `.gov` student-work planner built for students and the GradBuddy track."
-- *(Ghi chú thao tác: Nói chậm, rõ ràng câu `"I am competing in the College/University division."` ngay 5 giây đầu.)*
+  > "Hi judges! **I am competing in the College/University division.** This is **UniAtlas** — live on Vercel and Supabase. Static college directories show sticker prices that mislead students. UniAtlas is an **evidence-based affordability and risk simulator** — built for Cosmo Hacks and inspired by GradBuddy's Knapsack workshop."
+- *(Ghi chú quay tiếng Việt: Nói chậm, rõ câu `"I am competing in the College/University division."` trong 5 giây đầu. Không cần cuộn vội.)*
 
 ---
 
-### 0:15 – 0:55 · Free 1–5 School Matrix & Tuition Visual Diff *(Rubric: Functionality & Creativity)*
+### 0:18 – 0:58 · Program-Level Precision, Credit Pacing & 5-Tab Comparison *(Functionality & Creativity)*
 - **On Screen:**
-  1. Filter by **Asia → Vietnam** and click **`+ Compare`** on **HUST (Hanoi Univ. of Science & Tech)**.
-  2. Filter by **Europe → Germany** and click **`+ Compare`** on **TU Munich (TUM Non-EU · 3-Yr BSc)** and **LMU Munich (€0 Tuition)**.
-  3. Filter by **North America → United States** and add **Purdue University** (or **UC Berkeley**).
-  4. Scroll smoothly to **Side-by-Side Comparison Matrix (`3/5` or `4/5`)**:
-     - Click **`Differences only`** toggle briefly.
-     - Click **`Pin baseline`** on HUST to show exact `+$X` / `-$X` deltas.
-     - Point to the **Best Eligible Scholarship** row + clickable official `.edu` links + **Tuition Visual Diff Chart** below.
+  1. Type `HUST` in the search box -> click **`+ Compare`** on **HUST Standard** (`28–35M VND`), **HUST Data Science & AI · IT-E10** (`64–67M VND`), then search `Munich` -> add **TU Munich (TUM Non-EU · 3-Yr BSc)** and search `KAIST` -> add **KAIST (Korea)**.
+  2. Click **Jump to Comparison** (selector auto-collapses!).
+  3. On the **Comparison Matrix (`Overview` → `Tuition & Fees`)**, hover/point at:
+     - **Published (Y1) `$2,579`** vs. **Simulated (Y1) `$2,345` (`15 / 16.5 cr/sem pace`)** on HUST IT-E10.
+     - **Standard: `4.0 yrs · 8 sems`** vs. **Projected: `4.5 yrs · 9 sems at 15 cr/sem`**.
+     - **Annual Escalation & Schedule** showing all 5 years (`Yr 1` through `Yr 5 (1 sem)`) + clickable official `.edu` link (`hoc-phi-654580.html`).
+     - Scroll slightly to the **Horizontal Grouped Tuition Diff Chart** (crisp Slate Base vs. Emerald Net bars, zero label overlap).
 - **Narration (English):**
-  > "Most college calculators give rough guesses or hide real billing rules. In UniAtlas, students freely compare up to 5 of 111 verified universities across 35 countries and 8 majors — every price linked directly to an official university page. Instead of static cards, our Comparison Matrix lets you pin a baseline to see exact dollar deltas, compare 3-year European degrees against 4-year US or Vietnamese paths, check real billing models like per-course or multi-year step increases, and visualize cumulative tuition year by year."
-- *(Ghi chú thao tác: Bấm chọn 3 trường thật gọn, kéo xuống bảng Matrix, bật nút "Pin baseline" để thấy số chênh lệch xanh/đỏ.)*
+  > "Watch why static catalogs fail. Let's compare HUST Standard, HUST's specialized Data Science & AI track, TU Munich's 3-year degree, and KAIST side by side. UniAtlas separates published Year-1 tuition from simulated tuition at your actual credit pace — showing that 15 credits per semester on a 132-credit degree extends graduation to 4.5 years and adds a Year-5 term, all linked directly to official `.edu` fee schedules and visualized cleanly across 5 analytical tabs."
+- *(Ghi chú quay: Bấm chọn 4 trường thật gọn, bấm Jump to Comparison để bảng hiện ngay trong màn hình đầu tiên, chỉ vào dòng Published vs Simulated Y1 và Năm 5 trên bảng + biểu đồ ngang.)*
 
 ---
 
-### 0:55 – 1:25 · 116 Verified Scholarships & Counterfactual Unlock Bar *(Rubric: Functionality & Impact)*
+### 0:58 – 1:28 · 4-State Scholarship Gating & Counterfactual Unlock Coach *(Functionality & Impact)*
 - **On Screen:**
-  1. Click the **`Scholarships`** tab (`#scholarships`).
-  2. Point at the **Counterfactual Profile Upgrade Unlock Bar** showing exact scholarship dollars unlocked by raising GPA (+0.2 / +0.5) or IELTS (+0.5 / +1.0).
-  3. Show an **Eligible** card (green badge) vs. a **Needs Prep** card (red blocking reasons — e.g., GPA gap or incoming-only restriction) and a **service-bond warning** (like NUS 3-year MOE bond).
-  4. Click **`Apply → Matrix`** on an eligible scholarship to show instant live net-tuition recalculation.
+  1. Click **`Scholarships`** (`#scholarships`) — notice clean 9-card pagination & sticky filter bar.
+  2. Point at the **Counterfactual Profile Upgrade Unlock Bar** (`+0.2 GPA`, `+0.5 IELTS`, `Leadership/Research` → exact scholarship dollars unlocked).
+  3. Search `Australia Awards` (or `Bologna Talents`) -> show it is strictly blocked as **`Ineligible` (Master's-only)** for an undergraduate profile, while `KAIST Full` is honestly tagged **`Manual Review`** (preserving its `>2.7/4.3` renewal rule) — never falsely claiming `Eligible`!
+  4. Click **Simulate Hypothetical** on KAIST to show it is explicitly labeled *Hypothetical Scenario*.
 - **Narration (English):**
-  > "Next, in the Scholarship Hub, UniAtlas audits your real profile — GPA, IELTS, student stage, and portfolio — against 116 verified scholarships. It strictly blocks ineligible awards so students never get misled by fake promises, warns about post-grad work bonds, and shows a Counterfactual Unlock Bar quantifying exactly how many dollars unlock if you raise your GPA or IELTS by half a band."
-- *(Ghi chú thao tác: Chỉ vào thanh Unlock Bar, chỉ 1 thẻ bị chặn màu đỏ để thấy hệ thống không cho áp học bổng ảo, rồi bấm áp 1 học bổng hợp lệ.)*
+  > "In the Scholarship Hub, our strict 4-state eligibility engine audits 117 scholarships — 38 verified claim-by-claim against 2025–2026 calls. Undergraduates are blocked from Master's-only awards like Australia Awards or Bologna Talents, exam-gated awards never false-positive, and competitive awards like KAIST are clearly flagged as Manual Review and Hypothetical — while the Counterfactual Coach quantifies exactly how many dollars unlock if you raise your GPA or IELTS."
+- *(Ghi chú quay: Chỉ thanh Counterfactual Unlock, gõ nhanh "Australia Awards" cho thấy thẻ bị chặn bậc Thạc sĩ, rồi bấm mô phỏng giả định KAIST để bước sang trang 3 thật mượt.)*
 
 ---
 
-### 1:25 – 1:55 · `.gov` Legal Work Laws, Visa PoF & Zero Fake Loans *(Rubric: Creativity & Technical Depth)*
+### 1:28 – 2:05 · `.gov` Legal Work Laws, Applied vs. Surplus Accounting & Multiple-Choice Knapsack *(Technical Depth & GradBuddy Track)*
 - **On Screen:**
-  1. Click the **`Stress-Test & Work`** tab (`#simulator`).
-  2. Point to **Legal Work Rights & Minimum Wage Timeline (35 Countries · `.gov` Sources)** showing official `.gov` links, legal hour caps (e.g., Germany 140 full days / 20h, South Korea 6-month Sem-1 wait = `$0` legally enforced), and **Year-1 Visa Proof-of-Funds** (e.g., Germany €11,904 blocked account).
-  3. Point to **Funding Gap Readiness** (explicit non-bank independence disclaimer — zero fabricated bank loans or APR).
-  4. Toggle **Failed / Retaken Credits** (e.g., `12 credits`) or drag the **0/1 Knapsack Optimizer** work-hours slider and click **`Apply`**.
+  1. Click **`Stress-Test & Work`** (`#simulator`) — show the **5 clean sub-tabs**:
+     - **Financial Simulator:** Point at **Funding Breakdown Chart** showing **`Aid + Applied Self-Funding + Gap = 100% Total Cost`** — and on HUST Standard, highlight the separate **`Available`** + green **`Surplus: +$X`** badge (zero fake bank loans!).
+     - **Visa & Work Rights:** Flash **35 countries' `.gov` laws (140 `.gov` links)** — point to South Korea's **6-month Semester-1 waiting period (`$0` off-campus work legally enforced)** and Germany's **€11,904 Visa Proof-of-Funds**.
+     - **Funding Optimizer:** Show **Baseline Funding Gap (Without Confirmed Scholarship)** remaining strictly invariant while running our **Exact Multiple-Choice Knapsack DP** (mutually exclusive `primary_tuition_award` group preventing GKS + KAIST double-counting, stopping immediately at `$0` gap with minimum work hours). Click **Apply** → show Baseline does NOT drop to fake `$0` → click **Undo**.
 - **Narration (English):**
-  > "Here is what makes UniAtlas truly honest. We don't partner with banks, so we refuse to invent fake loan APRs or assume students can work from Day 1. Instead, we compiled 140 official `.gov` links across all 35 countries to enforce real legal hour caps, mandatory waiting periods, and Year-1 Visa Proof-of-Funds. Students can stress-test accelerated graduation or failed-credit retake cliffs semester by semester, and run an exact 0/1 Knapsack dynamic-programming optimizer under their country's legal work cap."
-- *(Ghi chú thao tác: Nhấn mạnh cụm "140 official .gov links across 35 countries" và "no fake bank loans" — đây là điểm ăn tiền lớn nhất với giám khảo!)*
+  > "In Stress-Test & Work, we refuse to fabricate bank loans or assume illegal Day-1 jobs. Across all 35 countries, 140 official `.gov` links enforce real waiting periods — like South Korea's 6-month ban — and Year-1 Visa Proof-of-Funds. Our funding chart strictly separates Applied Self-Funding from Budget Surplus so bars always sum to 100% of cost. And inspired by GradBuddy's Knapsack workshop, our exact Multiple-Choice Knapsack solver enforces mutual exclusion so two 100% scholarships never double-count — while keeping your confirmed Baseline strictly separate from hypothetical aid, with one-click Undo."
+- *(Ghi chú quay: Đoạn này là "đinh" ăn điểm GradBuddy $300 + Technical 20/20! Nhấn rõ: "Applied vs Surplus", "140 .gov links", "Exact Multiple-Choice Knapsack" và bấm thử Apply → Undo.)*
 
 ---
 
-### 1:55 – 2:25 · Decision Copilot v2, Cloud Persistence & 16 Offline Languages *(Rubric: Technical Implementation)*
+### 2:05 – 2:28 · Decision Copilot v2, Supabase RLS & 16 Offline Languages *(Technical Implementation & Presentation)*
 - **On Screen:**
-  1. Click **`UniAtlas AI Copilot`** button (bottom right) to open the drawer.
-  2. Click **`5-School Portfolio`** workflow chip -> show the interactive step card loading instantly at `$0` offline (grounded, zero-hallucination verification).
-  3. Close drawer -> click **`Save Plan`** in the top header (saves to **Supabase PostgreSQL** with session-scoped RLS) and show **`Export / Print PDF`** briefly.
-  4. In the top-right header, switch currency **`USD $ → VND ₫`**, toggle **Dark Mode**, and switch language **`English → Tiếng Việt`** (or **`العربية`** to flash instant RTL layout!).
+  1. Click the compact **UniAtlas AI** button (bottom right) -> run **`5-School Portfolio`** or **`Scholarship Gap Coach`** workflow -> show interactive grounded card returning instantly at `$0` offline.
+  2. Close drawer -> click **Save Plan** (persists to **Supabase PostgreSQL** with session-scoped RLS) -> hover over **Export CSV / Markdown / Print PDF**.
+  3. Top-right header: toggle **`USD $ → VND ₫`**, **Dark Mode**, and switch **`English → Tiếng Việt`** (then 2-second flash of **`العربية`** RTL!).
 - **Narration (English):**
-  > "Need guided planning? Our Decision Copilot runs 5 multi-turn workflows — from building a balanced 5-school portfolio to coaching scholarship gaps — strictly grounded in verified catalog data with a hallucination gate. Plans persist to Supabase PostgreSQL with session-scoped Row Level Security, and the entire UI switches instantaneously across 16 verified offline languages — including full RTL Arabic — Dark Mode, and USD or VND currency."
-- *(Ghi chú thao tác: Bật Copilot chọn 1 workflow, bấm Save Plan, rồi chuyển nhanh Dark Mode + VND + 1 ngôn ngữ khác trong 8 giây cuối đoạn này.)*
+  > "Need step-by-step help? Our Decision Copilot runs 5 structured workflows offline at zero API cost, guarded by a hallucination verifier. Plans persist to Supabase PostgreSQL with session-scoped Row Level Security, and the entire app switches instantaneously across 16 verified offline languages — including full RTL Arabic — Dark Mode, and USD or VND."
+- *(Ghi chú quay: Bấm nhanh 3 nút trên header: VND, Dark Mode, Tiếng Việt/Arabic — cực kỳ ấn tượng về độ hoàn thiện trong 10 giây.)*
 
 ---
 
-### 2:25 – 2:45 · Engineering Proof & Close *(Rubric: Technical Implementation & Presentation)*
-- **On Screen:** Return cleanly to the light/dark Comparison Matrix on **https://uniatlas-eight.vercel.app** (optional 3-second overlay/tab showing `122/122 tests passing · 0 Supabase Security Advisor warnings · Vercel sin1 + Supabase ap-southeast-1`).
+### 2:28 – 2:45 · Verification Proof & Close *(Presentation & Trust)*
+- **On Screen:** Return cleanly to Light Mode Comparison Dashboard on **https://uniatlas-eight.vercel.app** (optional 3-second split/overlay card: **`65/112 (58%) .edu-verified · 38/117 (32.5%) claim-verified · 158/158 automated tests · 672/672 accounting checks · 0 Supabase warnings`**).
 - **Narration (English):**
-  > "Under the hood, UniAtlas is built with strict TypeScript, React 19, Express 5 on Vercel Fluid Compute, Supabase PostgreSQL RLS, an optional SSRF-hardened GradBuddy API bridge, and 122 passing automated tests — with zero runtime API cost. Try it live at `uniatlas-eight.vercel.app`. Thank you for watching!"
-- *(Ghi chú thao tác: Kết thúc đúng mốc 2:40–2:45, tuyệt đối không vượt quá 3:00!)*
+  > "Built with strict TypeScript, React 19, Express 5 on Vercel Fluid Compute, Supabase RLS, an SSRF-hardened GradBuddy API bridge, and 158 passing automated tests including 672 accounting-identity checks. Try it live at `uniatlas-eight.vercel.app`. Thank you!"
+- *(Ghi chú quay: Dừng ghi hình đúng 2:40–2:45, tuyệt đối dưới 3:00!)*
 
 ---
 
-## Final Pre-Submission Verification Checklist
-- [ ] Video length is strictly **between 2:00 and 3:00** (target **2:45**).
-- [ ] Spoken **"College/University division"** clearly in the first **10 seconds**.
-- [ ] Live URL **https://uniatlas-eight.vercel.app** and GitHub **https://github.com/travis4425/TuitionPath** added to Devpost.
-- [ ] Joined Cosmo Hacks Discord & updated **Division (`College/University`)** + **Country (`Vietnam`)** in Devpost registration questions.
-- [ ] Submitted all **7 workshop attendance forms / YouTube recording takeaways** (`@cosmohacks2026`) before **Jan 18, 2027, 4:00 PM CST (Jan 19, 5:00 AM GMT+7)** for **+21 bonus points**.
-- [ ] Pasted the honest **AI Usage Disclosure** from `docs/DEVPOST_SUBMISSION.md` into Devpost.
+## Final Pre-Upload Video Checklist
+- [ ] Duration strictly between **2:00 and 3:00** (target **2:45**).
+- [ ] **"College/University division"** spoken loud and clear before `0:10`.
+- [ ] Audio clear, no background clipping, cursor movements calm & deliberate.
+- [ ] Uploaded public/unlisted to **YouTube** (check playback in Incognito before pasting into Devpost!).
+- [ ] Description includes live link (`https://uniatlas-eight.vercel.app`) & GitHub (`https://github.com/travis4425/TuitionPath`).
